@@ -1,3 +1,4 @@
+import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Action, Budget } from '../core/types.js';
 import { ConfigError } from '../core/errors.js';
@@ -79,6 +80,8 @@ export interface BenchmarkRequest {
   readonly comparators: readonly string[];
   readonly outputRoot: string;
   readonly progress?: (line: string) => void;
+  /** Present for a verified held-out run (seal and freeze checked before execution). */
+  readonly heldout?: { readonly sealHash: string; readonly freezeCodeHash: string; readonly checks: readonly { id: string; ok: boolean; detail: string }[]; readonly dryRun: boolean };
 }
 
 export interface BenchmarkOutcome {
@@ -86,6 +89,7 @@ export interface BenchmarkOutcome {
   readonly dir: string;
   readonly exitCode: number;
   readonly results: BenchmarkResults;
+  readonly evaluation: { readonly kind: string; readonly note: string };
 }
 
 export interface ComparatorAggregate {
@@ -146,6 +150,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
   ];
 
   const benchmarkId = newArtifactId('bench', started);
+  const priorRunsWithSameSeal = request.heldout ? await countPriorRuns(join(request.outputRoot, 'benchmarks'), request.heldout.sealHash) : 0;
   const dir = join(request.outputRoot, 'benchmarks', benchmarkId);
   await createExclusiveDir(dir);
   progress(`benchmark ${benchmarkId}: ${targets.length} targets x ${comparators.length} comparators x ${seeds.length} seeds`);
@@ -225,11 +230,10 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     referenceComparator: REFERENCE_COMPARATOR,
     initialStateHash: canonicalHash(domain.initialState()),
     runtime: runtimeInfo(),
-    evaluation: {
-      kind: 'exploratory, public suite, not blind',
-      note: 'Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects.',
-      notRun: ['D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope.'],
-    },
+    evaluation: evaluationStatement(suite, request.heldout, priorRunsWithSameSeal),
+    heldout: request.heldout ? { ...request.heldout, priorRunsWithSameSeal } : null,
+    authorship: suite.authorship ?? null,
+    notRun: ['D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope.'],
     exitCode,
   };
   await writeJsonExclusive(join(dir, 'results.json'), results);
@@ -240,7 +244,39 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     { path: 'report.md', sha256: await hashRawArtifact(reportPath), hashMethod: 'raw-bytes' },
   ];
   await writeJsonExclusive(join(dir, 'manifest.json'), { ...manifestBase, artifacts });
-  return { benchmarkId, dir, exitCode, results };
+  return { benchmarkId, dir, exitCode, results, evaluation: manifestBase.evaluation };
+}
+
+function evaluationStatement(suite: Suite, heldout: BenchmarkRequest['heldout'], priorRuns: number): { kind: string; note: string } {
+  if (!heldout) {
+    return { kind: 'exploratory, public suite, not blind', note: 'Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects.' };
+  }
+  if (heldout.dryRun || !suite.authorship?.independent) {
+    return { kind: 'held-out procedure dry run, not blind', note: 'Seal and freeze were verified, but the suite is not an independent held-out submission.' };
+  }
+  return {
+    kind: priorRuns === 0 ? 'held-out, sealed, first run' : `held-out, sealed, re-run #${priorRuns} (post-hoc)`,
+    note: `Seal ${heldout.sealHash} and engine freeze ${heldout.freezeCodeHash} verified before execution. Blindness depends on the procedure in docs/heldout/README.md (freeze before the submission was opened), which this tool cannot verify.`,
+  };
+}
+
+async function countPriorRuns(benchmarksDir: string, sealHash: string): Promise<number> {
+  let entries: string[] = [];
+  try {
+    entries = await readdir(benchmarksDir);
+  } catch {
+    return 0;
+  }
+  let count = 0;
+  for (const name of entries) {
+    try {
+      const m = JSON.parse(await readFile(join(benchmarksDir, name, 'manifest.json'), 'utf8')) as { heldout?: { sealHash?: string } | null };
+      if (m.heldout?.sealHash === sealHash) count++;
+    } catch {
+      // not a benchmark directory or unreadable manifest: ignored
+    }
+  }
+  return count;
 }
 
 async function witnessViolations(spec: LoadedSpec, domain: AnyDomainPack, target: TargetEntry, witness: Action[], budget: Omit<Budget, 'seed'>): Promise<string[]> {
@@ -407,13 +443,17 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const fmt = (v: number | null, digits = 0) => (v === null ? '—' : v.toFixed(digits));
 
 export function renderBenchmarkReport(
-  manifest: { benchmarkId: string; startedAt: string; durationMs: number; suite: { id: string; version: string; hash: string }; spec: { id: string; version: string; hash: string }; engine: { version: string; codeHash: string | null }; seeds: readonly number[]; budget: Omit<Budget, 'seed'>; exitCode: number },
+  manifest: { benchmarkId: string; evaluation: { kind: string; note: string }; startedAt: string; durationMs: number; suite: { id: string; version: string; hash: string }; spec: { id: string; version: string; hash: string }; engine: { version: string; codeHash: string | null }; seeds: readonly number[]; budget: Omit<Budget, 'seed'>; exitCode: number },
   results: BenchmarkResults,
   comparators: readonly ComparatorDefinition[],
 ): string {
   const L: string[] = [];
   L.push(`# BANRYE benchmark ${manifest.benchmarkId}`, '');
-  L.push('> **Exploratory, public-suite, non-blind evaluation.** The specification, oracles, targeted scenarios, generator and all defects were written by the same author. Defects are synthetic and in-process. Results describe this suite and these bounds only; they are not evidence of performance on unseen defects or real systems, and "not detected" is never "no defect".', '');
+  if (manifest.evaluation.kind.startsWith('held-out, sealed')) {
+    L.push(`> **${manifest.evaluation.kind}.** ${manifest.evaluation.note} Only the defects were written independently; the specification, oracles, scenarios and generators are the engine author's. Defects are synthetic and in-process; results describe this suite and these bounds only, and "not detected" is never "no defect".`, '');
+  } else {
+    L.push(`> **Exploratory, public-suite, non-blind evaluation** (${manifest.evaluation.kind}). The specification, oracles, targeted scenarios, generator and the defects were not independently authored. Defects are synthetic and in-process. Results describe this suite and these bounds only; they are not evidence of performance on unseen defects or real systems, and "not detected" is never "no defect".`, '');
+  }
   L.push('## Setup', '');
   L.push(`- suite: ${manifest.suite.id}@${manifest.suite.version} (${manifest.suite.hash})`);
   L.push(`- spec: ${manifest.spec.id}@${manifest.spec.version} (${manifest.spec.hash})`);

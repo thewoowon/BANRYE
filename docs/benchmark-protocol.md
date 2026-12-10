@@ -49,17 +49,24 @@ are not identically distributed), defects detected in any/all seeds, control fal
    generator, scenarios or oracles after a benchmark run must be listed in the next report.
 
 ## Held-out protocol (required before any generalisation claim)
-1. A second party writes defects against `docs/rewards-domain.md` and the spec only, without access to
-   targeted scenarios, generator weights or prior benchmark results. Each defect comes with expected rules
-   and a witness, sealed by hash (suite file hash recorded in a commit or a third-party note) **before** the
-   engine is run.
-2. Engine, generator, scenarios and oracles are frozen at a recorded commit and engine code hash before
-   the sealed suite is opened. No change is permitted until results are recorded.
-3. Run `banrye benchmark --suite <held-out.json> --seeds 20` once; publish manifest, results and report
-   unedited, including invalid witnesses and misses.
-4. Only then may the engine be changed; any later re-run is reported as post-hoc.
+Tooling and step-by-step procedure: `docs/heldout/README.md` (ADR-0010).
+1. The evaluator freezes the engine **before** the submission is shared (`banrye heldout freeze`; commit the
+   freeze file). Engine code, spec, generator, scenarios, oracles and the frozen fixture files may not change
+   until results are recorded — `heldout verify` and the sealed benchmark refuse otherwise.
+2. A second party writes defects against `docs/rewards-domain.md`, the spec and `service.ts` only, without
+   access to targeted scenarios, generators, model commands, public defects or prior results, registers them
+   under `fixtures/rewards/heldout/`, declares expected rules and a witness per defect, records authorship and
+   materials read, and seals (`banrye heldout seal`). The seal hash is published out-of-band **before** any run.
+3. The evaluator reviews the submitted code by hand (lint is not a sandbox), then runs
+   `banrye benchmark --suite <held-out.json> --seal <seal> --freeze <freeze> --seeds 20` once and publishes
+   manifest, results and report unedited, including invalid witnesses and misses.
+4. Only then may the engine be changed; any later run with the same seal is labelled
+   `held-out, sealed, re-run #N (post-hoc)` automatically.
 5. D/E (LLM-agent) baselines require explicit model/budget approval and a fixed prompt/tool protocol
    recorded before the run.
+
+Not mechanically verifiable: that the freeze preceded the submission being seen, and what the author read.
+Those rest on the order of events and the attestation; reports say so.
 
 Until a held-out run exists, results support statements of the form "on this public synthetic suite, under
 these bounds, comparator X detected k of n cells", not "BANRYE finds more defects than Y".

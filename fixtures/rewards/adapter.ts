@@ -39,8 +39,14 @@ export const REWARDS_VARIANTS = {
 } as const;
 export type RewardsVariant = keyof typeof REWARDS_VARIANTS;
 
+/** Any service class with the RewardsService public surface (public suite and held-out variants). */
+export type RewardsServiceClass = new (seed: SeedData) => RewardsService;
+
 export function createRewardsAdapter(variant: RewardsVariant): TargetAdapter {
-  const ServiceClass = REWARDS_VARIANTS[variant];
+  return createServiceAdapter(REWARDS_VARIANTS[variant]);
+}
+
+export function createServiceAdapter(ServiceClass: RewardsServiceClass): TargetAdapter {
   return {
     async createSession(initial: unknown, signal: AbortSignal): Promise<TargetSession> {
       if (signal.aborted) throw new Error('session creation aborted');

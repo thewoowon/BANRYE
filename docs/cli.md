@@ -9,6 +9,10 @@ banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [-
 banrye audit   --run <run-dir> [--json]
 banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...]
                  [--trials N] [--steps N] [--timeout-ms N] [--shrink-attempts N] [--out DIR] [--json]
+                 [--seal <seal.json> --freeze <freeze.json> [--allow-public]]
+banrye heldout freeze --spec <path> --out <freeze.json> [--json]
+banrye heldout seal   --suite <path> --out <seal.json> [--allow-public] [--json]
+banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public] [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -29,6 +33,8 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 | verify | completed, all approved rules exercised, no violation observed (bounded) | approved-rule violation | partial/blocked, or incomplete coverage | config/internal error |
 | replay | executed, not reproduced | reproduced | blocked (integrity/compatibility/inconclusive) | invalid finding |
 | audit | integrity verified | problems found | — | invalid input |
+| heldout freeze / seal | written | seal: lint findings or held-out problems, nothing written | — | config/internal error (also: output file exists — never overwritten) |
+| heldout verify | every check passed | at least one check failed (all checks are printed) | — | config/internal error |
 | benchmark | all cells completed, suite valid | suite validity problem (invalid witness, control false positive, undeclared rule) | some cell not completed | config/internal error |
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
@@ -38,11 +44,20 @@ apply per cell; `--seeds` defaults to 20 (seeds 1..20); comparators default to a
 `persist: false` (no per-cell run directory); every detected cell records its minimized trace in
 `results.json`, so it can be re-run with `verify`-equivalent inputs. See `docs/benchmark-protocol.md`.
 
+benchmark with `--seal`/`--freeze` (both required together): `heldout verify` runs first, plus checks that the
+suite and spec this run loaded equal the sealed/frozen ones; any failure exits 1 before a single cell runs.
+The manifest then records `heldout` and an `evaluation.kind` (first run / re-run #N (post-hoc) / dry run).
+`--allow-public` permits non-held-out targets and suites without independent authorship, for procedure dry
+runs only; such runs are labelled `held-out procedure dry run, not blind`. Path options are relative to the
+current directory; fixture paths and a suite's `spec` field are relative to the package root. Procedure:
+`docs/heldout/README.md`.
+
 verify precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0. A partial run with a
 violation exits 2 and still writes its findings. A violation exit code on a deliberately defective fixture
 is the expected outcome, not a build failure.
 
 ## Targets
 `fixture:rewards` (correct) and 13 seeded defects `fixture:rewards:<variant>` listed in
-`benchmarks/suites/public.json` (4 from M1, 9 from M2); `banrye inspect` lists them.
+`benchmarks/suites/public.json` (4 from M1, 9 from M2); `banrye inspect` lists them. Held-out submissions
+registered in `fixtures/rewards/heldout/index.ts` appear as `fixture:rewards:heldout-<name>` (none yet).
 Paths, URLs, packages and repositories are rejected before anything is created or executed.

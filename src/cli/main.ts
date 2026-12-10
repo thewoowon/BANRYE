@@ -12,6 +12,9 @@ import { replayFinding } from '../application/replay.js';
 import { runVerification } from '../application/verify.js';
 import { auditRun } from '../evidence/integrity.js';
 import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
+import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../application/heldout.js';
+import { findPackageRoot } from '../application/environment.js';
+import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
 import { canonicalHash } from '../core/canonical-json.js';
 import { readJsonFile } from '../evidence/store.js';
@@ -33,6 +36,9 @@ Usage:
   banrye verify  --target <ref> --spec <path> [options]
   banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [--out DIR] [--json]
   banrye audit   --run <run-dir> [--json]
+  banrye heldout freeze --spec <path> --out <file>
+  banrye heldout seal   --suite <path> --out <file> [--allow-public]
+  banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
   banrye --help | --version
 
@@ -64,6 +70,12 @@ benchmark (exploratory comparison on a repository-owned defect suite):
   --seeds S                N (=1..N), list a,b,c or range a-b    (default 20)
   --comparators LIST       subset of ${COMPARATORS.map((c) => c.id).join(', ')}
   --trials/--steps/--timeout-ms/--shrink-attempts apply per cell (verify defaults)
+  --seal FILE --freeze FILE  held-out run: verify seal/freeze first; refuse to run if any check fails (exit 1)
+heldout (independent, sealed defect suites; see docs/heldout/README.md):
+  freeze  record engine code hash, spec and frozen fixture files before a submission is opened
+  seal    lint submitted variants and write the seal (hash commitment) to publish before any run
+  verify  re-derive the seal and compare engine/spec/fixtures with the freeze
+Exit codes (heldout): 0 ok, 1 check failed / lint findings (nothing sealed), 3 configuration error
 Exit codes (benchmark): 0 completed and valid, 1 suite validity problem (invalid witness,
   control false positive or undeclared rule), 2 some cell not completed, 3 configuration or
   internal error. Missed detections are results, not failures.
@@ -86,6 +98,9 @@ const OPTIONS = {
   suite: { type: 'string' },
   seeds: { type: 'string' },
   comparators: { type: 'string' },
+  seal: { type: 'string' },
+  freeze: { type: 'string' },
+  'allow-public': { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -141,6 +156,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await auditCommand(values, io, json, emitJson);
       case 'benchmark':
         return await benchmarkCommand(values, io, json, emitJson, progress);
+      case 'heldout':
+        return await heldoutCommand(positionals[1], values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -311,12 +328,13 @@ async function benchmarkCommand(
   emitJson: (v: unknown) => void,
   progress: (line: string) => void,
 ): Promise<number> {
-  const suitePath = resolve(io.cwd, values.suite ?? 'benchmarks/suites/public.json');
+  const suitePath = values.suite ?? 'benchmarks/suites/public.json';
+  const suiteFile = resolve(io.cwd, suitePath);
   let raw: unknown;
   try {
-    raw = await readJsonFile(suitePath);
+    raw = await readJsonFile(suiteFile);
   } catch (error) {
-    throw new ConfigError(`cannot read suite ${suitePath}: ${describeError(error)}`);
+    throw new ConfigError(`cannot read suite ${suiteFile}: ${describeError(error)}`);
   }
   const suite = parseSuite(raw);
   const spec = await loadSpecFile(resolve(io.cwd, suite.spec), DOMAINS);
@@ -330,6 +348,28 @@ async function benchmarkCommand(
     maxShrinkAttempts: intOption(values, 'shrink-attempts', DEFAULT_BUDGET.maxShrinkAttempts),
   });
   const comparators = values.comparators ? values.comparators.split(',').map((c) => c.trim()) : COMPARATORS.map((c) => c.id);
+  let heldout: Parameters<typeof runBenchmark>[0]['heldout'];
+  if (values.seal !== undefined || values.freeze !== undefined) {
+    if (values.seal === undefined || values.freeze === undefined) throw new ConfigError('--seal and --freeze must be given together');
+    const verification = await verifyHeldout(findPackageRoot(), {
+      suitePath: suiteFile,
+      sealPath: resolve(io.cwd, values.seal),
+      freezePath: resolve(io.cwd, values.freeze),
+      allowPublic: values['allow-public'] === true,
+    });
+    // The suite and spec this run actually loaded must be the sealed / frozen ones (no re-read in between).
+    verification.checks.push(
+      { id: 'run.suite-is-sealed', ok: canonicalHash(raw) === verification.seal.suite.hash, detail: 'suite loaded for this run equals the sealed suite' },
+      { id: 'run.spec-is-frozen', ok: spec.hash === verification.freeze.spec.hash, detail: 'spec loaded for this run equals the frozen spec' },
+    );
+    if (!verification.checks.every((c) => c.ok)) {
+      const failed = verification.checks.filter((c) => !c.ok);
+      if (json) emitJson({ exitCode: 1, refused: 'held-out verification failed; benchmark not run', checks: verification.checks });
+      else for (const c of failed) io.stderr(`held-out check failed: ${c.id}: ${c.detail}\n`);
+      return 1;
+    }
+    heldout = { sealHash: verification.seal.sealHash, freezeCodeHash: verification.freeze.engine.codeHash, checks: verification.checks, dryRun: values['allow-public'] === true };
+  }
   const outcome = await runBenchmark({
     suite,
     suitePath: values.suite ?? 'benchmarks/suites/public.json',
@@ -341,12 +381,13 @@ async function benchmarkCommand(
     comparators,
     outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
     progress,
+    ...(heldout ? { heldout } : {}),
   });
   const { results } = outcome;
   if (json) {
     emitJson({ benchmarkId: outcome.benchmarkId, dir: outcome.dir, exitCode: outcome.exitCode, aggregates: results.aggregates.map(({ perDefect: _p, ...a }) => a), paired: results.paired, validityProblems: results.validityProblems });
   } else {
-    io.stdout(`BANRYE benchmark ${outcome.benchmarkId} (exploratory, non-blind)\n`);
+    io.stdout(`BANRYE benchmark ${outcome.benchmarkId} (${outcome.evaluation.kind})\n`);
     for (const a of results.aggregates) {
       io.stdout(`  ${a.comparator.padEnd(14)} detected ${String(a.detectedCells).padStart(4)}/${a.defectCells} cells, ${a.defectsDetectedAnySeed} defects (any seed), control FP ${a.controlFalsePositiveCells}\n`);
     }
@@ -355,4 +396,55 @@ async function benchmarkCommand(
     io.stdout(`report: ${outcome.dir}/report.md\n`);
   }
   return outcome.exitCode;
+}
+
+async function heldoutCommand(sub: string | undefined, values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  // Package files (fixtures, held-out index, engine) live under the package root; user paths are relative to cwd.
+  const root = findPackageRoot();
+  const userPath = (name: string): string => {
+    const v = values[name as keyof Values];
+    if (typeof v !== 'string' || v.length === 0) throw new ConfigError(`--${name} is required`);
+    return resolve(io.cwd, v);
+  };
+  const outPath = () => {
+    if (typeof values.out !== 'string' || values.out.length === 0) throw new ConfigError('--out <file> is required (files are never overwritten)');
+    return resolve(io.cwd, values.out);
+  };
+  switch (sub) {
+    case 'freeze': {
+      const freeze = await createFreeze(root, userPath('spec'));
+      const path = outPath();
+      await writeJsonExclusive(path, freeze);
+      if (json) emitJson({ exitCode: 0, path, freeze });
+      else io.stdout(`freeze written: ${path}\nengine ${freeze.engine.codeHash}\nspec ${freeze.spec.hash}\n`);
+      return 0;
+    }
+    case 'seal': {
+      const inputs = await sealInputs(root, userPath('suite'), values['allow-public'] === true);
+      if (inputs.findings.length > 0 || inputs.problems.length > 0) {
+        if (json) emitJson({ exitCode: 1, sealed: false, findings: inputs.findings, problems: inputs.problems });
+        else {
+          for (const f of inputs.findings) io.stderr(`lint ${f.file}:${f.line} [${f.rule}] ${f.text}\n`);
+          for (const p of inputs.problems) io.stderr(`problem: ${p}\n`);
+          io.stderr('nothing sealed\n');
+        }
+        return 1;
+      }
+      const seal = await createSeal(root, inputs);
+      const path = outPath();
+      await writeJsonExclusive(path, seal);
+      if (json) emitJson({ exitCode: 0, path, sealHash: seal.sealHash, files: seal.files });
+      else io.stdout(`seal written: ${path}\nsealHash ${seal.sealHash}  <- publish this before any run\n`);
+      return 0;
+    }
+    case 'verify': {
+      const v = await verifyHeldout(root, { suitePath: userPath('suite'), sealPath: userPath('seal'), freezePath: userPath('freeze'), allowPublic: values['allow-public'] === true });
+      const code = v.ok ? 0 : 1;
+      if (json) emitJson({ exitCode: code, ok: v.ok, sealHash: v.seal.sealHash, checks: v.checks });
+      else for (const c of v.checks) io.stdout(`${c.ok ? 'ok  ' : 'FAIL'} ${c.id.padEnd(22)} ${c.detail}\n`);
+      return code;
+    }
+    default:
+      throw new ConfigError('usage: banrye heldout freeze|seal|verify (see --help)');
+  }
 }

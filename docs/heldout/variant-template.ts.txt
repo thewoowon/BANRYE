@@ -1,0 +1,19 @@
+// Copy to fixtures/rewards/heldout/variants/<name>.ts and rename the class.
+import { RewardsService, type Account, type ServiceResult, type Token } from '../../service.js';
+
+/**
+ * HELD-OUT DEFECT (independent submission): <one-line neutral description>
+ * Expected violated rules (declared before sealing): INV-0xx[, INV-0yy]
+ */
+export class MyDefectService extends RewardsService {
+  // Override a public operation (call super and alter the effect) ...
+  override earn(storeId: string, accountId: string, amount: number, requestKey: string): ServiceResult {
+    return super.earn(storeId, accountId, amount, requestKey);
+  }
+
+  // ... or a protected hook: idempotencyKey, findAccount, findToken, canReverse, isTokenAvailable,
+  // hasSufficientPoints, checkRedemption, findEarn, appendLedger.
+  protected override checkRedemption(account: Account, token: Token): string | null {
+    return super.checkRedemption(account, token);
+  }
+}

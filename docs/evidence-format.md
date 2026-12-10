@@ -21,10 +21,20 @@
 `<out>/benchmarks/<bench-id>/`:
 - `manifest.json` — `banrye.benchmark/v1`: engine identity (version, codeHash, codeRoot), suite (path, id,
   version, canonical hash), spec (id, version, hash), domain contract, seeds, per-cell budget, comparator
-  definitions, runtime, evaluation statement (exploratory/non-blind, D/E not run), exit code, and artifact
-  hashes for `results.json` (canonical-json) and `report.md` (raw-bytes).
+  definitions, runtime, `evaluation {kind, note}`, `notRun` (D/E), `authorship` (suite field or null),
+  `heldout` (null, or `{sealHash, freezeCodeHash, checks[], dryRun, priorRunsWithSameSeal}` for a sealed
+  run), exit code, and artifact hashes for `results.json` (canonical-json) and `report.md` (raw-bytes).
 - `results.json` — `banrye.benchmark-results/v1`: witness checks, one cell per (target, comparator, seed)
   with detected/unexpected rules, trials and ms to detection, minimized trace and replay state, B's rule
   switch; aggregates (Wilson 95%) and paired comparisons (exact sign test); validity problems.
 - `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.
 Cells are not persisted as run directories; `banrye audit` does not apply to them.
+
+## Held-out freeze and seal (ADR-0010)
+- `banrye.heldout-freeze/v1`: `createdAt`, `engine {name, version, codeHash, codeRoot}`, `gitHead`,
+  `spec {path, hash}` (canonical JSON hash), `fixtureFiles[] {path, sha256}` (raw bytes of `service.ts`,
+  `adapter.ts`, `reference-model.ts`), `note`.
+- `banrye.heldout-seal/v1`: `createdAt`, `suite {path, id, version, hash}`, `files[] {path, sha256}` (suite,
+  held-out index, each variant; raw bytes), `sealHash = canonicalHash({schema, suiteHash, files sorted by
+  path})`, `note`. `createdAt` values are self-reported and carry no ordering guarantee.
+Both files are written exclusively (never overwritten).

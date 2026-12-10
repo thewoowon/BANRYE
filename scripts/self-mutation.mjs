@@ -44,6 +44,14 @@ const MUTANTS = [
   ['M32', 'seed-independent reuse records the wrong seed', 'src/application/benchmark.ts', 'cells.push({ ...reference, seed, reusedFromSeed: reference.seed });', 'cells.push({ ...reference, reusedFromSeed: reference.seed });'],
   ['M33', 'trial stepper keeps executing after the trial ended', 'src/harness/trial-runner.ts', 'if (this.ended || this.closed) return null;', 'if (this.closed) return null;'],
   ['M34', 'model baseline counts abnormal endings as violations', 'src/application/baseline-fc-model.ts', "if (terminal.status === 'stopped_on_violation') throw new ViolationObserved(terminal.violatedRules);", 'throw new ViolationObserved(terminal.violatedRules);'],
+  ['M35', 'seal hash ignores file contents', 'src/benchmark/heldout.ts', 'return canonicalHash({ schema: SEAL_SCHEMA, suiteHash, files: sorted });', 'return canonicalHash({ schema: SEAL_SCHEMA, suiteHash, files: sorted.map((f) => f.path) });'],
+  ['M36', 'held-out verify skips the engine freeze comparison', 'src/application/heldout.ts', "add('freeze.engine', code.codeHash === freeze.engine.codeHash,", "add('freeze.engine', true,"],
+  ['M37', 'lint only sees single-line imports', 'src/benchmark/heldout.ts', String.raw`line.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)`, String.raw`line.matchAll(/^(?:import|export)\b[^'"]*?from\s*['"]([^'"]+)['"]/g)`],
+  ['M38', 'seal omits the held-out variant source', 'src/application/heldout.ts', '    files.push(file);\n', ''],
+  ['M39', 'sealed benchmark runs despite failed checks', 'src/cli/main.ts', 'if (!verification.checks.every((c) => c.ok)) {', 'if (false) {'],
+  ['M40', 're-run counter ignores which seal ran', 'src/application/benchmark.ts', 'if (m.heldout?.sealHash === sealHash) count++;', 'if (m.heldout) count++;'],
+  ['M41', 'seal accepts a suite without independent authorship', 'src/application/heldout.ts', 'if (!suite.authorship?.independent && !allowPublic)', 'if (!suite.authorship && !allowPublic)'],
+  ['M42', 'dry run labelled as a sealed held-out run', 'src/application/benchmark.ts', 'if (heldout.dryRun || !suite.authorship?.independent) {', 'if (!suite.authorship?.independent) {'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

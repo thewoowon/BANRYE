@@ -1,6 +1,7 @@
 import type { TargetAdapter } from '../core/types.js';
 import { ConfigError } from '../core/errors.js';
-import { REWARDS_VARIANTS, createRewardsAdapter, type RewardsVariant } from '../../fixtures/rewards/adapter.js';
+import { REWARDS_VARIANTS, createRewardsAdapter, createServiceAdapter, type RewardsVariant } from '../../fixtures/rewards/adapter.js';
+import { HELDOUT_VARIANTS, type HeldoutVariant } from '../../fixtures/rewards/heldout/index.js';
 
 /**
  * Static allowlist of executable targets for M1. Only repository-owned, reviewed
@@ -50,11 +51,33 @@ function rewardsEntry(variant: RewardsVariant): TargetEntry {
   };
 }
 
+export const HELDOUT_PREFIX = 'heldout-';
+const HELDOUT_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const HELDOUT_FILE = /^fixtures\/rewards\/heldout\/variants\/[a-z0-9-]+\.ts$/;
+
+/**
+ * Held-out variants (sealed submissions by an independent author) become targets
+ * `fixture:rewards:heldout-<name>`. Names and file paths are validated; an invalid
+ * registration is a configuration error, never silently skipped.
+ */
+export function heldoutEntries(variants: Readonly<Record<string, HeldoutVariant>>): TargetEntry[] {
+  return Object.entries(variants).map(([name, v]) => {
+    if (!HELDOUT_NAME.test(name)) throw new ConfigError(`held-out variant name "${name}" must be lowercase letters, digits and dashes`);
+    if (!HELDOUT_FILE.test(v.file)) throw new ConfigError(`held-out variant "${name}" file must be fixtures/rewards/heldout/variants/<name>.ts, got ${v.file}`);
+    return {
+      ref: `fixture:rewards:${HELDOUT_PREFIX}${name}`,
+      id: 'rewards',
+      domain: 'rewards',
+      variant: `${HELDOUT_PREFIX}${name}`,
+      description: `Held-out variant (sealed submission): ${v.description}`,
+      sourceFiles: [...REWARDS_COMMON, v.file],
+      createAdapter: () => createServiceAdapter(v.service),
+    };
+  });
+}
+
 const TARGETS: ReadonlyMap<string, TargetEntry> = new Map(
-  (Object.keys(REWARDS_VARIANTS) as RewardsVariant[]).map((v) => {
-    const entry = rewardsEntry(v);
-    return [entry.ref, entry];
-  }),
+  [...(Object.keys(REWARDS_VARIANTS) as RewardsVariant[]).map((v) => rewardsEntry(v)), ...heldoutEntries(HELDOUT_VARIANTS)].map((entry) => [entry.ref, entry]),
 );
 
 const FIXTURE_REF = /^fixture:[a-z0-9-]+(:[a-z0-9-]+)?$/;
