@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T07:22:40.776Z",
+  "date": "2026-12-10T07:40:40.108Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "14 tests failed"
+      "detail": "15 tests failed"
     },
     {
       "id": "M02",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "26 tests failed"
+      "detail": "27 tests failed"
     },
     {
       "id": "M19",
@@ -229,6 +229,62 @@
       "id": "M34",
       "description": "model baseline counts abnormal endings as violations",
       "file": "src/application/baseline-fc-model.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M35",
+      "description": "seal hash ignores file contents",
+      "file": "src/benchmark/heldout.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M36",
+      "description": "held-out verify skips the engine freeze comparison",
+      "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M37",
+      "description": "lint only sees single-line imports",
+      "file": "src/benchmark/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M38",
+      "description": "seal omits the held-out variant source",
+      "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
+    },
+    {
+      "id": "M39",
+      "description": "sealed benchmark runs despite failed checks",
+      "file": "src/cli/main.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M40",
+      "description": "re-run counter ignores which seal ran",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M41",
+      "description": "seal accepts a suite without independent authorship",
+      "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M42",
+      "description": "dry run labelled as a sealed held-out run",
+      "file": "src/application/benchmark.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },

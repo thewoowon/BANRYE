@@ -13,6 +13,15 @@ export const suiteSchema = z.strictObject({
   description: z.string().min(1),
   spec: z.string().min(1),
   controls: z.array(z.string().min(1)).min(1),
+  /** Who wrote the defects and from what (held-out suites). Absent = same author as the engine. */
+  authorship: z
+    .strictObject({
+      author: z.string().min(1),
+      independent: z.boolean(),
+      materialsRead: z.array(z.string().min(1)).min(1),
+      attestation: z.string().min(1),
+    })
+    .optional(),
   defects: z
     .array(
       z.strictObject({

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "banrye.suite/v1",
+  "id": "rewards-heldout-<author>-<date>",
+  "version": "1.0.0",
+  "description": "Independent held-out defect suite for the synthetic rewards fixture.",
+  "spec": "fixtures/rewards/spec.json",
+  "controls": ["fixture:rewards"],
+  "authorship": {
+    "author": "<name or pseudonym>",
+    "independent": true,
+    "materialsRead": ["docs/rewards-domain.md", "fixtures/rewards/spec.json", "fixtures/rewards/service.ts", "docs/heldout/"],
+    "attestation": "I wrote these defects without reading BANRYE's scenarios, generators, model commands, oracles, public defects or benchmark results, and without running the engine on them before sealing."
+  },
+  "defects": [
+    {
+      "target": "fixture:rewards:heldout-<name>",
+      "defectClass": "<ledger | isolation | idempotency | cancellation | token-lifecycle | overdraft | rollback | other>",
+      "primaryRule": "INV-00x",
+      "expectedRules": ["INV-00x"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a1", "amount": 100, "requestKey": "k1" } }
+      ],
+      "provenance": "held-out, independent author"
+    }
+  ]
+}
