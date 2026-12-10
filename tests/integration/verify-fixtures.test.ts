@@ -4,7 +4,7 @@ import { runVerification } from '../../src/application/verify.js';
 import { resolveTarget } from '../../src/targets/registry.js';
 import { budget, loadedSpec, tempOut } from '../helpers/fixtures.js';
 
-const M1_RULES = ['INV-001', 'INV-002', 'INV-004', 'INV-005', 'INV-008'];
+const ALL_RULES = ['INV-001', 'INV-002', 'INV-003', 'INV-004', 'INV-005', 'INV-006', 'INV-007', 'INV-008'];
 
 async function verify(ref: string, opts: { seed?: number; trials?: number; targeted?: boolean; seeded?: boolean } = {}) {
   return runVerification({
@@ -20,7 +20,7 @@ async function verify(ref: string, opts: { seed?: number; trials?: number; targe
 
 describe('correct fixture (G04)', () => {
   for (const seed of [1, 42, 1337]) {
-    it(`seed ${seed}: no observed violation, every M1 rule exercised, exit 0`, async () => {
+    it(`seed ${seed}: no observed violation, every rule exercised, exit 0`, async () => {
       const outcome = await verify('fixture:rewards', { seed, trials: 120 });
       expect(outcome.report.executionStatus).toBe('completed');
       expect(outcome.findings).toHaveLength(0);
@@ -30,32 +30,38 @@ describe('correct fixture (G04)', () => {
         expect(r.counts.violated).toBe(0);
         expect(r.counts.inconclusive).toBe(0);
       }
-      expect(outcome.report.rules.map((r) => r.ruleId)).toEqual(M1_RULES);
+      expect(outcome.report.rules.map((r) => r.ruleId)).toEqual(ALL_RULES);
       expect(outcome.report.outcome).toBe('no_violation_observed_in_scope');
       expect(outcome.exitCode).toBe(0);
     });
   }
 
-  it('targeted scenarios alone exercise every M1 rule on the correct fixture', async () => {
+  it('targeted scenarios alone exercise every rule on the correct fixture', async () => {
     const outcome = await verify('fixture:rewards', { seeded: false });
     for (const r of outcome.report.rules) expect(r.byStrategy.targeted.satisfied, r.ruleId).toBeGreaterThan(0);
     expect(outcome.exitCode).toBe(0);
   });
 });
 
+/**
+ * `rule` is the defect's primary rule (the first finding). `rules` is the exact set of
+ * rules the defect violates under the contract-v2 spec: duplicate-credit ignores the
+ * earn idempotency key entirely, so it also accepts a conflicting payload (INV-003,
+ * added in v2; observed by T10).
+ */
 const VARIANTS = [
-  { ref: 'fixture:rewards:duplicate-credit', rule: 'INV-002' },
-  { ref: 'fixture:rewards:repeat-consumption', rule: 'INV-004' },
-  { ref: 'fixture:rewards:insufficient-debit', rule: 'INV-005' },
-  { ref: 'fixture:rewards:rejected-mutation', rule: 'INV-008' },
+  { ref: 'fixture:rewards:duplicate-credit', rule: 'INV-002', rules: ['INV-002', 'INV-003'] },
+  { ref: 'fixture:rewards:repeat-consumption', rule: 'INV-004', rules: ['INV-004'] },
+  { ref: 'fixture:rewards:insufficient-debit', rule: 'INV-005', rules: ['INV-005'] },
+  { ref: 'fixture:rewards:rejected-mutation', rule: 'INV-008', rules: ['INV-008'] },
 ];
 
 describe('seeded defects detected by targeted traces (G05, G07, G08)', () => {
-  for (const { ref, rule } of VARIANTS) {
-    it(`${ref} -> ${rule}`, async () => {
+  for (const { ref, rule, rules } of VARIANTS) {
+    it(`${ref} -> ${rules.join(' + ')}`, async () => {
       const outcome = await verify(ref, { seeded: false });
       const violated = outcome.report.rules.filter((r) => r.status === 'violation_observed').map((r) => r.ruleId);
-      expect(violated).toEqual([rule]); // exactly the intended rule, no collateral findings
+      expect(violated).toEqual(rules); // exactly the expected rules, no collateral findings
       expect(outcome.exitCode).toBe(1);
       const finding = outcome.findings[0]!;
       expect(finding.rule.id).toBe(rule);

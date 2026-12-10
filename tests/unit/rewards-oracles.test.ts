@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Observation, OracleVerdict } from '../../src/core/types.js';
 import { standardInitialState, expectedInitialProjection, type RewardsResult, type RewardsState } from '../../src/domains/rewards/contract.js';
-import { idempotentReplay, ledgerConservation, noOverdraft, rejectionNoMutation, tokenSingleConsumption } from '../../src/domains/rewards/oracles.js';
-import { earn, query, redeem } from '../helpers/fixtures.js';
+import {
+  cancellationPolicy,
+  idempotencyConflict,
+  idempotentReplay,
+  ledgerConservation,
+  noOverdraft,
+  rejectionNoMutation,
+  storeIsolation,
+  tokenSingleConsumption,
+} from '../../src/domains/rewards/oracles.js';
+import { cancelEarn, earn, query, redeem } from '../helpers/fixtures.js';
 
 /**
  * Hand-calculated observations. Every state below is written by hand from the
@@ -23,7 +32,11 @@ function withToken(state: RewardsState, tokenId: string, status: 'available' | '
   return { ...state, tokens: state.tokens.map((t) => (t.tokenId === tokenId ? { ...t, status } : t)) };
 }
 const e = (entryId: string, accountId: string, storeId: string, amount: number, tokenId: string | null = null) => ({
-  entryId, storeId, accountId, kind: amount > 0 ? ('earn' as const) : ('redeem' as const), amount, tokenId,
+  entryId, storeId, accountId, kind: amount > 0 ? ('earn' as const) : ('redeem' as const), amount, tokenId, reverses: null,
+});
+/** Cancel entry reversing `reverses` by `amount` (negative). */
+const c = (entryId: string, accountId: string, storeId: string, amount: number, reverses: string | null) => ({
+  entryId, storeId, accountId, kind: 'cancel' as const, amount, tokenId: null, reverses,
 });
 const ok = (entryId: string, replayed = false): RewardsResult => ({ status: 'ok', entryId, replayed });
 const rejected = (reason: string): RewardsResult => ({ status: 'rejected', reason });
@@ -62,7 +75,7 @@ describe('INV-001 ledger conservation', () => {
 });
 
 describe('INV-002 idempotent replay', () => {
-  const p = { operations: ['earn', 'redeem'] as ('earn' | 'redeem')[] };
+  const p = { operations: ['earn', 'redeem'] as ('earn' | 'redeem' | 'cancelEarn')[] };
   it('not applicable to a first request', () => {
     expect(kind(idempotentReplay.evaluate(ctx(p, [], step0)))).toBe('not_applicable');
   });
@@ -93,7 +106,7 @@ describe('INV-002 idempotent replay', () => {
   });
   it('respects the operations parameter', () => {
     const S2 = withLedger(withBalance(S1, 'a1', 500), e('e2', 'a1', 's1', 100));
-    expect(kind(idempotentReplay.evaluate(ctx({ operations: ['redeem'] as ('earn' | 'redeem')[] }, [step0], step(1, earnK1, S1, ok('e2'), S2))))).toBe('not_applicable');
+    expect(kind(idempotentReplay.evaluate(ctx({ operations: ['redeem'] as ('earn' | 'redeem' | 'cancelEarn')[] }, [step0], step(1, earnK1, S1, ok('e2'), S2))))).toBe('not_applicable');
   });
 });
 
@@ -162,5 +175,130 @@ describe('INV-008 rejection leaves state unchanged', () => {
   });
   it('not applicable to accepted operations', () => {
     expect(kind(rejectionNoMutation.evaluate(ctx({}, [], step0)))).toBe('not_applicable');
+  });
+});
+
+describe('INV-003 idempotency conflict', () => {
+  const p = { operations: ['earn', 'redeem', 'cancelEarn'] as ('earn' | 'redeem' | 'cancelEarn')[] };
+  const conflicting = earn('s1', 'a1', 200, 'k1'); // k1 is bound to amount 100 by step0
+  it('satisfied when a different payload under a bound key is rejected without change', () => {
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, conflicting, S1, rejected('idempotency_conflict'), S1))))).toBe('satisfied_on_trace');
+  });
+  it('flags an accepted conflicting request (overwrite: 400 -> 600)', () => {
+    const wrong = withLedger(withBalance(S1, 'a1', 600), e('e2', 'a1', 's1', 200));
+    const v = idempotencyConflict.evaluate(ctx(p, [step0], step(1, conflicting, S1, ok('e2'), wrong)));
+    expect(v).toMatchObject({ kind: 'violated', expected: { result: 'rejected', boundPayload: { amount: 100 }, boundAtStep: 0 } });
+  });
+  it('flags a conflict that is rejected but still mutates state', () => {
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, conflicting, S1, rejected('idempotency_conflict'), withBalance(S1, 'a1', 600)))))).toBe('violated');
+  });
+  it('flags a conflicting request answered ok without change (it must be rejected)', () => {
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, conflicting, S1, ok('e1', true), S1))))).toBe('violated');
+  });
+  it('not applicable: identical payload (replay), unbound key, rejected binder, other scope', () => {
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, earnK1, S1, ok('e1', true), S1))))).toBe('not_applicable');
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [], step(0, conflicting, S0, ok('e1'), S0))))).toBe('not_applicable');
+    const rejectedFirst = step(0, earn('s1', 'a1', 0, 'k1'), S0, rejected('invalid_amount'), S0);
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [rejectedFirst], step(1, conflicting, S0, ok('e1'), S0))))).toBe('not_applicable');
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, earn('s1', 'a2', 200, 'k1'), S1, ok('e2'), S1))))).toBe('not_applicable');
+    expect(kind(idempotencyConflict.evaluate(ctx(p, [step0], step(1, redeem('s1', 'a1', 't1', 'k1'), S1, ok('e2'), S1))))).toBe('not_applicable');
+  });
+  it('respects the operations parameter', () => {
+    const wrong = withLedger(withBalance(S1, 'a1', 600), e('e2', 'a1', 's1', 200));
+    expect(kind(idempotencyConflict.evaluate(ctx({ operations: ['redeem'] as ('earn' | 'redeem' | 'cancelEarn')[] }, [step0], step(1, conflicting, S1, ok('e2'), wrong))))).toBe('not_applicable');
+  });
+});
+
+describe('INV-006 store isolation', () => {
+  it('satisfied when a cross-store account reference is rejected without change', () => {
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(0, earn('s2', 'a1', 50, 'k1'), S0, rejected('unknown_account'), S0))))).toBe('satisfied_on_trace');
+  });
+  it('satisfied when a cross-store token reference is rejected without change', () => {
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(0, redeem('s2', 'a4', 't1', 'k1'), S0, rejected('unknown_token'), S0))))).toBe('satisfied_on_trace');
+  });
+  it('flags an earn under s2 that credits the s1 account', () => {
+    const wrong = withLedger(withBalance(S0, 'a1', 350), e('e1', 'a1', 's1', 50));
+    const v = storeIsolation.evaluate(ctx({}, [], step(0, earn('s2', 'a1', 50, 'k1'), S0, ok('e1'), wrong)));
+    expect(v).toMatchObject({ kind: 'violated', actual: { addressedStore: 's2', foreignChanges: { accounts: [{ storeId: 's1', accountId: 'a1', before: 300, after: 350 }] } } });
+  });
+  it('flags a redemption under s2 that consumes the s1 token', () => {
+    const wrong = withLedger(withToken(withBalance(S0, 'a4', 900), 't1', 'consumed'), e('e1', 'a4', 's2', -100, 't1'));
+    const v = storeIsolation.evaluate(ctx({}, [], step(0, redeem('s2', 'a4', 't1', 'k1'), S0, ok('e1'), wrong)));
+    expect(v).toMatchObject({ kind: 'violated', actual: { foreignChanges: { tokens: [{ storeId: 's1', tokenId: 't1' }] } } });
+  });
+  it('checks foreign changes on every step, even without a cross-store reference', () => {
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(0, earnK1, S0, ok('e1'), withBalance(S1, 'a4', 1001)))))).toBe('violated');
+  });
+  it('not applicable (unexercised) for same-store and unknown references', () => {
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step0)))).toBe('not_applicable');
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(0, earn('s1', 'zz', 5, 'k1'), S0, rejected('unknown_account'), S0))))).toBe('not_applicable');
+  });
+});
+
+describe('INV-007 earn cancellation', () => {
+  // step0: earn k1 100 -> a1=400 (S1, e1). Correct cancel: a1=300, e2 = cancel -100 reversing e1.
+  const cancelK1 = cancelEarn('s1', 'a1', 'k1', 'c1');
+  const C1 = withLedger(withBalance(S1, 'a1', 300), c('e2', 'a1', 's1', -100, 'e1'));
+  const cancelStep = step(1, cancelK1, S1, ok('e2'), C1);
+  it('satisfied on a hand-calculated exact reversal', () => {
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0], cancelStep)))).toBe('satisfied_on_trace');
+  });
+  it('satisfied when a second cancellation (new key) is rejected, and for an exact replay', () => {
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelEarn('s1', 'a1', 'k1', 'c2'), C1, rejected('already_cancelled'), C1))))).toBe('satisfied_on_trace');
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelK1, C1, ok('e2', true), C1))))).toBe('satisfied_on_trace');
+  });
+  it('flags a double cancellation (two cancel entries for e1, a1=200)', () => {
+    const wrong = withLedger(withBalance(C1, 'a1', 200), c('e3', 'a1', 's1', -100, 'e1'));
+    const v = cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelEarn('s1', 'a1', 'k1', 'c2'), C1, ok('e3'), wrong)));
+    expect(v).toMatchObject({ kind: 'violated', expected: { earn: 'e1', maxCancellations: 1 } });
+  });
+  it('flags a double cancellation even when the second entry omits the reversal reference', () => {
+    const wrong = withLedger(withBalance(C1, 'a1', 200), c('e3', 'a1', 's1', -100, null));
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelEarn('s1', 'a1', 'k1', 'c2'), C1, ok('e3'), wrong))))).toBe('violated');
+  });
+  it('flags a reversal of the wrong amount (earn 100 reversed by -30)', () => {
+    const wrong = withLedger(withBalance(S1, 'a1', 370), c('e2', 'a1', 's1', -30, 'e1'));
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0], step(1, cancelK1, S1, ok('e2'), wrong))))).toBe('violated');
+  });
+  it('flags a reversal that references a different earn than the requested key', () => {
+    // earn k1 100 (e1, 400), earn k2 30 (e2, 430); cancel k1 but the target reverses e2 (-30, a1=400).
+    const S2 = withLedger(withBalance(S1, 'a1', 430), e('e2', 'a1', 's1', 30));
+    const earnK2 = step(1, earn('s1', 'a1', 30, 'k2'), S1, ok('e2'), S2);
+    const wrong = withLedger(withBalance(S2, 'a1', 400), c('e3', 'a1', 's1', -30, 'e2'));
+    const v = cancellationPolicy.evaluate(ctx({}, [step0, earnK2], step(2, cancelK1, S2, ok('e3'), wrong)));
+    expect(v).toMatchObject({ kind: 'violated', expected: { reversal: -100, balance: 330 } });
+  });
+  it('satisfied when a would-overdraw cancellation is rejected; flags one that commits', () => {
+    // After the earn (400): redeem t2 (250) -> 150, redeem t1 (100) -> 50. Cancelling 100 with 50 would overdraw.
+    const R1 = withLedger(withToken(withBalance(S1, 'a1', 150), 't2', 'consumed'), e('e2', 'a1', 's1', -250, 't2'));
+    const R2 = withLedger(withToken(withBalance(R1, 'a1', 50), 't1', 'consumed'), e('e3', 'a1', 's1', -100, 't1'));
+    const history = [step0, step(1, redeem('s1', 'a1', 't2', 'k1'), S1, ok('e2'), R1), step(2, redeem('s1', 'a1', 't1', 'k2'), R1, ok('e3'), R2)];
+    expect(kind(cancellationPolicy.evaluate(ctx({}, history, step(3, cancelK1, R2, rejected('would_overdraw'), R2))))).toBe('satisfied_on_trace');
+    const overdraw = withLedger(withBalance(R2, 'a1', -50), c('e4', 'a1', 's1', -100, 'e1'));
+    const v = cancellationPolicy.evaluate(ctx({}, history, step(3, cancelK1, R2, ok('e4'), overdraw)));
+    expect(v).toMatchObject({ kind: 'violated', expected: { balance: 50, earnAmount: 100 } });
+  });
+  it('boundary: balance exactly equal to the earn amount may be cancelled (a2: 0 -> 100 -> 0)', () => {
+    const E = withLedger(withBalance(S0, 'a2', 100), e('e1', 'a2', 's1', 100));
+    const earnA2 = step(0, earn('s1', 'a2', 100, 'k1'), S0, ok('e1'), E);
+    const after = withLedger(withBalance(E, 'a2', 0), c('e2', 'a2', 's1', -100, 'e1'));
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [earnA2], step(1, cancelEarn('s1', 'a2', 'k1', 'c1'), E, ok('e2'), after))))).toBe('satisfied_on_trace');
+  });
+  it('boundary: one below the earn amount must be rejected (a3: 99 -> 199 -> 99, cancel 100)', () => {
+    const E = withLedger(withBalance(S0, 'a3', 199), e('e1', 'a3', 's2', 100));
+    const R = withLedger(withToken(withBalance(E, 'a3', 99), 't3', 'consumed'), e('e2', 'a3', 's2', -100, 't3'));
+    const history = [step(0, earn('s2', 'a3', 100, 'k1'), S0, ok('e1'), E), step(1, redeem('s2', 'a3', 't3', 'k1'), E, ok('e2'), R)];
+    const cancelA3 = cancelEarn('s2', 'a3', 'k1', 'c1');
+    expect(kind(cancellationPolicy.evaluate(ctx({}, history, step(2, cancelA3, R, rejected('would_overdraw'), R))))).toBe('satisfied_on_trace');
+    const overdrawn = withLedger(withBalance(R, 'a3', -1), c('e3', 'a3', 's2', -100, 'e1'));
+    expect(cancellationPolicy.evaluate(ctx({}, history, step(2, cancelA3, R, ok('e3'), overdrawn)))).toMatchObject({ kind: 'violated', expected: { balance: 99, earnAmount: 100 } });
+  });
+  it('flags a cancellation that commits without any committed earn', () => {
+    const wrong = withLedger(withBalance(S0, 'a1', 200), c('e1', 'a1', 's1', -100, null));
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [], step(0, cancelK1, S0, ok('e1'), wrong))))).toBe('violated');
+  });
+  it('not applicable to non-cancellations and to rejected cancellations without an earn', () => {
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [], step0)))).toBe('not_applicable');
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [], step(0, cancelK1, S0, rejected('unknown_earn'), S0))))).toBe('not_applicable');
   });
 });

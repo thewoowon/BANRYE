@@ -19,7 +19,7 @@ function projectModel(state: ModelState) {
     }),
     ledger: state.ledger.map((e, i) => {
       const [storeId, accountId] = e.account.split('/') as [string, string];
-      return { entryId: `e${i + 1}`, storeId, accountId, kind: e.kind, amount: e.amount, tokenId: e.token ? (e.token.split('/')[1] as string) : null };
+      return { entryId: `e${i + 1}`, storeId, accountId, kind: e.kind, amount: e.amount, tokenId: e.token ? (e.token.split('/')[1] as string) : null, reverses: e.reverses === null ? null : `e${e.reverses}` };
     }),
     tokens: Object.entries(state.tokens).map(([k, t]) => {
       const [storeId, tokenId] = k.split('/') as [string, string];
@@ -101,7 +101,7 @@ describe('adapter lifecycle', () => {
   });
   it('closed sessions refuse further use; unsupported actions throw', async () => {
     const s = await createRewardsAdapter('correct').createSession(initial, signal);
-    await expect(s.execute({ kind: 'cancelEarn', input: {} })).rejects.toThrow(/unsupported action kind: cancelEarn/);
+    await expect(s.execute({ kind: 'transfer', input: {} })).rejects.toThrow(/unsupported action kind: transfer/);
     await s.close();
     await expect(s.observe()).rejects.toThrow(/closed/);
   });

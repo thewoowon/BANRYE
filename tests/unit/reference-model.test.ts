@@ -23,6 +23,41 @@ const EXPECTED: Record<string, { outcomes: string[]; balances: Record<string, nu
   },
   'T10-idempotency-conflict': { outcomes: ['ok', 'rejected:idempotency_conflict', 'ok:balance=400'], balances: { 's1/a1': 400 }, ledger: 1 },
   'T11-mixed-conservation': { outcomes: ['ok', 'ok', 'ok', 'ok', 'ok:balance=500'], balances: { 's1/a1': 250, 's2/a3': 99, 's2/a4': 500 }, ledger: 4 },
+  // ---- contract v2 (written from the policy before any v2 defect variant existed) ----
+  'T12-conflict-redeem': { outcomes: ['ok', 'rejected:idempotency_conflict', 'ok:balance=200'], balances: { 's1/a1': 200 }, ledger: 1 },
+  'T13-rejection-does-not-bind-key': {
+    outcomes: ['rejected:invalid_amount', 'ok', 'rejected:idempotency_conflict', 'ok:balance=350'],
+    balances: { 's1/a1': 350 },
+    ledger: 1,
+  },
+  'T14-cross-store-account': {
+    outcomes: ['ok', 'rejected:unknown_account', 'rejected:unknown_account', 'ok:balance=400'],
+    balances: { 's1/a1': 400, 's2/a3': 99, 's2/a4': 1000 },
+    ledger: 1,
+  },
+  'T15-cross-store-token': { outcomes: ['rejected:unknown_token', 'rejected:unknown_token', 'ok'], balances: { 's1/a1': 200, 's2/a4': 1000 }, ledger: 1 },
+  'T16-cancel-once': { outcomes: ['ok', 'ok', 'rejected:already_cancelled', 'ok:balance=300'], balances: { 's1/a1': 300 }, ledger: 2 },
+  'T17-cancel-replay-and-conflict': {
+    outcomes: ['ok', 'ok', 'ok', 'ok:replayed', 'rejected:idempotency_conflict', 'ok:balance=350'],
+    balances: { 's1/a1': 350 },
+    ledger: 3,
+  },
+  'T18-cancel-would-overdraw': { outcomes: ['ok', 'ok', 'rejected:would_overdraw', 'ok:balance=0'], balances: { 's1/a2': 0 }, ledger: 2 },
+  'T19-cancel-exact-balance': { outcomes: ['ok', 'ok', 'ok', 'ok', 'rejected:would_overdraw'], balances: { 's2/a3': 0 }, ledger: 4 },
+  'T20-cancel-reverses-referenced-earn': { outcomes: ['ok', 'ok', 'ok', 'ok:balance=330'], balances: { 's1/a1': 330 }, ledger: 3 },
+  'T21-cancel-unknown-earn': {
+    outcomes: [
+      'rejected:unknown_earn', 'rejected:invalid_amount', 'rejected:unknown_earn', 'ok',
+      'rejected:unknown_earn', 'rejected:unknown_account', 'ok:balance=400',
+    ],
+    balances: { 's1/a1': 400, 's1/a2': 0 },
+    ledger: 1,
+  },
+  'T22-cancel-keeps-token-consumed': {
+    outcomes: ['ok', 'ok', 'ok', 'rejected:token_consumed', 'ok:balance=200'],
+    balances: { 's1/a1': 200 },
+    ledger: 3,
+  },
 };
 
 function label(o: ReturnType<typeof step>['outcome']): string {

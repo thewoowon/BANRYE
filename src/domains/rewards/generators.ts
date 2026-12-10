@@ -64,9 +64,20 @@ export function rewardsActionArbitrary(initial: RewardsInitial): Arbitrary<Actio
       tokenFor(ref.storeId).map((tokenId): Action => ({ kind: 'redeem', input: { ...ref, tokenId, requestKey: k } })),
     );
 
+  // Cancellation keys come from the same small pool as earn keys, so cancels often
+  // reference an earlier earn of the same account (and sometimes one that does not exist).
+  const cancelEarn = fc
+    .record({ ref: accountRef, earnRequestKey: requestKey, requestKey })
+    .map(({ ref, earnRequestKey, requestKey: k }): Action => ({ kind: 'cancelEarn', input: { ...ref, earnRequestKey, requestKey: k } }));
+
   const query = accountRef.map((ref): Action => ({ kind: 'query', input: { ...ref } }));
 
-  return fc.oneof({ weight: 5, arbitrary: earn }, { weight: 5, arbitrary: redeem }, { weight: 1, arbitrary: query });
+  return fc.oneof(
+    { weight: 5, arbitrary: earn },
+    { weight: 5, arbitrary: redeem },
+    { weight: 3, arbitrary: cancelEarn },
+    { weight: 1, arbitrary: query },
+  );
 }
 
 /**
@@ -80,6 +91,9 @@ export function simplifyRewardsAction(action: Action, initial: RewardsInitial): 
     const amount = input['amount'];
     const candidates = [1, 100, Math.trunc(amount / 2)].filter((v) => v >= 1 && v < amount);
     for (const v of [...new Set(candidates)]) out.push({ kind: 'earn', input: { ...input, amount: v } });
+  }
+  if (action.kind === 'cancelEarn' && typeof input['earnRequestKey'] === 'string' && input['earnRequestKey'] !== 'k1') {
+    out.push({ kind: action.kind, input: { ...input, earnRequestKey: 'k1' } });
   }
   if (typeof input['requestKey'] === 'string' && input['requestKey'] !== 'k1') {
     out.push({ kind: action.kind, input: { ...input, requestKey: 'k1' } });

@@ -162,7 +162,7 @@ describe('budget exhaustion and coverage honesty (G06, G10)', () => {
   it('a tiny trial budget runs only what fits and reports unexercised rules as incomplete (exit 2)', async () => {
     const outcome = await run(() => correct, { maxTrials: 1 });
     expect(outcome.report.trials.executed).toEqual({ targeted: 1, seeded: 0 });
-    expect(outcome.report.trials.skipped.filter((s) => /trial budget/.test(s.reason))).toHaveLength(10);
+    expect(outcome.report.trials.skipped.filter((s) => /trial budget/.test(s.reason))).toHaveLength(21); // 22 targeted scenarios, 1 runs
     const notExercised = outcome.report.rules.filter((r) => r.status === 'not_exercised').map((r) => r.ruleId);
     expect(notExercised.length).toBeGreaterThan(0);
     expect(outcome.report.outcome).toBe('incomplete');

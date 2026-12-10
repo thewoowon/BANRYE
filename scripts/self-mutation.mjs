@@ -5,7 +5,7 @@
  * is restored byte-for-byte. A mutant is "killed" when the suite fails.
  *
  * This is a manually curated list, not a generated mutation score; survivors are
- * reported, not hidden. Usage: node scripts/self-mutation.mjs [--json out.json]
+ * reported, not hidden. Usage: node scripts/self-mutation.mjs [--json out.json] [--only M01,M02]
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -35,10 +35,17 @@ const MUTANTS = [
   ['M22', 'budget exhausted before first trial labelled blocked', 'src/application/verify.ts', "else if (executed.length === 0 && !budgetLimited) executionStatus = 'blocked';", "else if (executed.length === 0) executionStatus = 'blocked';"],
   ['M23', 'lazy batches start at the wrong run index', 'src/strategies/seeded.ts', 'path: String(start), numRuns: size', 'path: String(start + 1), numRuns: size'],
   ['M24', 'engine code hash ignores file contents', 'src/application/environment.ts', 'sha256: await fileHash(f) }))', "sha256: 'sha256:' + '0'.repeat(64) }))"],
+  ['M25', 'INV-003 accepts a conflicting request that changes nothing', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'rejected' && !changed) return satisfied;", 'if (!changed) return satisfied;'],
+  ['M26', 'INV-006 ignores foreign account changes', 'src/domains/rewards/oracles.ts', 'accounts: diff.accounts.filter((a) => a.storeId !== storeId),', 'accounts: [] as typeof diff.accounts,'],
+  ['M27', 'INV-007 tolerates a second cancellation', 'src/domains/rewards/oracles.ts', 'if (entries.length > 1) {\n        return {\n          kind: \'violated\',\n          expected: { earn: earnId, maxCancellations: 1 },', 'if (entries.length > 99) {\n        return {\n          kind: \'violated\',\n          expected: { earn: earnId, maxCancellations: 1 },'],
+  ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
+const onlyIdx = process.argv.indexOf('--only');
+const only = onlyIdx > 0 ? new Set(process.argv[onlyIdx + 1].split(',')) : null;
 const results = [];
 for (const [id, description, file, from, to] of MUTANTS) {
+  if (only && !only.has(id)) continue;
   const original = readFileSync(file, 'utf8');
   const occurrences = original.split(from).length - 1;
   if (occurrences !== 1) {

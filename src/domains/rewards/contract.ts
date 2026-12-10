@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /**
- * Observation contract for the SYNTHETIC loyalty-rewards domain (contract v1).
+ * Observation contract for the SYNTHETIC loyalty-rewards domain (contract v2).
  *
  * This is a manually specified synthetic system. It is NOT the Pointo source or
  * its requirements. Every target adapter for this domain must report state and
@@ -16,9 +16,14 @@ import { z } from 'zod';
  *   different payload → rejected `idempotency_conflict`, no state change.
  * - A reward token can be consumed once; redemption debits `cost` points.
  * - Rejected operations leave the domain projection unchanged.
+ * - (v2) cancelEarn reverses one committed earn, identified by the earn's request key
+ *   within the same store/account. An earn can be cancelled at most once; a reversal
+ *   that would make the balance negative is rejected (`would_overdraw`). The reversal is
+ *   a ledger entry of kind `cancel` with amount = -(earn amount) and `reverses` = the
+ *   earn's entryId. Cancellation does not change reward-token state.
  */
 export const DOMAIN_ID = 'rewards';
-export const CONTRACT_VERSION = '1';
+export const CONTRACT_VERSION = '2';
 export const MAX_EARN_AMOUNT = 100_000;
 
 export const idSchema = z
@@ -58,11 +63,19 @@ export const redeemInput = z.strictObject({
   requestKey: idSchema,
 });
 export const queryInput = z.strictObject({ storeId: idSchema, accountId: idSchema });
+export const cancelEarnInput = z.strictObject({
+  storeId: idSchema,
+  accountId: idSchema,
+  /** Request key of the earn being reversed (earn idempotency scope of the same store/account). */
+  earnRequestKey: idSchema,
+  requestKey: idSchema,
+});
 
 export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('earn'), input: earnInput }),
   z.strictObject({ kind: z.literal('redeem'), input: redeemInput }),
   z.strictObject({ kind: z.literal('query'), input: queryInput }),
+  z.strictObject({ kind: z.literal('cancelEarn'), input: cancelEarnInput }),
 ]);
 export type RewardsAction = z.infer<typeof actionSchema>;
 
@@ -72,10 +85,12 @@ export const ledgerEntryProjection = z.strictObject({
   entryId: idSchema,
   storeId: idSchema,
   accountId: idSchema,
-  kind: z.enum(['earn', 'redeem']),
-  /** Signed: earn > 0, redeem < 0. */
+  kind: z.enum(['earn', 'redeem', 'cancel']),
+  /** Signed: earn > 0, redeem < 0, cancel < 0. */
   amount: points,
   tokenId: idSchema.nullable(),
+  /** For `cancel`: entryId of the reversed earn entry; otherwise null. */
+  reverses: idSchema.nullable(),
 });
 export const tokenProjection = z.strictObject({
   storeId: idSchema,

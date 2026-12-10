@@ -22,8 +22,8 @@ import { rewardsScenarios } from './scenarios.js';
 export const rewardsDomain: DomainPack<RewardsState, RewardsResult, RewardsInitial> = {
   id: DOMAIN_ID,
   contractVersion: CONTRACT_VERSION,
-  description: 'Synthetic loyalty rewards (earn / redeem / query). Not Pointo; not real business requirements.',
-  actionKinds: ['earn', 'redeem', 'query'],
+  description: 'Synthetic loyalty rewards (earn / redeem / cancelEarn / query). Not Pointo; not real business requirements.',
+  actionKinds: ['earn', 'redeem', 'cancelEarn', 'query'],
   actionSchema: actionSchema as unknown as DomainPack['actionSchema'],
   stateSchema,
   resultSchema,

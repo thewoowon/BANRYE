@@ -43,10 +43,11 @@ describe('approval authority (G03)', () => {
   it('draft/rejected rules are never evaluated during a run and are reported unapproved', async () => {
     const spec = cloneSpec();
     // Make INV-002 a draft and INV-005 rejected; run against a variant that violates INV-002.
-    const r2 = spec.rules[1] as Record<string, unknown>;
+    const specRule = (id: string) => spec.rules.find((r) => r.id === id) as Record<string, unknown>;
+    const r2 = specRule('INV-002');
     r2['approval'] = 'draft';
     delete r2['approvalRecord'];
-    (spec.rules[3] as Record<string, unknown>)['approval'] = 'rejected';
+    specRule('INV-005')['approval'] = 'rejected';
     const evaluate = vi.spyOn(rewardsDomain.oracles.get('rewards.idempotent-replay@1')!, 'evaluate');
     const outcome = await runVerification({
       spec: loadedSpec(spec),
@@ -63,10 +64,11 @@ describe('approval authority (G03)', () => {
     expect(byId['INV-002']!.status).toBe('unapproved');
     expect(byId['INV-005']!.status).toBe('unapproved');
     expect(byId['INV-002']!.exercisedChecks).toBe(0);
-    expect(outcome.report.coverage).toEqual({ approvedRules: 3, approvedRulesExercised: 3, unapprovedRules: 2 });
-    // The duplicate credit cannot be reported through an unapproved rule.
-    expect(outcome.findings).toHaveLength(0);
-    expect(outcome.exitCode).toBe(0);
+    expect(outcome.report.coverage).toEqual({ approvedRules: 6, approvedRulesExercised: 6, unapprovedRules: 2 });
+    // The duplicate credit (replay) cannot be reported through the unapproved INV-002; the same
+    // defect's conflicting-payload acceptance is still reported through the approved INV-003.
+    expect(outcome.findings.map((f) => f.rule.id)).toEqual(['INV-003']);
+    expect(outcome.exitCode).toBe(1);
   });
 
   it('a spec with no approved rules is blocked, not clean', async () => {

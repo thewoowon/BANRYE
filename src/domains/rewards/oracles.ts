@@ -130,7 +130,7 @@ export const ledgerConservation: RewardsOracle<Record<string, never>> = {
 
 // ---- INV-002 ---------------------------------------------------------------------
 const idempotencyParams = z.strictObject({
-  operations: z.array(z.enum(['earn', 'redeem'])).min(1),
+  operations: z.array(z.enum(['earn', 'redeem', 'cancelEarn'])).min(1),
 });
 export const idempotentReplay: RewardsOracle<z.infer<typeof idempotencyParams>> = {
   id: 'rewards.idempotent-replay@1',
@@ -272,4 +272,165 @@ export const rejectionNoMutation: RewardsOracle<Record<string, never>> = {
   },
 };
 
-export const rewardsOracles = [ledgerConservation, idempotentReplay, tokenSingleConsumption, noOverdraft, rejectionNoMutation];
+
+
+// ---- INV-003 ---------------------------------------------------------------------
+export const idempotencyConflict: RewardsOracle<z.infer<typeof idempotencyParams>> = {
+  id: 'rewards.idempotency-conflict@1',
+  description:
+    'Applies to a request whose idempotency scope is already bound (an earlier request with that scope committed) but whose payload differs from the bound payload. It must be rejected and must not change the domain projection.',
+  paramsSchema: idempotencyParams,
+  evaluate({ params, history, step }) {
+    const action = asAction(step);
+    if (action.kind === 'query' || !params.operations.includes(action.kind)) return na('operation not covered');
+    const scope = idempotencyScope(action);
+    const bound = history.find((h) => idempotencyScope(asAction(h)) === scope && committedEffect(h));
+    if (!bound) return na('idempotency scope not bound in this trace');
+    if (requestPayload(asAction(bound)) === requestPayload(action)) return na('identical payload (replay, see INV-002)');
+    const changed = stateChanged(step);
+    if (step.result.status === 'rejected' && !changed) return satisfied;
+    return {
+      kind: 'violated',
+      expected: { result: 'rejected', stateDiff: 'none', boundPayload: JSON.parse(requestPayload(asAction(bound))) as unknown, boundAtStep: bound.index },
+      actual: { result: step.result, stateDiff: diffState(step.before, step.after) },
+      message: `${action.kind} with key ${action.input.requestKey} and a different payload was ${step.result.status === 'rejected' ? 'rejected but mutated state' : 'accepted'} (key bound at step ${bound.index})`,
+    };
+  },
+};
+
+// ---- INV-006 ---------------------------------------------------------------------
+export const storeIsolation: RewardsOracle<Record<string, never>> = {
+  id: 'rewards.store-isolation@1',
+  description:
+    'An action addressed to store S must not change accounts, tokens or ledger entries of any other store. Exercised by cross-store attempts: an account or token of another store presented under S.',
+  paramsSchema: noParams as z.ZodType<Record<string, never>>,
+  evaluate({ initial, step }) {
+    const action = asAction(step);
+    const storeId = action.input.storeId;
+    const diff = diffState(step.before, step.after);
+    const foreign = {
+      accounts: diff.accounts.filter((a) => a.storeId !== storeId),
+      tokens: diff.tokens.filter((t) => t.storeId !== storeId),
+      ledgerAdded: diff.ledgerAdded.filter((e) => e.storeId !== storeId),
+      ledgerRemoved: diff.ledgerRemoved.filter((e) => e.storeId !== storeId),
+    };
+    if (foreign.accounts.length + foreign.tokens.length + foreign.ledgerAdded.length + foreign.ledgerRemoved.length > 0) {
+      return {
+        kind: 'violated',
+        expected: { addressedStore: storeId, foreignChanges: 'none' },
+        actual: { addressedStore: storeId, foreignChanges: foreign },
+        message: `${action.kind} addressed to store ${storeId} changed state of another store`,
+      };
+    }
+    const inStore = (sid: string) => initial.stores.find((s) => s.storeId === sid);
+    const elsewhere = (pred: (s: RewardsInitial['stores'][number]) => boolean) =>
+      initial.stores.some((s) => s.storeId !== storeId && pred(s));
+    const accountId = action.input.accountId;
+    const crossAccount =
+      !(inStore(storeId)?.accounts.some((a) => a.accountId === accountId) ?? false) &&
+      elsewhere((s) => s.accounts.some((a) => a.accountId === accountId));
+    const crossToken =
+      action.kind === 'redeem' &&
+      !(inStore(storeId)?.tokens.some((t) => t.tokenId === action.input.tokenId) ?? false) &&
+      elsewhere((s) => s.tokens.some((t) => t.tokenId === action.input.tokenId));
+    return crossAccount || crossToken ? satisfied : na('no cross-store reference');
+  },
+};
+
+// ---- INV-007 ---------------------------------------------------------------------
+export const cancellationPolicy: RewardsOracle<Record<string, never>> = {
+  id: 'rewards.cancellation@1',
+  description:
+    'An earn may be cancelled at most once; a cancellation that would overdraw is rejected without effect; a committed cancellation reverses exactly the referenced earn amount (from the engine action record). Ledger-level: every cancel entry reverses an existing earn of the same account by its exact amount, at most once.',
+  paramsSchema: noParams as z.ZodType<Record<string, never>>,
+  evaluate({ history, step }) {
+    // State-level checks over the reported ledger.
+    const byId = new Map(step.after.ledger.map((e) => [e.entryId, e]));
+    const reversals = new Map<string, LedgerEntry[]>();
+    for (const e of step.after.ledger) {
+      if (e.kind !== 'cancel') continue;
+      const target = e.reverses === null ? undefined : byId.get(e.reverses);
+      if (!target || target.kind !== 'earn' || target.storeId !== e.storeId || target.accountId !== e.accountId || e.amount !== -target.amount) {
+        return {
+          kind: 'violated',
+          expected: { cancelEntry: e.entryId, reverses: 'an earn of the same account', amount: target ? -target.amount : 'n/a' },
+          actual: { cancelEntry: e, reversedEntry: target ?? null },
+          message: `cancel entry ${e.entryId} does not exactly reverse an earn of ${e.storeId}/${e.accountId}`,
+        };
+      }
+      reversals.set(target.entryId, [...(reversals.get(target.entryId) ?? []), e]);
+    }
+    for (const [earnId, entries] of reversals) {
+      if (entries.length > 1) {
+        return {
+          kind: 'violated',
+          expected: { earn: earnId, maxCancellations: 1 },
+          actual: { earn: earnId, cancellations: entries },
+          message: `earn ${earnId} has ${entries.length} committed cancellations`,
+        };
+      }
+    }
+
+    const action = asAction(step);
+    if (action.kind !== 'cancelEarn') return na('not a cancellation');
+    const { storeId, accountId, earnRequestKey } = action.input;
+    const sameTarget = (a: RewardsAction) =>
+      a.kind === 'cancelEarn' && a.input.storeId === storeId && a.input.accountId === accountId && a.input.earnRequestKey === earnRequestKey;
+    const earnStep = history.find((h) => {
+      const a = asAction(h);
+      return a.kind === 'earn' && a.input.storeId === storeId && a.input.accountId === accountId && a.input.requestKey === earnRequestKey && committedEffect(h);
+    });
+    const committed = committedEffect(step);
+    if (!earnStep) {
+      if (!committed) return na('no committed earn with this key in the trace');
+      return {
+        kind: 'violated',
+        expected: { effect: 'none (nothing to cancel)' },
+        actual: { stateDiff: diffState(step.before, step.after) },
+        message: `cancellation of ${storeId}/${accountId} earn key ${earnRequestKey} committed although no such earn was committed`,
+      };
+    }
+    const earnAmount = (asAction(earnStep).input as { amount: number }).amount;
+    const priorCancels = history.filter((h) => sameTarget(asAction(h)) && committedEffect(h));
+    if (committed && priorCancels.length > 0) {
+      return {
+        kind: 'violated',
+        expected: { cancellations: 1, thisStep: 'rejected or replay without effect' },
+        actual: { cancellations: priorCancels.length + 1, earlierCancellationSteps: priorCancels.map((h) => h.index), stateDiff: diffState(step.before, step.after) },
+        message: `earn ${storeId}/${accountId} key ${earnRequestKey} cancelled again at step ${step.index} (first at step ${priorCancels[0]?.index})`,
+      };
+    }
+    const before = balanceOf(step.before, storeId, accountId) ?? 0;
+    const after = balanceOf(step.after, storeId, accountId) ?? 0;
+    if (before < earnAmount) {
+      if (!committed && after === before) return satisfied;
+      return {
+        kind: 'violated',
+        expected: { result: 'rejected (would_overdraw)', balance: before, earnAmount },
+        actual: { result: step.result, balance: after, stateDiff: diffState(step.before, step.after) },
+        message: `cancellation of ${earnAmount} with balance ${before} was not rejected without effect (balance now ${after})`,
+      };
+    }
+    if (!committed) return satisfied;
+    const added = newLedgerEntries(step.before, step.after).filter((e) => e.storeId === storeId && e.accountId === accountId);
+    const exact = added.length === 1 && added[0]?.kind === 'cancel' && added[0].amount === -earnAmount && after === before - earnAmount;
+    if (exact) return satisfied;
+    return {
+      kind: 'violated',
+      expected: { reversal: -earnAmount, balance: before - earnAmount, newEntries: 1 },
+      actual: { newEntries: added, balance: after },
+      message: `cancellation of earn key ${earnRequestKey} (amount ${earnAmount}) reversed ${added.map((e) => e.amount).join(', ') || 'nothing'} (balance ${before} -> ${after})`,
+    };
+  },
+};
+
+export const rewardsOracles = [
+  ledgerConservation,
+  idempotentReplay,
+  idempotencyConflict,
+  tokenSingleConsumption,
+  noOverdraft,
+  storeIsolation,
+  cancellationPolicy,
+  rejectionNoMutation,
+];

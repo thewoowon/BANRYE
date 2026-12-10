@@ -1,11 +1,11 @@
 {
   "schemaVersion": "banrye.spec/v1",
-  "id": "rewards-synthetic-m1",
-  "version": "0.1.0",
-  "title": "Synthetic loyalty rewards — M1 invariant pack",
+  "id": "rewards-synthetic",
+  "version": "0.2.0",
+  "title": "Synthetic loyalty rewards — invariant pack (M2)",
   "domain": "rewards",
-  "domainContractVersion": "1",
-  "approvalScope": "Approved ONLY as the explicit test contract of the repository-owned synthetic rewards fixture (BANRYE M1). This is not Pointo and not a real business approval.",
+  "domainContractVersion": "2",
+  "approvalScope": "Approved ONLY as the explicit test contract of the repository-owned synthetic rewards fixture (BANRYE M1/M2). This is not Pointo and not a real business approval.",
   "rules": [
     {
       "id": "INV-001",
@@ -13,15 +13,25 @@
       "title": "Ledger conservation",
       "statement": "For every account, balance = opening balance + sum of signed committed ledger entries.",
       "approval": "approved",
-      "approvalRecord": { "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)", "date": "2026-12-10", "scope": "synthetic fixture test contract only" },
-      "source": { "kind": "document", "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-001" },
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-001"
+      },
       "oracleId": "rewards.ledger-conservation@1",
       "params": {},
       "assumptions": [
         "Opening balances come from the engine-owned initial fixture, not from the target.",
         "Committed ledger entries are exactly the entries reported in the domain projection."
       ],
-      "requiredEvidence": ["before/after balance", "committed ledger"]
+      "requiredEvidence": [
+        "before/after balance",
+        "committed ledger"
+      ]
     },
     {
       "id": "INV-002",
@@ -29,15 +39,65 @@
       "title": "Idempotent replay",
       "statement": "The same scoped idempotency key (store, account, operation, key) with an identical payload creates at most one committed effect.",
       "approval": "approved",
-      "approvalRecord": { "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)", "date": "2026-12-10", "scope": "synthetic fixture test contract only" },
-      "source": { "kind": "document", "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-002" },
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-002"
+      },
       "oracleId": "rewards.idempotent-replay@1",
-      "params": { "operations": ["earn", "redeem"] },
+      "params": {
+        "operations": [
+          "earn",
+          "redeem",
+          "cancelEarn"
+        ]
+      },
       "assumptions": [
         "Synthetic policy: a key binds only when its request commits; rejected requests do not bind the key.",
         "A committed effect is a successful result together with a change of the domain projection."
       ],
-      "requiredEvidence": ["2+ executions", "ledger IDs", "state"]
+      "requiredEvidence": [
+        "2+ executions",
+        "ledger IDs",
+        "state"
+      ]
+    },
+    {
+      "id": "INV-003",
+      "version": "1",
+      "title": "Idempotency conflict",
+      "statement": "The same scoped idempotency key (store, account, operation, key) with a different payload must be rejected without state mutation.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-003"
+      },
+      "oracleId": "rewards.idempotency-conflict@1",
+      "params": {
+        "operations": [
+          "earn",
+          "redeem",
+          "cancelEarn"
+        ]
+      },
+      "assumptions": [
+        "Synthetic policy: a key binds only when its request commits; rejected requests do not bind the key.",
+        "The bound payload is the engine-recorded input of the first committed request in the scope (request key excluded)."
+      ],
+      "requiredEvidence": [
+        "inputs",
+        "rejection",
+        "state diff"
+      ]
     },
     {
       "id": "INV-004",
@@ -45,12 +105,24 @@
       "title": "Single token consumption",
       "statement": "A reward token can be consumed at most once.",
       "approval": "approved",
-      "approvalRecord": { "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)", "date": "2026-12-10", "scope": "synthetic fixture test contract only" },
-      "source": { "kind": "document", "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-004" },
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-004"
+      },
       "oracleId": "rewards.token-single-consumption@1",
       "params": {},
-      "assumptions": ["Tokens are scoped to one store and all start available in the initial fixture."],
-      "requiredEvidence": ["token state", "committed redemption history"]
+      "assumptions": [
+        "Tokens are scoped to one store and all start available in the initial fixture."
+      ],
+      "requiredEvidence": [
+        "token state",
+        "committed redemption history"
+      ]
     },
     {
       "id": "INV-005",
@@ -58,12 +130,77 @@
       "title": "No overdraft",
       "statement": "Insufficient points cannot create a debit or a negative balance.",
       "approval": "approved",
-      "approvalRecord": { "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)", "date": "2026-12-10", "scope": "synthetic fixture test contract only" },
-      "source": { "kind": "document", "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-005" },
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-005"
+      },
       "oracleId": "rewards.no-overdraft@1",
       "params": {},
-      "assumptions": ["Token cost is taken from the engine-owned initial catalog; balance from the observed pre-state."],
-      "requiredEvidence": ["rejected request", "observed state"]
+      "assumptions": [
+        "Token cost is taken from the engine-owned initial catalog; balance from the observed pre-state."
+      ],
+      "requiredEvidence": [
+        "rejected request",
+        "observed state"
+      ]
+    },
+    {
+      "id": "INV-006",
+      "version": "1",
+      "title": "Store isolation",
+      "statement": "An action addressed to one store cannot mutate another store's accounts, tokens or ledger.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-006"
+      },
+      "oracleId": "rewards.store-isolation@1",
+      "params": {},
+      "assumptions": [
+        "Store membership of accounts and tokens comes from the engine-owned initial fixture.",
+        "The rule is counted as exercised only by cross-store references (an account or token of another store presented under the addressed store); every step is still checked for foreign-store changes."
+      ],
+      "requiredEvidence": [
+        "both stores' observations"
+      ]
+    },
+    {
+      "id": "INV-007",
+      "version": "1",
+      "title": "Earn cancellation",
+      "statement": "An earn may be cancelled at most once; a cancellation that would overdraw is rejected without effect; a committed cancellation reverses exactly the referenced earn (synthetic policy).",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-007"
+      },
+      "oracleId": "rewards.cancellation@1",
+      "params": {},
+      "assumptions": [
+        "Synthetic policy (contract v2): cancelEarn(store, account, earnRequestKey, requestKey) reverses the earn committed under the same store/account with that earn request key.",
+        "The earn amount is taken from the engine action record, not from the target.",
+        "Would-overdraw means the observed pre-state balance is below the earn amount."
+      ],
+      "requiredEvidence": [
+        "source transaction",
+        "reversals",
+        "balance"
+      ]
     },
     {
       "id": "INV-008",
@@ -71,12 +208,23 @@
       "title": "Rejection leaves state unchanged",
       "statement": "A rejected operation leaves the domain state unchanged (request logs and counters are excluded from the projection by contract).",
       "approval": "approved",
-      "approvalRecord": { "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)", "date": "2026-12-10", "scope": "synthetic fixture test contract only" },
-      "source": { "kind": "document", "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-008" },
+      "approvalRecord": {
+        "by": "handoff v0.1.0 (docs/03-domain-contracts.md §7)",
+        "date": "2026-12-10",
+        "scope": "synthetic fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "verification-engine-handoff-v0.1.0/docs/03-domain-contracts.md#INV-008"
+      },
       "oracleId": "rewards.rejection-no-mutation@1",
       "params": {},
-      "assumptions": ["The domain projection (accounts, ledger, tokens) is the canonical comparison basis."],
-      "requiredEvidence": ["canonical before/after projection"]
+      "assumptions": [
+        "The domain projection (accounts, ledger, tokens) is the canonical comparison basis."
+      ],
+      "requiredEvidence": [
+        "canonical before/after projection"
+      ]
     }
   ]
 }

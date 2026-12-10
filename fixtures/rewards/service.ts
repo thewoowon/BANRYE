@@ -34,22 +34,27 @@ export interface LedgerRow {
   entryId: string;
   storeId: string;
   accountId: string;
-  kind: 'earn' | 'redeem';
+  kind: 'earn' | 'redeem' | 'cancel';
   amount: number;
   tokenId: string | null;
+  reverses: string | null;
 }
 interface IdempotencyRecord {
   payload: string;
   entryId: string;
 }
 
-export type Operation = 'earn' | 'redeem';
+export type Operation = 'earn' | 'redeem' | 'cancelEarn';
 
 export class RewardsService {
   protected readonly accounts = new Map<string, Account>();
   protected readonly tokens = new Map<string, Token>();
   protected readonly ledger: LedgerRow[] = [];
   protected readonly idempotency = new Map<string, IdempotencyRecord>();
+  /** First committed earn per (store, account, earn request key); not routed through overridable hooks. */
+  private readonly earnsByKey = new Map<string, string>();
+  /** entryIds of earns that have been cancelled. */
+  protected readonly cancelled = new Set<string>();
   /** Incidental: not part of the domain projection. */
   protected readonly requestLog: string[] = [];
   protected nextEntry = 1;
@@ -89,9 +94,11 @@ export class RewardsService {
 
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_EARN) return reject('invalid_amount');
 
-    const entryId = this.appendLedger({ storeId, accountId, kind: 'earn', amount, tokenId: null });
+    const entryId = this.appendLedger({ storeId, accountId, kind: 'earn', amount, tokenId: null, reverses: null });
     account.balance += amount;
     this.idempotency.set(key, { payload, entryId });
+    const earnKey = `${storeId}|${accountId}|${requestKey}`;
+    if (!this.earnsByKey.has(earnKey)) this.earnsByKey.set(earnKey, entryId);
     return { status: 'ok', entryId, replayed: false };
   }
 
@@ -116,7 +123,33 @@ export class RewardsService {
 
     token.status = 'consumed';
     account.balance -= token.cost;
-    const entryId = this.appendLedger({ storeId, accountId, kind: 'redeem', amount: -token.cost, tokenId });
+    const entryId = this.appendLedger({ storeId, accountId, kind: 'redeem', amount: -token.cost, tokenId, reverses: null });
+    this.idempotency.set(key, { payload, entryId });
+    return { status: 'ok', entryId, replayed: false };
+  }
+
+  /** Reverse a committed earn identified by its request key (synthetic policy, contract v2). */
+  cancelEarn(storeId: string, accountId: string, earnRequestKey: string, requestKey: string): ServiceResult {
+    this.requestLog.push(`cancelEarn:${storeId}:${accountId}:${requestKey}`);
+    const account = this.accounts.get(this.accountKey(storeId, accountId));
+    if (!account) return reject('unknown_account');
+
+    const key = this.idempotencyKey('cancelEarn', storeId, accountId, requestKey);
+    const payload = JSON.stringify({ earnRequestKey });
+    const prior = this.idempotency.get(key);
+    if (prior) {
+      if (prior.payload !== payload) return reject('idempotency_conflict');
+      return { status: 'ok', entryId: prior.entryId, replayed: true };
+    }
+
+    const earn = this.findEarn(storeId, accountId, earnRequestKey);
+    if (!earn) return reject('unknown_earn');
+    if (this.cancelled.has(earn.entryId)) return reject('already_cancelled');
+    if (account.balance < earn.amount) return reject('would_overdraw');
+
+    this.cancelled.add(earn.entryId);
+    account.balance -= earn.amount;
+    const entryId = this.appendLedger({ storeId, accountId, kind: 'cancel', amount: -earn.amount, tokenId: null, reverses: earn.entryId });
     this.idempotency.set(key, { payload, entryId });
     return { status: 'ok', entryId, replayed: false };
   }
@@ -158,6 +191,13 @@ export class RewardsService {
   }
 
   // ---- internals -----------------------------------------------------------------
+
+  /** The committed earn bound to (store, account, earn request key), if any. */
+  protected findEarn(storeId: string, accountId: string, earnRequestKey: string): LedgerRow | undefined {
+    const entryId = this.earnsByKey.get(`${storeId}|${accountId}|${earnRequestKey}`);
+    if (entryId === undefined) return undefined;
+    return this.ledger.find((r) => r.entryId === entryId && r.kind === 'earn');
+  }
 
   protected appendLedger(row: Omit<LedgerRow, 'entryId'>): string {
     const entryId = `e${this.nextEntry++}`;

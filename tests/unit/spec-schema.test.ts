@@ -19,9 +19,9 @@ function expectConfigError(raw: unknown, fragment: RegExp): void {
 }
 
 describe('specification schema (G02)', () => {
-  it('accepts the shipped M1 spec pack', async () => {
+  it('accepts the shipped spec pack (contract v2)', async () => {
     const loaded = await loadSpecFile(SPEC_PATH, DOMAINS);
-    expect(loaded.pack.rules.map((r) => r.id)).toEqual(['INV-001', 'INV-002', 'INV-004', 'INV-005', 'INV-008']);
+    expect(loaded.pack.rules.map((r) => r.id)).toEqual(['INV-001', 'INV-002', 'INV-003', 'INV-004', 'INV-005', 'INV-006', 'INV-007', 'INV-008']);
     expect(loaded.hash).toMatch(/^sha256:/);
   });
 
@@ -65,7 +65,7 @@ describe('specification schema (G02)', () => {
     expectConfigError({ ...cloneSpec(), extra: 1 }, /invalid specification pack/);
     expectConfigError({ ...cloneSpec(), schemaVersion: 'verifier.spec/v0' }, /schemaVersion/);
     expectConfigError({ ...cloneSpec(), domain: 'payments' }, /unknown domain: payments/);
-    expectConfigError({ ...cloneSpec(), domainContractVersion: '2' }, /contract version mismatch/);
+    expectConfigError({ ...cloneSpec(), domainContractVersion: '1' }, /contract version mismatch/);
   });
 
   it('rejects structurally invalid input', () => {

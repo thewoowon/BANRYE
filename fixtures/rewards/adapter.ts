@@ -44,6 +44,8 @@ export function createRewardsAdapter(variant: RewardsVariant): TargetAdapter {
               return service.earn(str(i['storeId']), str(i['accountId']), num(i['amount']), str(i['requestKey']));
             case 'redeem':
               return service.redeem(str(i['storeId']), str(i['accountId']), str(i['tokenId']), str(i['requestKey']));
+            case 'cancelEarn':
+              return service.cancelEarn(str(i['storeId']), str(i['accountId']), str(i['earnRequestKey']), str(i['requestKey']));
             case 'query':
               return service.query(str(i['storeId']), str(i['accountId']));
             default:

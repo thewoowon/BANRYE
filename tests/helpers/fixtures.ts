@@ -58,3 +58,7 @@ export const redeem = (storeId: string, accountId: string, tokenId: string, requ
   input: { storeId, accountId, tokenId, requestKey },
 });
 export const query = (storeId: string, accountId: string): Action => ({ kind: 'query', input: { storeId, accountId } });
+export const cancelEarn = (storeId: string, accountId: string, earnRequestKey: string, requestKey: string): Action => ({
+  kind: 'cancelEarn',
+  input: { storeId, accountId, earnRequestKey, requestKey },
+});

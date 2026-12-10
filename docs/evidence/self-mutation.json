@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T03:46:49.468Z",
+  "date": "2026-12-10T04:33:49.339Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "14 tests failed"
+      "detail": "10 tests failed"
     },
     {
       "id": "M02",
@@ -62,7 +62,7 @@
       "description": "shrinker accepts candidates violating another rule",
       "file": "src/strategies/shrink.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M10",
@@ -111,7 +111,7 @@
       "description": "seeded retries disabled",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "4 tests failed"
+      "detail": "8 tests failed"
     },
     {
       "id": "M17",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "13 tests failed"
+      "detail": "19 tests failed"
     },
     {
       "id": "M19",
@@ -160,12 +160,40 @@
       "description": "lazy batches start at the wrong run index",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "3 tests failed"
+      "detail": "6 tests failed"
     },
     {
       "id": "M24",
       "description": "engine code hash ignores file contents",
       "file": "src/application/environment.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M25",
+      "description": "INV-003 accepts a conflicting request that changes nothing",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M26",
+      "description": "INV-006 ignores foreign account changes",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M27",
+      "description": "INV-007 tolerates a second cancellation",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M28",
+      "description": "INV-007 overdraw boundary off-by-one",
+      "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
       "detail": "1 tests failed"
     }

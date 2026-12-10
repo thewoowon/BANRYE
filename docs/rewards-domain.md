@@ -1,17 +1,32 @@
-# Synthetic rewards domain (contract v1)
+# Synthetic rewards domain (contract v2)
 
 Synthetic and manually specified. Not Pointo; not real business requirements. Approved only as the test
 contract of the repository-owned fixture.
 
 - Initial fixture: s1{a1=300, a2=0; t1=100, t2=250}, s2{a3=99, a4=1000; t3=100, t4=500}.
 - Actions: `earn{storeId, accountId, amount, requestKey}`, `redeem{storeId, accountId, tokenId, requestKey}`,
-  `query{storeId, accountId}`. `cancelEarn` is not supported in M1.
+  `cancelEarn{storeId, accountId, earnRequestKey, requestKey}` (v2), `query{storeId, accountId}`.
 - Policy: integer points; earn amount in [1, 100000]; accounts and tokens scoped to a store; idempotency
   scope (store, account, operation, key) binds only on commit; same scope + identical payload → replay
   (`replayed: true`, no change); same scope + different payload → `idempotency_conflict`; a token is
   consumed once; insufficient points → `insufficient_points`; rejected operations change nothing.
-- Projection: `accounts[{storeId, accountId, balance}]`, `ledger[{entryId, storeId, accountId, kind, amount(signed), tokenId}]`,
+- Cancellation policy (v2, synthetic): `cancelEarn` reverses the earn committed under the same store and
+  account with request key `earnRequestKey` (the first commit in that scope). Evaluation order: unknown
+  account → `unknown_account`; cancel scope bound → replay or `idempotency_conflict` (payload =
+  `earnRequestKey`); no such earn → `unknown_earn`; already cancelled → `already_cancelled`; balance below
+  the earn amount → `would_overdraw`; otherwise a `cancel` ledger entry with amount `-earnAmount` and
+  `reverses = <earn entryId>`. Token state is unaffected by cancellation.
+- Projection: `accounts[{storeId, accountId, balance}]`,
+  `ledger[{entryId, storeId, accountId, kind: earn|redeem|cancel, amount(signed), tokenId, reverses}]`,
   `tokens[{storeId, tokenId, cost, status}]`. Request logs, counters and idempotency caches are excluded.
-- Rules in the M1 pack: INV-001, INV-002, INV-004, INV-005, INV-008 (oracles in `src/domains/rewards/oracles.ts`).
-- Seeded defects: duplicate-credit (INV-002), repeat-consumption (INV-004), insufficient-debit off-by-one
-  (INV-005), rejected-mutation missing rollback (INV-008).
+- Rules (spec v0.2.0): INV-001 … INV-008 (oracles in `src/domains/rewards/oracles.ts`).
+  - INV-003 idempotency conflict: a different payload in a bound scope must be rejected without change.
+  - INV-006 store isolation: an action addressed to store S must not change another store's state. Checked
+    on every step; counted as *exercised* only for cross-store account/token references.
+  - INV-007 cancellation: at most once; would-overdraw rejected without effect; a committed cancel reverses
+    exactly the referenced earn amount (taken from the engine's action record). Ledger-level: every cancel
+    entry exactly reverses an earn of the same account, at most once.
+- Targeted scenarios T01–T22. T12–T22 were written from the policy and committed (with hand-calculated
+  expectations checked against the reference model) before any contract-v2 defect variant existed.
+- Seeded defects (M1): duplicate-credit (INV-002, and INV-003 under the v2 spec), repeat-consumption
+  (INV-004), insufficient-debit off-by-one (INV-005), rejected-mutation missing rollback (INV-008).

@@ -15,12 +15,22 @@ export interface ModelState {
   readonly balances: Readonly<Record<string, number>>; // "store/account" -> points
   readonly tokens: Readonly<Record<string, { readonly cost: number; readonly consumed: boolean }>>; // "store/token"
   readonly keys: Readonly<Record<string, { readonly payload: string; readonly entry: number }>>; // committed scopes
-  readonly ledger: readonly { readonly account: string; readonly kind: 'earn' | 'redeem'; readonly amount: number; readonly token: string | null }[];
+  readonly ledger: readonly ModelEntry[];
+}
+
+/** Ledger entry; `reverses` is the 1-based entry number of the cancelled earn. */
+export interface ModelEntry {
+  readonly account: string;
+  readonly kind: 'earn' | 'redeem' | 'cancel';
+  readonly amount: number;
+  readonly token: string | null;
+  readonly reverses: number | null;
 }
 
 export type ModelAction =
   | { kind: 'earn'; input: { storeId: string; accountId: string; amount: number; requestKey: string } }
   | { kind: 'redeem'; input: { storeId: string; accountId: string; tokenId: string; requestKey: string } }
+  | { kind: 'cancelEarn'; input: { storeId: string; accountId: string; earnRequestKey: string; requestKey: string } }
   | { kind: 'query'; input: { storeId: string; accountId: string } };
 
 export type ModelOutcome =
@@ -48,7 +58,8 @@ export function step(state: ModelState, action: ModelAction): { state: ModelStat
   if (action.kind === 'query') return { state, outcome: { status: 'ok', balance } };
 
   const scope = `${action.kind}|${account}|${action.input.requestKey}`;
-  const payload = action.kind === 'earn' ? `amount=${action.input.amount}` : `token=${action.input.tokenId}`;
+  const payload =
+    action.kind === 'earn' ? `amount=${action.input.amount}` : action.kind === 'redeem' ? `token=${action.input.tokenId}` : `earn=${action.input.earnRequestKey}`;
   const bound = state.keys[scope];
   if (bound !== undefined) {
     return bound.payload === payload
@@ -65,7 +76,24 @@ export function step(state: ModelState, action: ModelAction): { state: ModelStat
         balances: { ...state.balances, [account]: balance + amount },
         tokens: state.tokens,
         keys: { ...state.keys, [scope]: { payload, entry } },
-        ledger: [...state.ledger, { account, kind: 'earn', amount, token: null }],
+        ledger: [...state.ledger, { account, kind: 'earn', amount, token: null, reverses: null }],
+      },
+      outcome: { status: 'ok', entry, replayed: false },
+    };
+  }
+  if (action.kind === 'cancelEarn') {
+    // The earn is the one committed under the same account's earn scope with that key.
+    const earnEntry = state.keys[`earn|${account}|${action.input.earnRequestKey}`]?.entry;
+    const target = earnEntry === undefined ? undefined : state.ledger[earnEntry - 1];
+    if (earnEntry === undefined || target === undefined || target.kind !== 'earn') return rejected('unknown_earn');
+    if (state.ledger.some((e) => e.kind === 'cancel' && e.reverses === earnEntry)) return rejected('already_cancelled');
+    if (balance < target.amount) return rejected('would_overdraw');
+    return {
+      state: {
+        balances: { ...state.balances, [account]: balance - target.amount },
+        tokens: state.tokens,
+        keys: { ...state.keys, [scope]: { payload, entry } },
+        ledger: [...state.ledger, { account, kind: 'cancel', amount: -target.amount, token: null, reverses: earnEntry }],
       },
       outcome: { status: 'ok', entry, replayed: false },
     };
@@ -80,7 +108,7 @@ export function step(state: ModelState, action: ModelAction): { state: ModelStat
       balances: { ...state.balances, [account]: balance - token.cost },
       tokens: { ...state.tokens, [tokenKey]: { cost: token.cost, consumed: true } },
       keys: { ...state.keys, [scope]: { payload, entry } },
-      ledger: [...state.ledger, { account, kind: 'redeem', amount: -token.cost, token: tokenKey }],
+      ledger: [...state.ledger, { account, kind: 'redeem', amount: -token.cost, token: tokenKey, reverses: null }],
     },
     outcome: { status: 'ok', entry, replayed: false },
   };
