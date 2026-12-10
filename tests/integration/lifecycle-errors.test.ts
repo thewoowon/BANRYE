@@ -179,6 +179,41 @@ describe('budget exhaustion and coverage honesty (G06, G10)', () => {
     expect(outcome.exitCode).toBe(2);
   });
 
+  it('time budget exhausted before the first trial is partial, not blocked (regression: found under load)', async () => {
+    // Planning deterministically outlasts a 1 ms budget, so no trial can start.
+    const slowPlanning: AnyDomainPack = {
+      ...rewardsDomain,
+      targetedScenarios: (initial: Parameters<typeof rewardsDomain.targetedScenarios>[0]) => {
+        const until = Date.now() + 10;
+        while (Date.now() < until) {
+          /* busy-wait: simulate slow planning */
+        }
+        return rewardsDomain.targetedScenarios(initial);
+      },
+    };
+    const outcome = await run(() => correct, { domain: slowPlanning, maxDurationMs: 1 });
+    expect(outcome.report.trials.list).toHaveLength(0);
+    expect(outcome.report.terminationReason).toBe('time_budget_exhausted');
+    expect(outcome.report.executionStatus).toBe('partial');
+    expect(outcome.report.rules.every((r) => r.status === 'not_exercised')).toBe(true);
+    expect(outcome.exitCode).toBe(2);
+  });
+
+  it('a plan with nothing executable is blocked', async () => {
+    const none = await runVerification({
+      spec: loadedSpec(),
+      domain: { ...rewardsDomain, targetedScenarios: () => [] },
+      target: testTarget(() => correct),
+      budget: budget({ maxTrials: 5 }),
+      strategies: { targeted: true, seeded: false },
+      stopOnFirstViolation: false,
+      outputRoot: await tempOut(),
+    });
+    expect(none.report.trials.list).toHaveLength(0);
+    expect(none.report.executionStatus).toBe('blocked');
+    expect(none.exitCode).toBe(2);
+  });
+
   it('stop-on-first-violation stops launching trials after the first violating trial', async () => {
     const outcome = await runVerification({
       spec: loadedSpec(),

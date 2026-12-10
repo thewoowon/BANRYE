@@ -21,7 +21,7 @@ export function renderSummary(manifest: Manifest, report: Report, findings: read
   lines.push(`> Trust is earned, not assumed. This summary is not a certification; \`report.json\` is authoritative.`, '');
   lines.push(`- Target: \`${manifest.target.ref}\` (${manifest.target.description}) content ${manifest.target.contentHash ?? 'unavailable'}`);
   lines.push(`- Spec: \`${manifest.spec.id}@${manifest.spec.version}\` ${manifest.spec.hash}`);
-  lines.push(`- Engine: banrye ${manifest.engine.version}, Node ${manifest.runtime.node} (${manifest.runtime.platform}/${manifest.runtime.arch})`);
+  lines.push(`- Engine: banrye ${manifest.engine.version} (code ${manifest.engine.codeHash ?? 'unavailable'} from ${manifest.engine.codeRoot}), Node ${manifest.runtime.node} (${manifest.runtime.platform}/${manifest.runtime.arch})`);
   lines.push(
     `- Budget: seed ${manifest.budget.seed}, maxTrials ${manifest.budget.maxTrials}, maxSteps ${manifest.budget.maxSteps}, maxDurationMs ${manifest.budget.maxDurationMs}, maxShrinkAttempts ${manifest.budget.maxShrinkAttempts}`,
   );

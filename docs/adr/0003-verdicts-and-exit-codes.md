@@ -9,8 +9,9 @@
 - Abnormal trial endings (target exception, timeout, unsupported action, invalid observation or result,
   state drift) record an `inconclusive` verdict for every rule at that step. Oracle exceptions or malformed
   verdicts are BANRYE internal errors → run `error`.
-- Execution status: `error` (oracle/internal) > `blocked` (no authoritative rules or no fresh session
-  ever obtained) > `partial` (any abnormal trial, close failure, time budget exhausted, aborted) > `completed`.
+- Execution status: `error` (oracle/internal) > `blocked` (no authoritative rules, no executable plan, or
+  sessions attempted and none fresh) > `partial` (any abnormal trial, close failure, time budget exhausted
+  or aborted — including before the first trial; see ADR-0006) > `completed`.
 - Exit codes: 0 clean, 1 violation, 2 partial/blocked or **incomplete coverage**, 3 config/internal error.
   Precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0.
 

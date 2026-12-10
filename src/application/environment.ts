@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalHash, sha256Hex } from '../core/canonical-json.js';
 
@@ -73,4 +73,54 @@ export function gitHead(root: string): string | null {
   } catch {
     return null;
   }
+}
+
+export interface EngineCodeIdentity {
+  /** Canonical hash over (relative path, sha256) of every executing engine module. */
+  readonly codeHash: string | null;
+  /** Package-relative root of the executing engine code: `src` (TS, e.g. tests) or `dist/src` (built CLI). */
+  readonly codeRoot: string;
+  readonly files: number;
+}
+
+const engineCodeCache = new Map<string, EngineCodeIdentity>();
+
+/**
+ * Identity of the engine code that is actually executing: every module with the
+ * running module's extension under the engine source root (`src/` when run from
+ * TypeScript, `dist/src/` when run from the build). Fixtures are outside this root and
+ * are identified separately by the target content hash. Computed once per process.
+ */
+export async function engineCodeIdentity(root = findPackageRoot()): Promise<EngineCodeIdentity> {
+  const self = fileURLToPath(import.meta.url);
+  const codeDir = resolve(dirname(self), '..');
+  const cached = engineCodeCache.get(codeDir);
+  if (cached) return cached;
+  const tree = await hashCodeTree(codeDir, extname(self));
+  const identity: EngineCodeIdentity = { codeHash: tree.hash, codeRoot: relative(root, codeDir) || '.', files: tree.files };
+  engineCodeCache.set(codeDir, identity);
+  return identity;
+}
+
+/**
+ * Canonical hash over (relative path, sha256 of bytes) of every file with extension `ext`
+ * below `dir` (excluding declaration files). Null if the tree cannot be read completely.
+ */
+export async function hashCodeTree(dir: string, ext: string): Promise<{ hash: string | null; files: number }> {
+  const files: string[] = [];
+  const walk = async (d: string): Promise<void> => {
+    for (const entry of await readdir(d, { withFileTypes: true })) {
+      const full = join(d, entry.name);
+      if (entry.isDirectory()) await walk(full);
+      else if (entry.name.endsWith(ext) && !entry.name.endsWith(`.d${ext}`)) files.push(full);
+    }
+  };
+  try {
+    await walk(dir);
+  } catch {
+    return { hash: null, files: 0 };
+  }
+  files.sort();
+  const entries = await Promise.all(files.map(async (f) => ({ path: relative(dir, f), sha256: await fileHash(f) })));
+  return { hash: entries.every((e) => e.sha256 !== null) ? canonicalHash(entries) : null, files: entries.length };
 }

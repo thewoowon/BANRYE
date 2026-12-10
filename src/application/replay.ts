@@ -5,10 +5,10 @@ import { ConfigError, describeError } from '../core/errors.js';
 import { canonicalHash } from '../core/canonical-json.js';
 import type { AnyDomainPack } from '../domains/domain-pack.js';
 import { resolveRuleAuthority } from '../oracle/registry.js';
-import { findingSchema, manifestSchema, REPLAY_SCHEMA, type ReplayRecord, type ReplayResult } from '../evidence/schemas.js';
+import { FINDING_SCHEMA, findingSchema, manifestSchema, REPLAY_SCHEMA, type ReplayRecord, type ReplayResult } from '../evidence/schemas.js';
 import { createExclusiveDir, newArtifactId, replayDirectory, writeJsonExclusive } from '../evidence/store.js';
 import type { TargetEntry } from '../targets/registry.js';
-import { contentHash, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
+import { contentHash, engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
 import { replayTrace } from './reproduce.js';
 import { EXIT } from './outcome.js';
 
@@ -43,8 +43,14 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
   } catch (error) {
     throw new ConfigError(`cannot read finding ${findingPath}: ${describeError(error)}`);
   }
+  const declared = (raw as { schemaVersion?: unknown } | null)?.schemaVersion;
+  if (typeof declared === 'string' && declared.startsWith('banrye.finding/') && declared !== FINDING_SCHEMA) {
+    throw new ConfigError(
+      `${findingPath} uses ${declared}; this engine replays ${FINDING_SCHEMA} only. Evidence from another engine generation cannot be replayed exactly; run verify again to create new evidence.`,
+    );
+  }
   const parsed = findingSchema.safeParse(raw);
-  if (!parsed.success) throw new ConfigError(`${findingPath} is not a valid banrye.finding/v1 artifact`);
+  if (!parsed.success) throw new ConfigError(`${findingPath} is not a valid ${FINDING_SCHEMA} artifact`);
   const finding = parsed.data;
   const findingHash = canonicalHash(raw);
 
@@ -65,7 +71,9 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
     compatibility.push({ field, recorded, current, match: recorded === current });
 
   const version = engineVersion(root);
+  const code = await engineCodeIdentity(root);
   check('engine.version', finding.engine.version, version);
+  check('engine.codeHash', finding.engine.codeHash, code.codeHash);
   const domain = request.domains.get(finding.domain.id);
   check('domain.contractVersion', `${finding.domain.id}@${finding.domain.contractVersion}`, domain ? `${domain.id}@${domain.contractVersion}` : null);
   let target: TargetEntry | null = null;
@@ -84,6 +92,7 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
   if (integrity === 'mismatch') blockers.push('finding content does not match the hash recorded in its run manifest');
   for (const c of compatibility) if (!c.match) blockers.push(`incompatible ${c.field}: recorded ${c.recorded}, current ${c.current}`);
   if (finding.target.contentHash === null) blockers.push('recorded target content hash unavailable; exact replay cannot be established');
+  if (finding.engine.codeHash === null) blockers.push('recorded engine code hash unavailable; exact replay cannot be established');
 
   const traceKind = request.trace ?? 'minimized';
   const trace = traceKind === 'minimized' ? finding.minimized : finding.original;
@@ -140,7 +149,7 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
     replayId,
     createdAt: new Date().toISOString(),
     source: { findingPath, findingHash, findingId: finding.findingId, runId: finding.runId, integrity },
-    engine: { name: 'banrye', version },
+    engine: { name: 'banrye', version, codeHash: code.codeHash, codeRoot: code.codeRoot },
     runtime: runtimeInfo(),
     compatibility,
     mode: 'exact',

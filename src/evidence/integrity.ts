@@ -2,7 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { canonicalHash, sha256Hex } from '../core/canonical-json.js';
 import { describeError } from '../core/errors.js';
-import { findingSchema, manifestSchema, reportSchema } from './schemas.js';
+import { MANIFEST_SCHEMA, findingSchema, manifestSchema, reportSchema } from './schemas.js';
 
 export interface AuditIssue {
   readonly path: string;
@@ -41,7 +41,12 @@ export async function auditRun(runDir: string): Promise<AuditResult> {
   }
   const manifest = manifestSchema.safeParse(manifestRaw);
   if (!manifest.success) {
-    return { runDir, ok: false, checkedArtifacts: 0, issues: [{ path: 'manifest.json', problem: 'does not match banrye.manifest/v1' }] };
+    const declared = (manifestRaw as { schemaVersion?: unknown } | null)?.schemaVersion;
+    const problem =
+      typeof declared === 'string' && declared !== MANIFEST_SCHEMA
+        ? `unsupported manifest schema ${declared} (this engine audits ${MANIFEST_SCHEMA})`
+        : `does not match ${MANIFEST_SCHEMA}`;
+    return { runDir, ok: false, checkedArtifacts: 0, issues: [{ path: 'manifest.json', problem }] };
   }
   const listed = new Set<string>();
   for (const artifact of manifest.data.artifacts) {
@@ -61,7 +66,7 @@ export async function auditRun(runDir: string): Promise<AuditResult> {
       else if (parsed.data.runId !== manifest.data.runId) issues.push({ path: artifact.path, problem: 'runId differs from manifest' });
     } else if (artifact.path.startsWith('findings/')) {
       const parsed = findingSchema.safeParse(JSON.parse(await readFile(full, 'utf8')));
-      if (!parsed.success) issues.push({ path: artifact.path, problem: 'does not match banrye.finding/v1' });
+      if (!parsed.success) issues.push({ path: artifact.path, problem: 'does not match the finding schema' });
       else if (parsed.data.runId !== manifest.data.runId) issues.push({ path: artifact.path, problem: 'runId differs from manifest' });
     }
   }

@@ -29,8 +29,12 @@ const MUTANTS = [
   ['M16', 'seeded retries disabled', 'src/strategies/seeded.ts', 'const RETRY_WEIGHT = 1;', 'const RETRY_WEIGHT = 0;'],
   ['M17', 'target exception step recorded as satisfied', 'src/harness/trial-runner.ts', "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'inconclusive', reason } satisfies OracleVerdict]));", "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'satisfied_on_trace' } as OracleVerdict]));"],
   ['M18', 'INV-002 counts rejected earlier requests as committed', 'src/domains/rewards/oracles.ts', "return step.result.status === 'ok' && stateChanged(step);", 'return stateChanged(step) || true;'],
-  ['M19', 'partial runs reported as completed', 'src/application/verify.ts', "else if (anyAbnormal || terminationReason === 'time_budget_exhausted' || terminationReason === 'aborted') executionStatus = 'partial';", "else if (false) executionStatus = 'partial';"],
+  ['M19', 'partial runs reported as completed', 'src/application/verify.ts', "else if (anyAbnormal || budgetLimited) executionStatus = 'partial';", "else if (false) executionStatus = 'partial';"],
   ['M20', 'replay ignores target content hash mismatch', 'src/application/replay.ts', 'for (const c of compatibility) if (!c.match) blockers.push', 'for (const c of compatibility) if (!c.match && c.field !== "target.contentHash") blockers.push'],
+  ['M21', 'replay ignores engine code hash mismatch', 'src/application/replay.ts', "check('engine.codeHash', finding.engine.codeHash, code.codeHash);", "check('engine.codeHash', finding.engine.codeHash, finding.engine.codeHash);"],
+  ['M22', 'budget exhausted before first trial labelled blocked', 'src/application/verify.ts', "else if (executed.length === 0 && !budgetLimited) executionStatus = 'blocked';", "else if (executed.length === 0) executionStatus = 'blocked';"],
+  ['M23', 'lazy batches start at the wrong run index', 'src/strategies/seeded.ts', 'path: String(start), numRuns: size', 'path: String(start + 1), numRuns: size'],
+  ['M24', 'engine code hash ignores file contents', 'src/application/environment.ts', 'sha256: await fileHash(f) }))', "sha256: 'sha256:' + '0'.repeat(64) }))"],
 ];
 
 const results = [];

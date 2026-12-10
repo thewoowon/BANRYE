@@ -6,7 +6,7 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
 import { resolveRuleAuthority, type AuthoritativeRule } from '../oracle/registry.js';
 import type { LoadedSpec } from '../specification/load.js';
 import { runTrial, type TrialRecord } from '../harness/trial-runner.js';
-import { generateSeededSequences, type GeneratorDescriptor } from '../strategies/seeded.js';
+import { seededSource, type GeneratorDescriptor } from '../strategies/seeded.js';
 import { shrinkTrace } from '../strategies/shrink.js';
 import type { TargetEntry } from '../targets/registry.js';
 import {
@@ -22,7 +22,7 @@ import {
 import { createExclusiveDir, newArtifactId, runDirectory, writeFileExclusive, writeJsonExclusive } from '../evidence/store.js';
 import { hashJsonArtifact, hashRawArtifact } from '../evidence/integrity.js';
 import { renderSummary } from '../evidence/summary.js';
-import { contentHash, engineVersion, fileHash, findPackageRoot, gitHead, packageManager, runtimeInfo } from './environment.js';
+import { contentHash, engineCodeIdentity, engineVersion, fileHash, findPackageRoot, gitHead, packageManager, runtimeInfo } from './environment.js';
 import { classifyForRule, replayTrace, traceEvidence } from './reproduce.js';
 import { decideExit, ruleStatusFrom } from './outcome.js';
 
@@ -66,11 +66,16 @@ interface PlannedTrial {
   readonly scenarioId: string | null;
   readonly intent: string | null;
   readonly seedTrialIndex: number | null;
+  /** Null for seeded trials until execution: sequences are generated lazily, in order. */
+  readonly actions: readonly Action[] | null;
+}
+
+interface ResolvedTrial extends PlannedTrial {
   readonly actions: readonly Action[];
 }
 
 interface ExecutedTrial {
-  readonly plan: PlannedTrial;
+  readonly plan: ResolvedTrial;
   readonly record: TrialRecord;
 }
 
@@ -127,21 +132,29 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   }
   const plannedTargeted = planned.length;
   let generator: GeneratorDescriptor | null = null;
+  let seededIterator: Iterator<Action[]> | null = null;
   if (request.strategies.seeded) {
     const count = budget.maxTrials - plannedTargeted;
-    const seeded = generateSeededSequences(domain, initial, budget.seed, count, budget.maxSteps);
-    generator = seeded.generator;
-    seeded.sequences.forEach((actions, i) =>
+    const source = seededSource(domain, initial, budget.seed, count, budget.maxSteps);
+    generator = source.generator;
+    seededIterator = source.sequences[Symbol.iterator]();
+    for (let i = 0; i < count; i++) {
       planned.push({
         trialId: `T${String(planned.length + 1).padStart(4, '0')}`,
         strategy: 'seeded',
         scenarioId: null,
         intent: null,
         seedTrialIndex: i,
-        actions,
-      }),
-    );
+        actions: null,
+      });
+    }
   }
+  const resolve = (plan: PlannedTrial): ResolvedTrial => {
+    if (plan.actions !== null) return { ...plan, actions: plan.actions };
+    const next = seededIterator?.next();
+    if (!next || next.done) throw new InternalError(`seeded source exhausted before trial ${plan.trialId}`);
+    return { ...plan, actions: next.value };
+  };
 
   // ---- execute ---------------------------------------------------------------------
   const executed: ExecutedTrial[] = [];
@@ -151,7 +164,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   } else {
     const adapter = target.createAdapter();
     for (let i = 0; i < planned.length; i++) {
-      const plan = planned[i] as PlannedTrial;
+      const pending = planned[i] as PlannedTrial;
       const remaining = planned.length - i;
       if (request.signal?.aborted) {
         terminationReason = 'aborted';
@@ -168,6 +181,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
         skipped.push({ scenarioId: null, count: remaining, reason: 'stop-on-first-violation policy' });
         break;
       }
+      const plan = resolve(pending);
       const record = await runTrial({
         adapter,
         domain,
@@ -218,6 +232,8 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   const findings: Finding[] = [];
   const findingIdsByRule = new Map<string, string>();
   const version = engineVersion(root);
+  const code = await engineCodeIdentity(root);
+  const engine = { name: 'banrye' as const, version, codeHash: code.codeHash, codeRoot: code.codeRoot };
   const targetHash = await contentHash(root, target.sourceFiles);
   const targetDescriptor = {
     ref: target.ref,
@@ -251,7 +267,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
         deadline,
         generator,
         spec,
-        version,
+        engine,
         targetDescriptor,
         occurrences: ruleCounts.get(bound.rule.id)?.trialsViolating ?? 0,
         allRules: authority.authoritative,
@@ -267,10 +283,16 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   // ---- statuses ----------------------------------------------------------------------
   const anyAbnormal = executed.some((t) => ABNORMAL.has(t.record.status) || t.record.closeError !== null);
   const freshSessions = executed.filter((t) => t.record.sessionFresh === true).length;
+  // `blocked` = a prerequisite is missing (no authoritative rules, no executable plan, or
+  // sessions were attempted and none was fresh). Running out of time or being aborted before
+  // or during exploration is a bounded, `partial` run — even if no trial started.
+  const budgetLimited = terminationReason === 'time_budget_exhausted' || terminationReason === 'aborted';
   let executionStatus: ExecutionStatus;
   if (internalErrors) executionStatus = 'error';
-  else if (authority.authoritative.length === 0 || freshSessions === 0) executionStatus = 'blocked';
-  else if (anyAbnormal || terminationReason === 'time_budget_exhausted' || terminationReason === 'aborted') executionStatus = 'partial';
+  else if (authority.authoritative.length === 0) executionStatus = 'blocked';
+  else if (executed.length > 0 && freshSessions === 0) executionStatus = 'blocked';
+  else if (executed.length === 0 && !budgetLimited) executionStatus = 'blocked';
+  else if (anyAbnormal || budgetLimited) executionStatus = 'partial';
   else executionStatus = 'completed';
 
   const rules: RuleReport[] = spec.pack.rules.map((rule: Rule) => {
@@ -387,7 +409,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   const manifest: Manifest = {
     schemaVersion: MANIFEST_SCHEMA,
     runId,
-    engine: { name: 'banrye', version },
+    engine,
     startedAt: started.toISOString(),
     finishedAt: finished.toISOString(),
     target: targetDescriptor,
@@ -439,7 +461,7 @@ async function buildFinding(args: {
   deadline: number;
   generator: GeneratorDescriptor | null;
   spec: LoadedSpec;
-  version: string;
+  engine: Finding['engine'];
   targetDescriptor: Finding['target'];
   occurrences: number;
   allRules: readonly AuthoritativeRule[];
@@ -495,7 +517,7 @@ async function buildFinding(args: {
       params: bound.params,
       approvalRecord: bound.rule.approvalRecord,
     },
-    engine: { name: 'banrye', version: args.version },
+    engine: args.engine,
     target: args.targetDescriptor,
     spec: { id: args.spec.pack.id, version: args.spec.pack.version, hash: args.spec.hash },
     domain: { id: domain.id, contractVersion: domain.contractVersion },

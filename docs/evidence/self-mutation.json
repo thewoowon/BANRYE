@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T03:16:30.941Z",
+  "date": "2026-12-10T03:46:49.468Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "12 tests failed"
+      "detail": "14 tests failed"
     },
     {
       "id": "M02",
@@ -76,7 +76,7 @@
       "description": "canonical JSON stops sorting keys",
       "file": "src/core/canonical-json.ts",
       "status": "killed",
-      "detail": "2 tests failed"
+      "detail": "5 tests failed"
     },
     {
       "id": "M12",
@@ -111,7 +111,7 @@
       "description": "seeded retries disabled",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "4 tests failed"
     },
     {
       "id": "M17",
@@ -132,12 +132,40 @@
       "description": "partial runs reported as completed",
       "file": "src/application/verify.ts",
       "status": "killed",
-      "detail": "5 tests failed"
+      "detail": "6 tests failed"
     },
     {
       "id": "M20",
       "description": "replay ignores target content hash mismatch",
       "file": "src/application/replay.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M21",
+      "description": "replay ignores engine code hash mismatch",
+      "file": "src/application/replay.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M22",
+      "description": "budget exhausted before first trial labelled blocked",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M23",
+      "description": "lazy batches start at the wrong run index",
+      "file": "src/strategies/seeded.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M24",
+      "description": "engine code hash ignores file contents",
+      "file": "src/application/environment.ts",
       "status": "killed",
       "detail": "1 tests failed"
     }

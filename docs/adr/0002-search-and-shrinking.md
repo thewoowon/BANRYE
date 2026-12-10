@@ -10,7 +10,8 @@
    BANRYE executes each sequence itself in a fresh session, so oracles run after every step, evidence is
    recorded uniformly and shrinking can be constrained to the same rule. Trial `i` is prefix-consistent
    (tested), so `seed + trialIndex` identifies a trial. Findings store explicit action sequences; replay
-   never depends on generator compatibility. fast-check `path`/`replayPath` are therefore not used.
+   never depends on generator compatibility. Generation is lazy in batches using fast-check `path`
+   (ADR-0006); `replayPath` is not used.
 3. **Retry weighting.** 1 in 5 generated steps re-submits an earlier action verbatim. Measured motivation:
    with independent generation, seed 42 / 100 trials found 0 seeded duplicate-credit violations (INV-002
    applicable on 8 steps in total); with retries, 31 seeded trials violated INV-002.

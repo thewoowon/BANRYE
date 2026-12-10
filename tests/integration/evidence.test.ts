@@ -31,7 +31,8 @@ describe('evidence artifacts (G11)', () => {
     const manifest = manifestSchema.parse(await readJson(join(outcome.runDir, 'manifest.json')));
     reportSchema.parse(await readJson(join(outcome.runDir, 'report.json')));
     const finding = findingSchema.parse(await readJson(outcome.findingPaths[0]!));
-    expect(manifest.engine).toEqual({ name: 'banrye', version: '0.1.0' });
+    expect(manifest.engine).toEqual({ name: 'banrye', version: '0.1.0', codeHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/), codeRoot: 'src' });
+    expect(finding.engine).toEqual(manifest.engine);
     expect(manifest.target).toMatchObject({ ref: 'fixture:rewards:duplicate-credit', execution: 'in-process-trusted-fixture' });
     expect(manifest.target.contentHash).toMatch(/^sha256:/);
     expect(manifest.target.sourceFiles.map((f) => f.path)).toContain('fixtures/rewards/variants/duplicate-credit.ts');

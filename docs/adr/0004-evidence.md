@@ -16,5 +16,4 @@
   are captured (`environment.allowlist = []`).
 
 ## Consequences
-Hashes detect accidental change; they are not signatures or tamper-proof audit storage. Engine source
-changes are covered by the engine version only (no engine source hash yet; see technical debt).
+Hashes detect accidental change; they are not signatures or tamper-proof audit storage. Engine code changes are covered by `engine.codeHash` since ADR-0006.

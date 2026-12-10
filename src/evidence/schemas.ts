@@ -4,10 +4,19 @@ import { z } from 'zod';
  * Versioned evidence artifact schemas. Artifacts are validated when read back
  * (replay, audit) so a malformed or foreign file cannot be treated as evidence.
  */
-export const MANIFEST_SCHEMA = 'banrye.manifest/v1';
+export const MANIFEST_SCHEMA = 'banrye.manifest/v2';
 export const REPORT_SCHEMA = 'banrye.report/v1';
-export const FINDING_SCHEMA = 'banrye.finding/v1';
-export const REPLAY_SCHEMA = 'banrye.replay/v1';
+export const FINDING_SCHEMA = 'banrye.finding/v2';
+export const REPLAY_SCHEMA = 'banrye.replay/v2';
+
+/** Engine identity recorded in manifests, findings and replays (v2: adds the executing code hash). */
+export const engineIdentitySchema = z.strictObject({
+  name: z.literal('banrye'),
+  version: z.string(),
+  codeHash: z.string().regex(/^sha256:[0-9a-f]{64}$/).nullable(),
+  codeRoot: z.string(),
+});
+export type EngineIdentity = z.infer<typeof engineIdentitySchema>;
 
 const hash = z.string().regex(/^sha256:[0-9a-f]{64}$/);
 const nullableHash = hash.nullable();
@@ -76,7 +85,7 @@ export const originSchema = z.discriminatedUnion('kind', [
 export const manifestSchema = z.strictObject({
   schemaVersion: z.literal(MANIFEST_SCHEMA),
   runId: z.string(),
-  engine: z.strictObject({ name: z.literal('banrye'), version: z.string() }),
+  engine: engineIdentitySchema,
   startedAt: z.string(),
   finishedAt: z.string(),
   target: targetDescriptorSchema,
@@ -224,7 +233,7 @@ export const findingSchema = z.strictObject({
     params: z.unknown(),
     approvalRecord: z.unknown(),
   }),
-  engine: z.strictObject({ name: z.literal('banrye'), version: z.string() }),
+  engine: engineIdentitySchema,
   target: targetDescriptorSchema,
   spec: z.strictObject({ id: z.string(), version: z.string(), hash }),
   domain: z.strictObject({ id: z.string(), contractVersion: z.string() }),
@@ -263,7 +272,7 @@ export const replayRecordSchema = z.strictObject({
     runId: z.string(),
     integrity: z.enum(['verified_against_manifest', 'manifest_unavailable', 'mismatch']),
   }),
-  engine: z.strictObject({ name: z.literal('banrye'), version: z.string() }),
+  engine: engineIdentitySchema,
   runtime: z.strictObject({ node: z.string(), platform: z.string(), arch: z.string() }),
   compatibility: z.array(z.strictObject({ field: z.string(), recorded: z.string().nullable(), current: z.string().nullable(), match: z.boolean() })),
   mode: z.literal('exact'),
