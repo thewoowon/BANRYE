@@ -7,6 +7,8 @@ import { resolveRuleAuthority, type AuthoritativeRule } from '../oracle/registry
 import type { LoadedSpec } from '../specification/load.js';
 import { runTrial, type TrialRecord } from '../harness/trial-runner.js';
 import { seededSource, type GeneratorDescriptor, type SeededOptions } from '../strategies/seeded.js';
+import { sequenceExplorer, type Explorer, type ExplorerKind } from '../strategies/explorer.js';
+import { modelExplorer } from '../strategies/model.js';
 import { shrinkTrace } from '../strategies/shrink.js';
 import type { TargetEntry } from '../targets/registry.js';
 import {
@@ -50,6 +52,8 @@ export interface VerifyRequest {
   readonly progress?: (line: string) => void;
   /** Seeded generator options (benchmark ablations). Default: the standard generator. */
   readonly seededOptions?: SeededOptions;
+  /** Which explorer produces the seeded (non-targeted) trials. Default 'sequence'. */
+  readonly explorer?: ExplorerKind;
   /**
    * Write the run directory (manifest, report, findings, summary). Default true. The
    * benchmark sets false for its many cells and keeps aggregate evidence instead;
@@ -74,7 +78,7 @@ interface PlannedTrial {
   readonly scenarioId: string | null;
   readonly intent: string | null;
   readonly seedTrialIndex: number | null;
-  /** Null for seeded trials until execution: sequences are generated lazily, in order. */
+  /** Null for seeded trials until execution: the explorer generates and runs them in order. */
   readonly actions: readonly Action[] | null;
 }
 
@@ -106,6 +110,9 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   if (spec.pack.domain !== domain.id) throw new ConfigError(`spec domain ${spec.pack.domain} does not match domain pack ${domain.id}`);
   if (target.domain !== domain.id) throw new ConfigError(`target ${target.ref} belongs to domain ${target.domain}, spec is for ${domain.id}`);
   if (!request.strategies.targeted && !request.strategies.seeded) throw new ConfigError('at least one strategy (targeted, seeded) must be enabled');
+  const explorerKind: ExplorerKind = request.explorer ?? 'sequence';
+  if (explorerKind === 'model' && !domain.modelCommands) throw new ConfigError(`domain ${domain.id} provides no model commands; the model explorer is unavailable`);
+  if (explorerKind === 'model' && request.seededOptions) throw new ConfigError('seeded generator options apply to the sequence explorer only');
   const authority = resolveRuleAuthority(spec.pack.rules, domain.oracles);
   const initialParsed = domain.initialSchema.safeParse(domain.initialState());
   if (!initialParsed.success) throw new InternalError(`domain ${domain.id} produced an invalid initial state`);
@@ -141,12 +148,14 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   }
   const plannedTargeted = planned.length;
   let generator: GeneratorDescriptor | null = null;
-  let seededIterator: Iterator<Action[]> | null = null;
+  let explorer: Explorer | null = null;
   if (request.strategies.seeded) {
     const count = budget.maxTrials - plannedTargeted;
-    const source = seededSource(domain, initial, budget.seed, count, budget.maxSteps, request.seededOptions);
-    generator = source.generator;
-    seededIterator = source.sequences[Symbol.iterator]();
+    explorer =
+      explorerKind === 'model'
+        ? modelExplorer(domain, initial, budget.seed, count, budget.maxSteps)
+        : sequenceExplorer(seededSource(domain, initial, budget.seed, count, budget.maxSteps, request.seededOptions));
+    generator = explorer.generator;
     for (let i = 0; i < count; i++) {
       planned.push({
         trialId: `T${String(planned.length + 1).padStart(4, '0')}`,
@@ -158,12 +167,6 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
       });
     }
   }
-  const resolve = (plan: PlannedTrial): ResolvedTrial => {
-    if (plan.actions !== null) return { ...plan, actions: plan.actions };
-    const next = seededIterator?.next();
-    if (!next || next.done) throw new InternalError(`seeded source exhausted before trial ${plan.trialId}`);
-    return { ...plan, actions: next.value };
-  };
 
   // ---- execute ---------------------------------------------------------------------
   const executed: ExecutedTrial[] = [];
@@ -190,16 +193,18 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
         skipped.push({ scenarioId: null, count: remaining, reason: 'stop-on-first-violation policy' });
         break;
       }
-      const plan = resolve(pending);
-      const record = await runTrial({
-        adapter,
-        domain,
-        rules: authority.authoritative,
-        initial,
-        actions: plan.actions,
-        deadline,
-        ...(request.signal ? { signal: request.signal } : {}),
-      });
+      const harness = { adapter, domain, rules: authority.authoritative, initial, deadline, ...(request.signal ? { signal: request.signal } : {}) };
+      let plan: ResolvedTrial;
+      let record: TrialRecord;
+      if (pending.actions !== null) {
+        plan = { ...pending, actions: pending.actions };
+        record = await runTrial({ ...harness, actions: plan.actions });
+      } else {
+        if (!explorer) throw new InternalError(`no explorer for seeded trial ${pending.trialId}`);
+        const ran = await explorer.next(harness);
+        plan = { ...pending, actions: ran.actions };
+        record = ran.record;
+      }
       executed.push({ plan, record });
       if (record.violatedRules.length > 0) progress(`${plan.trialId} (${plan.scenarioId ?? `seeded#${plan.seedTrialIndex}`}): violated ${record.violatedRules.join(', ')}`);
       if (record.status === 'oracle_error') {
@@ -362,7 +367,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
       statement:
         `Bounded exploration of ${target.ref} against ${spec.pack.id}@${spec.pack.version}: ` +
         `${executed.length} trial(s) executed (${executed.filter((t) => t.plan.strategy === 'targeted').length} targeted, ` +
-        `${executed.filter((t) => t.plan.strategy === 'seeded').length} seeded, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
+        `${executed.filter((t) => t.plan.strategy === 'seeded').length} seeded${explorerKind === 'model' ? ' via the model explorer' : ''}, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
         'No observed violation means none was observed within these bounds; it is not evidence that the target is free of defects.',
       limitations: [
         'Synthetic, repository-owned fixture executed in-process; this is not a security sandbox.',

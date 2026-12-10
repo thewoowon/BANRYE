@@ -3,7 +3,8 @@
 ```
 banrye inspect [--target <ref>] [--json]
 banrye verify  --target <ref> --spec <path> [--seed N] [--trials N] [--steps N] [--timeout-ms N]
-               [--shrink-attempts N] [--strategy all|targeted|seeded] [--stop-on-first-violation]
+               [--shrink-attempts N] [--strategy all|targeted|seeded] [--explorer sequence|model]
+               [--stop-on-first-violation]
                [--out DIR] [--json]
 banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [--out DIR] [--json]
 banrye audit   --run <run-dir> [--json]
@@ -39,7 +40,8 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
 apply per cell; `--seeds` defaults to 20 (seeds 1..20); comparators default to all of `A-targeted`,
-`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`. Output:
+`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`, `C-model`,
+`C-model-only`. Output:
 `<out>/benchmarks/<bench-id>/{manifest.json, results.json, report.md}`. Cell runs are executed with
 `persist: false` (no per-cell run directory); every detected cell records its minimized trace in
 `results.json`, so it can be re-run with `verify`-equivalent inputs. See `docs/benchmark-protocol.md`.
@@ -51,6 +53,12 @@ The manifest then records `heldout` and an `evaluation.kind` (first run / re-run
 runs only; such runs are labelled `held-out procedure dry run, not blind`. Path options are relative to the
 current directory; fixture paths and a suite's `spec` field are relative to the package root. Procedure:
 `docs/heldout/README.md`.
+
+verify `--explorer` chooses how seeded (non-targeted) trials are produced: `sequence` (default; pre-generated
+sequences with verbatim-retry weighting) or `model` (the domain's model commands, each choosing its action
+from the observed state). Either way every trial is recorded as the executed action sequence, so shrinking,
+replay and evidence are the same (ADR-0012); the manifest's `strategies.generator.explorer` is `"model"` for
+the model explorer and absent otherwise.
 
 verify precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0. A partial run with a
 violation exits 2 and still writes its findings. A violation exit code on a deliberately defective fixture

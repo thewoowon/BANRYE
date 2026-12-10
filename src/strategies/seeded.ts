@@ -27,6 +27,8 @@ export interface GeneratorDescriptor {
   readonly minLength: number;
   readonly maxLength: number;
   readonly retryWeight: string;
+  /** Absent = the default sequence explorer (older evidence has no such field). */
+  readonly explorer?: 'model';
 }
 
 /** Trials generated per fast-check call; generation is lazy across batches. */

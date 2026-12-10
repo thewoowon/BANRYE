@@ -14,6 +14,8 @@ the author did not write.
 | C-no-retry | C with retry weight 0 | ablation of verbatim-retry weighting |
 | C-seeded-only | C without targeted scenarios | ablation of targeted scenarios |
 | C-no-shrink | C with 0 shrink attempts | shrinking cost/benefit (detection identical by construction) |
+| C-model | targeted + the **model explorer** (B2's commands, sampled lazily and run by the engine) + same-rule shrinking + replay | explorer swap behind the same verdict/evidence layer (ADR-0012); not the default |
+| C-model-only | C-model without targeted scenarios | the model explorer alone; vs B2 isolates BANRYE's runner/shrinker from fast-check's (same command stream observed) |
 | D, E | LLM agent with tools; LLM agent + BANRYE | **not run** — no model access or budget approval in scope |
 
 Fairness rules: every comparator gets the same specification and oracles, the same initial fixture, the same
@@ -50,7 +52,8 @@ minimality differ by comparator.
 2. **Synthetic and small.** One in-process domain, 13 single-defect variants, sequential traces only.
 3. **B2 commands were written after the suite existed**, by the same author, with the defect classes in
    view (replay, conflict, cancellation). This can bias the comparison in B2's favour, mirroring the bias
-   of C's targeted scenarios.
+   of C's targeted scenarios. The same bias applies to C-model and C-model-only, which use these commands;
+   whether the model explorer should become the default is therefore decided only on a held-out suite.
 4. **Generator shared.** B and C use the same action arbitrary, so B is not independent of BANRYE's domain
    modelling; the comparison isolates search policy, not domain modelling.
 5. **Seeds are not independent samples of defects.** More seeds narrow per-defect uncertainty, not
