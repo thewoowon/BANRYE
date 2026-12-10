@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T07:09:23.119Z",
+  "date": "2026-12-10T07:22:40.776Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "13 tests failed"
+      "detail": "14 tests failed"
     },
     {
       "id": "M02",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "24 tests failed"
+      "detail": "26 tests failed"
     },
     {
       "id": "M19",
@@ -215,6 +215,20 @@
       "id": "M32",
       "description": "seed-independent reuse records the wrong seed",
       "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M33",
+      "description": "trial stepper keeps executing after the trial ended",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M34",
+      "description": "model baseline counts abnormal endings as violations",
+      "file": "src/application/baseline-fc-model.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },

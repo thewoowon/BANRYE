@@ -9,6 +9,7 @@ the author did not write.
 |---|---|---|
 | A-targeted | BANRYE targeted scenarios only | value of spec-derived scenarios on their own |
 | B-fastcheck | `fc.check(fc.asyncProperty(fc.array(action, {1..maxSteps}), …))`, fast-check shrinking | a competent property-based-testing baseline without BANRYE's search policy |
+| B2-fc-model | `fc.commands` + `fc.asyncModelRun` over an observation model (last observed state + committed requests) with domain commands: fresh action, replay committed, conflicting payload, cancel a committed earn, redeem an available token | the strongest conventional property-based setup we could write; verdicts still from BANRYE oracles via the step-wise harness |
 | C-banrye | targeted + seeded (retry 1/5) + same-rule shrinking + fresh replay | the engine as shipped |
 | C-no-retry | C with retry weight 0 | ablation of verbatim-retry weighting |
 | C-seeded-only | C without targeted scenarios | ablation of targeted scenarios |
@@ -37,11 +38,14 @@ are not identically distributed), defects detected in any/all seeds, control fal
    (commit c210b79 → 510e1e5), but the defects were designed with the scenarios in view, which can bias in
    either direction (defects chosen to be catchable or to evade). This is disclosed, not corrected.
 2. **Synthetic and small.** One in-process domain, 13 single-defect variants, sequential traces only.
-3. **Generator shared.** B and C use the same action arbitrary, so B is not independent of BANRYE's domain
+3. **B2 commands were written after the suite existed**, by the same author, with the defect classes in
+   view (replay, conflict, cancellation). This can bias the comparison in B2's favour, mirroring the bias
+   of C's targeted scenarios.
+4. **Generator shared.** B and C use the same action arbitrary, so B is not independent of BANRYE's domain
    modelling; the comparison isolates search policy, not domain modelling.
-4. **Seeds are not independent samples of defects.** More seeds narrow per-defect uncertainty, not
+5. **Seeds are not independent samples of defects.** More seeds narrow per-defect uncertainty, not
    uncertainty about other defects.
-5. **No tuning after measurement** is allowed on this suite without recording it: any change to the
+6. **No tuning after measurement** is allowed on this suite without recording it: any change to the
    generator, scenarios or oracles after a benchmark run must be listed in the next report.
 
 ## Held-out protocol (required before any generalisation claim)

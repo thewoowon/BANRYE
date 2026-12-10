@@ -17,6 +17,23 @@ export interface Scenario {
 }
 
 /**
+ * What a model-based baseline may see: the last observed (validated, canonical)
+ * state and the requests that changed state so far, in order. It is not a second
+ * implementation of the business rules and is never used to judge.
+ */
+export interface ModelView<S = unknown> {
+  readonly state: S;
+  readonly committed: readonly Action[];
+}
+
+/** One model-based command: applicable when `check` holds; produces the concrete action from the model. */
+export interface ModelCommand<S = unknown> {
+  readonly label: string;
+  check(model: ModelView<S>): boolean;
+  toAction(model: ModelView<S>): Action;
+}
+
+/**
  * Specification-side knowledge for one business domain: the observation contract,
  * the trusted oracles, an engine-owned initial fixture, and search material.
  * A domain pack never imports a system under test.
@@ -46,6 +63,11 @@ export interface DomainPack<S = unknown, R = unknown, I = unknown> {
   actionArbitrary(initial: I): Arbitrary<Action>;
   /** Candidate simpler replacements for one action, in deterministic preference order. */
   simplifyAction(action: Action, initial: I): readonly Action[];
+  /**
+   * Optional command arbitraries for a fast-check model-based baseline (`fc.commands`).
+   * Baseline material only: BANRYE's own strategies do not use it.
+   */
+  modelCommands?(initial: I): readonly Arbitrary<ModelCommand<S>>[];
 }
 
 export type AnyDomainPack = DomainPack<any, any, any>;

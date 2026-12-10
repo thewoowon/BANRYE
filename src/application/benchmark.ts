@@ -12,6 +12,7 @@ import { hashJsonArtifact, hashRawArtifact } from '../evidence/integrity.js';
 import { engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
 import { runVerification } from './verify.js';
 import { runFastCheckBaseline } from './baseline-fastcheck.js';
+import { runFastCheckModelBaseline } from './baseline-fc-model.js';
 
 export const BENCHMARK_MANIFEST_SCHEMA = 'banrye.benchmark/v1';
 export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
@@ -19,7 +20,7 @@ export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
 export interface ComparatorDefinition {
   readonly id: string;
   readonly description: string;
-  readonly kind: 'banrye' | 'fast-check';
+  readonly kind: 'banrye' | 'fast-check' | 'fast-check-model';
   readonly targeted: boolean;
   readonly seeded: boolean;
   readonly retryWeight: number;
@@ -31,6 +32,7 @@ export interface ComparatorDefinition {
 export const COMPARATORS: readonly ComparatorDefinition[] = [
   { id: 'A-targeted', description: 'BANRYE targeted scenarios only (spec-derived, no seeded search)', kind: 'banrye', targeted: true, seeded: false, retryWeight: 1, shrink: true, seedIndependent: true },
   { id: 'B-fastcheck', description: 'fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking', kind: 'fast-check', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false },
+  { id: 'B2-fc-model', description: 'fast-check model-based: fc.commands over an observation model (fresh, replay, conflict, cancel-committed, redeem-available), same oracles/budget/seed; commands written after the suite existed', kind: 'fast-check-model', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false },
   { id: 'C-banrye', description: 'BANRYE full: targeted + seeded (retry 1/5) + same-rule shrinking + replay', kind: 'banrye', targeted: true, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false },
   { id: 'C-no-retry', description: 'ablation: C without verbatim-retry weighting', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false },
   { id: 'C-seeded-only', description: 'ablation: C without targeted scenarios', kind: 'banrye', targeted: false, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false },
@@ -190,9 +192,9 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
       paired.push(pair(REFERENCE_COMPARATOR, other.id, cells));
     }
   }
-  // Search policy without targeted scenarios: BANRYE seeded exploration vs fast-check alone.
-  if (comparators.some((c) => c.id === 'C-seeded-only') && comparators.some((c) => c.id === 'B-fastcheck')) {
-    paired.push(pair('C-seeded-only', 'B-fastcheck', cells));
+  // Search policy without targeted scenarios: BANRYE seeded exploration vs fast-check alone / model-based.
+  for (const baseline of ['B-fastcheck', 'B2-fc-model']) {
+    if (comparators.some((c) => c.id === 'C-seeded-only') && comparators.some((c) => c.id === baseline)) paired.push(pair('C-seeded-only', baseline, cells));
   }
   const validityProblems = [
     ...witnessChecks.filter((w) => !w.valid).map((w) => `${w.target}: ${w.problem}`),
@@ -273,8 +275,8 @@ async function runCell(args: {
     unexpectedRules: violated.filter((r) => !expected.includes(r)),
   });
 
-  if (comparator.kind === 'fast-check') {
-    const b = await runFastCheckBaseline({ spec, domain, target, budget });
+  if (comparator.kind === 'fast-check' || comparator.kind === 'fast-check-model') {
+    const b = comparator.kind === 'fast-check' ? await runFastCheckBaseline({ spec, domain, target, budget }) : await runFastCheckModelBaseline({ spec, domain, target, budget });
     const violated = b.firstFailure?.violatedRules ?? [];
     const rules = split(violated);
     const detected = rules.detectedRules.length > 0;
@@ -378,7 +380,7 @@ function aggregate(c: ComparatorDefinition, cells: readonly BenchmarkCell[], sui
     medianMsToDetection: median(nums((x) => x.msToDetection)),
     medianMinimizedLength: median(nums((x) => x.minimized?.length)),
     replayReproducedOfDetected: { reproduced: detected.filter((x) => x.minimized?.replay === 'reproduced').length, detected: detected.length },
-    ruleSwitches: c.kind === 'fast-check' ? mine.filter((x) => x.ruleSwitched === true).length : null,
+    ruleSwitches: c.kind !== 'banrye' ? mine.filter((x) => x.ruleSwitched === true).length : null,
     perDefect,
   };
 }
@@ -460,8 +462,12 @@ export function renderBenchmarkReport(
     L.push('Structural relations (not findings): C runs A\'s targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C\'s seeded trials are the first (maxTrials − targeted) trials of C-seeded-only\'s stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios.', '');
   }
 
-  const b = results.aggregates.find((a) => a.ruleSwitches !== null);
-  if (b) L.push('## fast-check baseline diagnostics', '', `- shrunk counterexample switched to a different rule than the first failure: ${b.ruleSwitches} cell(s)`, '');
+  const fcAggregates = results.aggregates.filter((a) => a.ruleSwitches !== null);
+  if (fcAggregates.length > 0) {
+    L.push('## fast-check baseline diagnostics', '');
+    for (const a of fcAggregates) L.push(`- ${a.comparator}: shrunk counterexample switched to a different rule than the first failure in ${a.ruleSwitches} cell(s)`);
+    L.push('');
+  }
 
   L.push('## Reading these results', '');
   L.push('- A comparator that misses a defect within these bounds has not shown the defect absent; a detection shows one concrete, replayable violation.');

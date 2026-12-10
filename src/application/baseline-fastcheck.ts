@@ -18,7 +18,7 @@ import type { TargetEntry } from '../targets/registry.js';
  * failure is accepted). The counterexample is replayed once in a fresh session.
  */
 export interface BaselineOutcome {
-  readonly comparator: 'fast-check-baseline';
+  readonly comparator: 'fast-check-baseline' | 'fast-check-model-baseline';
   readonly fastCheckVersion: string;
   readonly executionStatus: 'completed' | 'partial' | 'error';
   readonly detail: string | null;

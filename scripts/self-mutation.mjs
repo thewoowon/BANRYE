@@ -42,6 +42,8 @@ const MUTANTS = [
   ['M30', 'sign test uses the larger discordant count', 'src/benchmark/stats.ts', 'const k = Math.min(b, c);', 'const k = Math.max(b, c);'],
   ['M31', 'benchmark counts undeclared rules as detections', 'src/application/benchmark.ts', 'detectedRules: violated.filter((r) => expected.includes(r)),', 'detectedRules: [...violated],'],
   ['M32', 'seed-independent reuse records the wrong seed', 'src/application/benchmark.ts', 'cells.push({ ...reference, seed, reusedFromSeed: reference.seed });', 'cells.push({ ...reference, reusedFromSeed: reference.seed });'],
+  ['M33', 'trial stepper keeps executing after the trial ended', 'src/harness/trial-runner.ts', 'if (this.ended || this.closed) return null;', 'if (this.closed) return null;'],
+  ['M34', 'model baseline counts abnormal endings as violations', 'src/application/baseline-fc-model.ts', "if (terminal.status === 'stopped_on_violation') throw new ViolationObserved(terminal.violatedRules);", 'throw new ViolationObserved(terminal.violatedRules);'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
