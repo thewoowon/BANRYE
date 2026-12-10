@@ -1,0 +1,66 @@
+#!/usr/bin/env node
+/**
+ * BANRYE self-verification: hand-seeded mutants of the ENGINE (not of the SUT).
+ * Each mutant is applied to a source file, the full test suite runs, and the file
+ * is restored byte-for-byte. A mutant is "killed" when the suite fails.
+ *
+ * This is a manually curated list, not a generated mutation score; survivors are
+ * reported, not hidden. Usage: node scripts/self-mutation.mjs [--json out.json]
+ */
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync } from 'node:fs';
+
+const MUTANTS = [
+  ['M01', 'INV-002 oracle ignores state change on replay', 'src/domains/rewards/oracles.ts', 'if (!stateChanged(step)) return satisfied;\n    const diff = diffState', 'return satisfied;\n    const diff = diffState'],
+  ['M02', 'INV-005 boundary off-by-one in oracle', 'src/domains/rewards/oracles.ts', "if (before >= cost) return na('sufficient points');", "if (before >= cost - 1) return na('sufficient points');"],
+  ['M03', 'INV-008 oracle accepts any rejected step', 'src/domains/rewards/oracles.ts', "if (step.result.status !== 'rejected') return na('operation not rejected');\n    if (!stateChanged(step)) return satisfied;", "if (step.result.status !== 'rejected') return na('operation not rejected');\n    return satisfied;"],
+  ['M04', 'INV-004 tolerates two ledger redemptions and trace re-consumption', 'src/domains/rewards/oracles.ts', 'if (!committedEffect(step)) return satisfied;\n    return {\n      kind: \'violated\',\n      expected: { token:', 'return satisfied;\n    return {\n      kind: \'violated\',\n      expected: { token:'],
+  ['M05', 'INV-001 compares against reported pre-state instead of engine-owned opening', 'src/domains/rewards/oracles.ts', 'const expected = account.openingBalance + ledgerSum;', 'const expected = (balanceOf(step.after, store.storeId, account.accountId) ?? 0);'],
+  ['M06', 'fresh-state guard disabled', 'src/harness/trial-runner.ts', 'if (!canonicalEquals(first.state, expected)) {', 'if (false && !canonicalEquals(first.state, expected)) {'],
+  ['M07', 'oracle exception treated as success', 'src/oracle/evaluate.ts', "verdicts[rule.id] = { kind: 'inconclusive', reason: `oracle_error: ${text}` };", "verdicts[rule.id] = { kind: 'satisfied_on_trace' }; continue;"],
+  ['M08', 'exit policy forgets incomplete coverage', 'src/application/outcome.ts', "if (approvedRuleStatuses.length === 0 || approvedRuleStatuses.some((s) => s !== 'no_violation_observed')) {", 'if (false) {'],
+  ['M09', 'shrinker accepts candidates violating another rule', 'src/strategies/shrink.ts', "const accepted = outcome.kind === 'same_rule';", "const accepted = outcome.kind === 'same_rule' || outcome.kind === 'other_rule_only';"],
+  ['M10', 'draft rules become authoritative', 'src/oracle/registry.ts', "if (rule.approval !== 'approved' || rule.approvalRecord === undefined) {", "if (rule.approval === 'rejected') {"],
+  ['M11', 'canonical JSON stops sorting keys', 'src/core/canonical-json.ts', 'const keys = Object.keys(record).sort();', 'const keys = Object.keys(record);'],
+  ['M12', 'run directories may be reused', 'src/evidence/store.ts', 'await mkdir(path, { recursive: false });', 'await mkdir(path, { recursive: true });'],
+  ['M13', 'replay counts a different step index as reproduced', 'src/application/reproduce.ts', '} else if (sameRule && sameIndex) {', '} else if (sameRule) {'],
+  ['M14', 'target allowlist accepts arbitrary references', 'src/targets/registry.ts', "const FIXTURE_REF = /^fixture:[a-z0-9-]+(:[a-z0-9-]+)?$/;", 'const FIXTURE_REF = /./;'],
+  ['M15', 'state-drift check removed', 'src/harness/trial-runner.ts', 'if (!canonicalEquals(before.state, previousAfter)) {', 'if (false) {'],
+  ['M16', 'seeded retries disabled', 'src/strategies/seeded.ts', 'const RETRY_WEIGHT = 1;', 'const RETRY_WEIGHT = 0;'],
+  ['M17', 'target exception step recorded as satisfied', 'src/harness/trial-runner.ts', "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'inconclusive', reason } satisfies OracleVerdict]));", "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'satisfied_on_trace' } as OracleVerdict]));"],
+  ['M18', 'INV-002 counts rejected earlier requests as committed', 'src/domains/rewards/oracles.ts', "return step.result.status === 'ok' && stateChanged(step);", 'return stateChanged(step) || true;'],
+  ['M19', 'partial runs reported as completed', 'src/application/verify.ts', "else if (anyAbnormal || terminationReason === 'time_budget_exhausted' || terminationReason === 'aborted') executionStatus = 'partial';", "else if (false) executionStatus = 'partial';"],
+  ['M20', 'replay ignores target content hash mismatch', 'src/application/replay.ts', 'for (const c of compatibility) if (!c.match) blockers.push', 'for (const c of compatibility) if (!c.match && c.field !== "target.contentHash") blockers.push'],
+];
+
+const results = [];
+for (const [id, description, file, from, to] of MUTANTS) {
+  const original = readFileSync(file, 'utf8');
+  const occurrences = original.split(from).length - 1;
+  if (occurrences !== 1) {
+    results.push({ id, description, file, status: 'invalid', detail: `pattern found ${occurrences} times` });
+    continue;
+  }
+  writeFileSync(file, original.replace(from, to));
+  let status;
+  let detail = '';
+  try {
+    execFileSync('pnpm', ['-s', 'vitest', 'run', '--reporter=dot'], { stdio: 'pipe', timeout: 300_000 });
+    status = 'survived';
+  } catch (error) {
+    status = 'killed';
+    const out = String(error.stdout ?? '') + String(error.stderr ?? '');
+    const failed = out.match(/Tests\s+(\d+) failed/);
+    detail = failed ? `${failed[1]} tests failed` : 'suite failed (compile/runtime)';
+  } finally {
+    writeFileSync(file, original);
+  }
+  results.push({ id, description, file, status, detail });
+  console.log(`${id} ${status.padEnd(8)} ${description}${detail ? ` (${detail})` : ''}`);
+}
+const killed = results.filter((r) => r.status === 'killed').length;
+const valid = results.filter((r) => r.status !== 'invalid').length;
+console.log(`\nkilled ${killed} / ${valid} valid engine mutants; invalid ${results.length - valid}`);
+const jsonIdx = process.argv.indexOf('--json');
+if (jsonIdx > 0) writeFileSync(process.argv[jsonIdx + 1], JSON.stringify({ date: new Date().toISOString(), results }, null, 2));
+process.exitCode = killed === valid ? 0 : 1;

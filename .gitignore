@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# BANRYE run artifacts: local evidence, never commit customer data
+.banrye/
+*.log
+.DS_Store

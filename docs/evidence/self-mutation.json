@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-10T03:16:30.941Z",
+  "results": [
+    {
+      "id": "M01",
+      "description": "INV-002 oracle ignores state change on replay",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "12 tests failed"
+    },
+    {
+      "id": "M02",
+      "description": "INV-005 boundary off-by-one in oracle",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M03",
+      "description": "INV-008 oracle accepts any rejected step",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M04",
+      "description": "INV-004 tolerates two ledger redemptions and trace re-consumption",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M05",
+      "description": "INV-001 compares against reported pre-state instead of engine-owned opening",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M06",
+      "description": "fresh-state guard disabled",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M07",
+      "description": "oracle exception treated as success",
+      "file": "src/oracle/evaluate.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M08",
+      "description": "exit policy forgets incomplete coverage",
+      "file": "src/application/outcome.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M09",
+      "description": "shrinker accepts candidates violating another rule",
+      "file": "src/strategies/shrink.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M10",
+      "description": "draft rules become authoritative",
+      "file": "src/oracle/registry.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M11",
+      "description": "canonical JSON stops sorting keys",
+      "file": "src/core/canonical-json.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M12",
+      "description": "run directories may be reused",
+      "file": "src/evidence/store.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M13",
+      "description": "replay counts a different step index as reproduced",
+      "file": "src/application/reproduce.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M14",
+      "description": "target allowlist accepts arbitrary references",
+      "file": "src/targets/registry.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M15",
+      "description": "state-drift check removed",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M16",
+      "description": "seeded retries disabled",
+      "file": "src/strategies/seeded.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M17",
+      "description": "target exception step recorded as satisfied",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M18",
+      "description": "INV-002 counts rejected earlier requests as committed",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "13 tests failed"
+    },
+    {
+      "id": "M19",
+      "description": "partial runs reported as completed",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M20",
+      "description": "replay ignores target content hash mismatch",
+      "file": "src/application/replay.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    }
+  ]
+}

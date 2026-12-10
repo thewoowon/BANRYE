@@ -1,0 +1,31 @@
+{
+  "name": "banrye",
+  "version": "0.1.0",
+  "description": "BANRYE (바녜) — independent software verification engine. Trust is earned, not assumed.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "packageManager": "pnpm@11.8.0",
+  "bin": {
+    "banrye": "dist/src/cli/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "check": "pnpm typecheck && pnpm build && pnpm test",
+    "banrye": "node dist/src/cli/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "fast-check": "4.11.0",
+    "zod": "4.6.7"
+  }
+}

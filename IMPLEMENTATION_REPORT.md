@@ -1,0 +1,192 @@
+# BANRYE 구현 보고서 — M0/M1
+
+- 작성일: 2026-12-10
+- 저장소/리비전: `/Users/aepeul/dev/fde/banrye` — `git init` 완료, **커밋 없음**(사용자 요청 전 커밋하지 않음). 리비전 대신 fixture 콘텐츠 해시로 대상 식별
+- 런타임 / 패키지 매니저 / 잠금 파일: Node v22.17.1, pnpm 11.8.0, `pnpm-lock.yaml` (`pnpm install --frozen-lockfile` exit 0)
+- 의존성(정확한 버전 고정): typescript 7.0.2, vitest 5.1.2, fast-check 4.11.0, zod 4.6.7, @types/node 22.20.7
+- 전체 상태: **met** — G00–G14 모두 실행 증거로 충족(자체 평가). 단, 아래 §6의 한계와 §8의 기술 부채가 있으며, 핸드오프 규정상 M2 착수 전 소유자 검토가 필요함
+
+> 근거 원문: 모든 명령과 종료 코드는 `docs/evidence/m1-cli-transcript.md`(`scripts/m1-evidence.sh`로 재생성 가능)에, 엔진 자기 변이 결과는 `docs/evidence/self-mutation.json`에 있다. 실행하지 않은 항목은 "미실행"으로 표시했다.
+
+---
+
+## 1. 구현된 기능
+
+| 영역 | 구현 내용 | 위치 |
+|---|---|---|
+| 코어 계약 | Rule/Approval/Action/Observation/OracleVerdict/TargetAdapter/Budget, 실행·규칙·재현·트라이얼 상태 타입, 오류 분류(Config/Unsupported/Internal) | `src/core/` |
+| 정규 JSON·해시 | 키 정렬·공백 제거·비유한수/비평문 객체 거부, `sha256:` 해시 | `src/core/canonical-json.ts` |
+| 명세 관리 | `banrye.spec/v1` 스키마, 중복 ID·미지 오라클·파라미터·도메인 계약 버전·승인 기록 검증 | `src/specification/` |
+| 승인 권한 | 승인 + 승인 기록이 있는 규칙만 오라클에 바인딩, draft/rejected는 `unapproved`로 보고하고 평가하지 않음 | `src/oracle/registry.ts` |
+| 독립 오라클 | INV-001(원장 보존), INV-002(멱등 재시도), INV-004(토큰 1회 소비), INV-005(잔액 부족 차감 금지), INV-008(거절 시 무변경). SUT를 import하지 않고 엔진의 행위 기록 + 엔진 소유 초기 상태 + 검증된 projection으로만 판정 | `src/domains/rewards/oracles.ts` |
+| 상태 기반 검증 | 트라이얼마다 새 세션, **fresh-state guard**(초기 projection 일치 검사), 단계마다 observe→execute→observe, strict 스키마 검증, 단계 간 상태 drift 검사, 단계 타임아웃 | `src/harness/trial-runner.ts` |
+| 반례 탐색 | ① 수작업 targeted 시나리오 11개 우선 실행 ② fast-check 시드 기반 시퀀스(경계값 편향 + 재시도 가중) | `src/domains/rewards/scenarios.ts`, `src/strategies/seeded.ts` |
+| 반례 축소 | 동일 규칙 보존 축소기: 원본 재실행(비결정성 검사) → 청크 삭제 → 도메인 단순화 → 고정점. 시도마다 새 세션, 시도/시간 예산 | `src/strategies/shrink.ts` |
+| 재현 | 명시적 행위열의 새 세션 재실행. "동일 규칙 + 동일 단계"일 때만 reproduced. 무결성·엔진/계약/대상 해시/오라클/초기상태 호환성 불일치 시 blocked | `src/application/reproduce.ts`, `replay.ts` |
+| 증거 | manifest/report/findings/summary, 배타적 디렉터리 + 임시파일→hard link 원자적 기록(덮어쓰기 불가), 정규 해시 목록, `audit` 무결성 검사 | `src/evidence/` |
+| CLI | `inspect`, `verify`, `replay`, `audit`; `--json`은 stdout에 JSON 1개만, 진행 로그는 stderr; 문서화된 종료 코드 | `src/cli/main.ts`, `docs/cli.md` |
+| SUT fixture | 합성 rewards 서비스(정상) + 의미적 결함 4종 + 어댑터 + 독립 참조 모델 + 명세 | `fixtures/rewards/` |
+| 자기 검증 | 171개 테스트(단위·계약·통합·아키텍처) + 엔진 자기 변이 20종 | `tests/`, `scripts/self-mutation.mjs` |
+
+구현하지 않은 것(범위 외, 의도적): benchmark 명령/러너, Stryker 어댑터, INV-003/006/007, `cancelEarn`, 동시성, MCP/Agent Hooks/Quality Gate/CI 연동, 데스크톱, 실제 프로젝트 실행.
+
+## 2. 최종 아키텍처 및 저장소 구조
+
+```
+cli ─► application ─► core
+          ├ specification · planner · strategies · harness · oracle · evidence
+          ├ domains/rewards   (명세 측 지식: 계약·오라클·시나리오·생성기 — SUT 미참조)
+          └ targets/registry  (정적 fixture allowlist — SUT를 엔진에 연결하는 유일한 지점)
+fixtures/rewards  (SUT: service.ts, variants/*.ts, adapter.ts / 독립 reference-model.ts / spec.json)
+```
+
+```
+banrye/
+  CLAUDE.md  README.md  IMPLEMENTATION_REPORT.md  package.json  pnpm-lock.yaml
+  tsconfig.json  tsconfig.build.json  vitest.config.ts  .gitignore  .node-version  .github/workflows/ci.yml
+  src/{core,specification,oracle,planner,harness,strategies,evidence,domains,targets,application,cli}/
+  fixtures/rewards/{spec.json,service.ts,adapter.ts,reference-model.ts,variants/4 files}
+  tests/{unit,contract,integration,architecture,helpers}/   (16 test files)
+  scripts/{self-mutation.mjs,m1-evidence.sh}
+  docs/{architecture.md,cli.md,evidence-format.md,safety-and-limitations.md,rewards-domain.md}
+  docs/adr/0001–0005   docs/evidence/{m1-cli-transcript.md,self-mutation.json}
+  verification-engine-handoff-v0.1.0/   (원본 핸드오프 — 수정하지 않음)
+```
+
+규모: `src` 3,423줄, `fixtures` 419줄, `tests` 1,501줄(TypeScript). 모든 파일이 신규이며 기존 사용자 파일은 수정하지 않았다.
+
+의존 방향은 `tests/architecture/boundaries.test.ts`가 정적으로 강제한다: core는 node 내장 모듈과 core만 import, 오라클·전략·하네스·증거·도메인은 fixtures/targets/application/cli를 import하지 않음, fixtures는 core 계약만 import, 참조 모델은 import가 없음, 엔진·fixture에 child_process/net/http/vm/eval/dynamic import/`process.env`/fetch/LLM SDK 없음.
+
+## 3. 주요 기술적 의사결정 (ADR) 및 핸드오프와의 차이
+
+| ADR | 결정 | 핸드오프 대비 |
+|---|---|---|
+| 0001 | BANRYE 명칭(`banrye` 패키지/CLI, `.banrye/`, `banrye.*/v1` 스키마), 루트=구현 저장소, 툴체인 고정 | `verifier` → `banrye` (지시에 따른 변경). TS 7.0.2(현재 stable latest) 사용 |
+| 0002 | targeted 우선; fast-check는 `fc.sample` 기반 **생성기로만** 사용; 재시도 가중 1/5; 트라이얼은 첫 위반 단계에서 정지; 자체 동일-규칙 축소기 | fast-check `path`/`replayPath` 대신 seed + trialIndex 기록(prefix 일관성 테스트로 보증). `fc.commands`는 규칙 전환·시도 예산 부재로 M1 미채택 |
+| 0003 | 단계/규칙/실행 상태 의미론, 종료 코드 | **"불완전 커버리지"(승인 규칙 미실행/inconclusive)를 exit 2로 추가**, 우선순위 3 > 2(partial/blocked) > 1 > 2(커버리지) > 0 |
+| 0004 | 증거 형식, 정규 해시, 배타적 원자 기록, subprocess 없는 provenance | 저장소 dirty 상태는 git 미실행으로 `unknown` 기록 |
+| 0005 | 도메인 팩(`src/domains`)과 SUT(`fixtures`) 분리 | 레이아웃에 `src/domains/` 추가. 명세 팩은 M1 규칙 5개만 포함(INV-003/006/007은 placeholder 없이 M2로 이연) |
+
+기타 차이: 제안 CLI의 `benchmark`는 M2 범위로 미구현, 대신 무결성 검사용 `audit` 추가. 루트 `CLAUDE.md`는 핸드오프 `CLAUDE.md`를 덮어쓰지 않고 병합본으로 새로 작성.
+
+## 4. 실제 빌드 및 테스트 결과
+
+| 명령 | 종료 코드 | 관찰 결과 |
+|---|---|---|
+| `node --version` | 0 | v22.17.1 |
+| `pnpm --version` | 0 | 11.8.0 |
+| `pnpm install --frozen-lockfile` | 0 | lockfile 일치 |
+| `pnpm typecheck` (`tsc --noEmit`, 테스트 포함 strict) | 0 | 오류 0 |
+| `pnpm build` (`tsc -p tsconfig.build.json`) | 0 | `dist/` 생성 |
+| `pnpm test` (`vitest run`) | 0 | **16 files, 171 tests passed**, 약 1.1초 |
+| `node scripts/self-mutation.mjs` | 0 | **엔진 변이 20/20 killed** |
+
+테스트 구성: unit 9 files(정규 JSON, 명세 스키마, 예산, 승인 권한, 종료 정책, 오라클, 축소기, 참조 모델, 시드 생성), contract 1(정상 fixture ≡ 참조 모델: targeted 11개 + 시드 시퀀스 500개 + 속성 테스트 200회, 결함 4종 도달성, 어댑터 수명주기), integration 5, architecture 1.
+
+과정에서 실제로 발견·수정한 문제(근본 원인 수정, 기대값 완화 없음):
+1. **시드 탐색의 재시도 부재** — 최초 구현에서 duplicate-credit 대상 seed 42/100 trials 중 시드 89개가 INV-002를 **0회** 위반(전체 INV-002 적용 단계 8개, 위반 1건은 targeted T01뿐). 원인: 독립 생성으로는 동일 계정·키·금액 요청이 거의 나오지 않음. 이전 단계를 그대로 재전송하는 재시도 가중을 생성기에 도입 → 동일 조건에서 시드 89개 중 28개, seeded-only 100개 중 31개 위반. (단일 시드·단일 변이의 관측값이며 벤치마크 결과가 아님)
+2. **자기 변이로 드러난 테스트 공백 3건** — 최초 캠페인 17/20 killed. M12(런 디렉터리 재사용), M13(다른 단계 위반을 reproduced로 판정), M14(allowlist 정규식 무력화; 조회 단계가 이중 방어하여 거의 동등 변이) 생존. 각각을 겨냥한 회귀 테스트(`tests/integration/self-mutation-gaps.test.ts`) 추가 후 20/20 killed.
+3. **내 시나리오 설명의 산술 오류** — T11 의도 문구의 최종 a1 잔액을 150으로 잘못 기재(정답 300+100−250+100 = 250). 참조 모델 대비 수기 기대값 테스트 작성 중 발견, 수정 후 테스트로 고정.
+4. **테스트 파일 타입 오류** — Vitest는 타입 검사를 하지 않아 통과했으나 strict `tsc`가 검출. 수정 후 typecheck 0.
+
+## 5. CLI 실행 결과 (실제 실행, `docs/evidence/m1-cli-transcript.md`)
+
+| 명령 (`pnpm -s banrye …`, SPEC=`fixtures/rewards/spec.json`) | 종료 코드 | 결과 |
+|---|---|---|
+| `inspect --target fixture:rewards` | 0 | 메타데이터만 출력, 실행 없음 |
+| `verify --target fixture:rewards --spec SPEC --seed 42 --trials 100 --steps 20 --timeout-ms 30000` | 0 | completed; 위반 0; 5개 규칙 모두 실행(INV-001 592, INV-002 53, INV-004 29, INV-005 92, INV-008 250 checks) |
+| 같은 명령, `--seed 1` / `--seed 1337` | 0 / 0 | 위반 0, 5개 규칙 모두 실행 |
+| `verify --target fixture:rewards:duplicate-credit --spec SPEC --seed 42` | 1 | INV-002만 위반(29 trials: targeted 1 + seeded 28), 2→2 actions, replay reproduced |
+| `… :repeat-consumption` | 1 | INV-004만 위반(4 trials), 2→2, reproduced |
+| `… :insufficient-debit` | 1 | INV-005만 위반(11 trials), 1→1, reproduced |
+| `… :rejected-mutation` | 1 | INV-008만 위반(50 trials), 1→1, reproduced |
+| 위 4종 `--strategy seeded` (targeted 없이) | 1 ×4 | 각각 의도 규칙만 위반: 31 / 2 / 10 / 52 trials (100 중). 축소 2→2, **9→2**, **7→1**, 1→1 |
+| `verify --target fixture:rewards --spec SPEC --trials 1` | 2 | outcome `incomplete`: INV-004/005/008 `not_exercised` |
+| `verify --target ../some-repo --spec SPEC` | 3 | "M1 executes only repository-owned synthetic fixtures" — 런 디렉터리 미생성 |
+| `verify … --trials -1` | 3 | 인자 거부(설정 오류) |
+| `replay --finding .banrye/runs/run-20261210T031557940Z-8225f20e/findings/F01-INV-002.json` | 1 | integrity `verified_against_manifest`, 호환성 5항목 ok, **reproduced**, 관측 동일 |
+| 같은 finding `--trace original` | 1 | reproduced |
+| `audit --run .banrye/runs/run-20261210T031557940Z-8225f20e` | 0 | 3개 아티팩트 해시 검증 |
+
+## 6. 발견된 반례 및 재현 증거
+
+### 대표 반례: duplicate-credit (INV-002)
+
+- 런: `.banrye/runs/run-20261210T031557940Z-8225f20e/` (manifest.json, report.json, summary.md, findings/F01-INV-002.json)
+- 출처: targeted 시나리오 `T01-earn-replay`; 같은 런에서 seeded 28개 트라이얼도 독립적으로 위반
+- 원본/축소 trace (2 → 2, `locally_minimal`, 축소 시도 7회):
+  1. `earn(storeId="s1", accountId="a1", amount=100, requestKey="k1")`
+  2. `earn(storeId="s1", accountId="a1", amount=100, requestKey="k1")`
+- 기대: `committedEffectsForRequest: 1`, 신규 원장 항목 없음, a1 잔액 **400**
+- 실제: `committedEffectsForRequest: 2`, 신규 원장 `e2 +100`, a1 잔액 **500**
+- 런 내 재현: 새 세션 `reproduced`, 동일 규칙·동일 단계(1), 관측 해시 동일
+- 별도 재현 증거: `.banrye/replays/replay-20261210T031602019Z-4661877e/replay.json`(minimized), `.banrye/replays/replay-20261210T031602333Z-855cd596/replay.json`(original) — 둘 다 reproduced, 원본 런은 변경되지 않음(테스트로도 확인)
+
+### 시드 탐색이 찾은 축소 반례 (seed 42, seeded-only)
+
+- repeat-consumption: 시드 트라이얼 #52의 9개 행위 → 2개(`s1/t1` 두 번 소비), reproduced
+- insufficient-debit: 시드 트라이얼 #1의 7개 행위 → 1개(`redeem(s2,a3,t3)` → a3 = −1), reproduced
+
+### 판정 정확도 (이 합성 스위트 범위에서만)
+- 정상 fixture: CLI 3개 시드 × 100 trials + 테스트 3개 시드 × 120 trials 모두 위반 0.
+- 결함 4종: 각각 targeted trace와 seeded-only 탐색 모두로 검출, **의도한 규칙 외 부수 위반 0건**.
+- 이 결과는 동일 저자가 만든 공개(비-블라인드) 4개 결함에 대한 탐색적 결과이며, 우월성이나 실전 효과를 입증하지 않는다.
+
+## 7. 완료 조건 매트릭스 (G00–G14)
+
+| ID | 상태 | 근거 |
+|---|---|---|
+| G00 | met | ADR-0001, `.node-version`, `packageManager`, `pnpm-lock.yaml`; 버전 출력은 transcript |
+| G01 | met | typecheck/build/test 모두 exit 0, 171 tests passed |
+| G02 | met | `tests/unit/spec-schema.test.ts`(중복 ID, 미지 오라클(draft 포함), 잘못된 params, 승인 기록 누락, 미지 필드/도메인/계약 버전, 비 JSON), `tests/unit/budget.test.ts`(음수·0·초과·소수·문자열·NaN·누락·미지 필드; clamp 없음) |
+| G03 | met | `tests/unit/approval-authority.test.ts`: draft/rejected/승인기록 없음/inferred-draft 제외; 실제 런에서 draft INV-002 오라클 호출 0회·finding 0건; 승인 규칙 0개 → blocked(exit 2) |
+| G04 | met | `tests/integration/verify-fixtures.test.ts`(seed 1/42/1337, 5개 규칙 모두 exercised, exit 0) + CLI 3개 시드 exit 0 |
+| G05 | met | 같은 파일: 변이별 targeted 전용 런에서 정확히 의도 규칙만 위반, finding의 rule ID 일치; seeded 별도 보고 |
+| G06 | met | manifest의 budget/seed/generator, `terminationReason`; 예산 테스트(1 trial, 시간 초과 partial, stop-on-first, maxSteps 초과 시나리오 skip), 시드 결정성·prefix 일관성 테스트 |
+| G07 | met | finding의 original/minimized trace, 축소 로그; `tests/unit/shrink.test.ts`(타 규칙만 위반하는 후보 거부, 시도/시간 예산, 불안정 원본 감지) |
+| G08 | met | 런 내 replay + CLI replay 2회(reproduced, exit 1), 변조/대상 해시 변경 시 blocked(exit 2), 다른 단계 위반은 not_reproduced |
+| G09 | met | `tests/integration/lifecycle-errors.test.ts`: 상태 공유 대상 → session_not_fresh; 세션 수 = 트라이얼 + 축소 시도 + replay; 예외/잘못된 관측/잘못된 결과/drift/hang/미지원 행위 → inconclusive·partial; 오라클 예외·잘못된 verdict → error(exit 3) |
+| G10 | met | not_exercised / inconclusive / partial / blocked / unapproved / error 각각을 구조화 report와 종료 코드로 구분하는 테스트 + `tests/unit/outcome.test.ts` |
+| G11 | met (한계 있음) | 스키마·provenance·정규 해시(`docs/evidence-format.md`, ADR-0004), audit 변조 탐지, EEXIST 덮어쓰기 거부, 환경변수 미포함 테스트. 한계: dirty 상태 `unknown`, 해시는 서명이 아님 |
+| G12 | met | `tests/integration/cli.test.ts`(exit 0/1/2/3, JSON 단일 문서, replay 경로) + 실제 CLI 25개 명령의 종료 코드가 모두 기대값과 일치 |
+| G13 | met | 정적 allowlist + 8종 비-fixture 대상 거부 테스트(런 디렉터리 미생성), 아키텍처 정적 검사(프로세스/네트워크/eval/env/LLM SDK 없음) |
+| G14 | met | 본 보고서(미충족·한계 명시) |
+
+미충족(unmet) 또는 차단(blocked) 게이트: **없음**(자체 평가). 독립 검토자의 확인은 아직 받지 않았다.
+
+## 8. 보안 및 알려진 한계
+
+- **미실행/미검증**: CI 워크플로(설정 파일만 작성, 원격 실행 안 함); Node 24 호환; 실제 프로젝트·Pointo·네트워크 대상(정책상 금지); 블라인드 held-out 평가; 동시성; benchmark 비교군(A–E).
+- **실행 격리**: in-process 실행은 보안 샌드박스가 아님. 타임아웃은 협력적이어서 동기 무한 루프는 중단 불가.
+- **판정 범위**: 오라클은 선언된 projection(accounts/ledger/tokens)만 관측. INV-001은 원장 보존만 확인하고 원장 불변성(항목 삭제+잔액 보정)은 확인하지 않음 — M2 규칙 후보.
+- **탐색 한계**: 유한·순차·행위 단위 무상태 생성. repeat-consumption은 seeded 100개 중 2개만 검출(다른 키로 같은 토큰을 재사용하는 편향 부족). 축소는 국소 최소(전역 최소 아님): 중복 페이로드를 동시에 단순화하지 못해 duplicate-credit 반례는 금액 100으로 남음.
+- **증거**: 해시는 우발적 변경 탐지용이며 서명/위변조 방지 저장소가 아님. 엔진 소스 해시는 manifest에 없음(엔진 버전만 기록).
+- **데이터/외부 전송**: 외부 API·모델 호출 0회, 네트워크 0회, 환경변수 수집 0, 비밀정보 사용 없음. 모든 데이터는 합성.
+
+## 9. 기술 부채
+
+1. manifest에 엔진 소스 해시 부재 → 버전 미변경 상태의 엔진 수정이 재현 호환성 검사를 통과할 수 있음.
+2. `fc.sample`이 시퀀스를 미리 전부 생성(최대 10,000×200) — 지연 생성으로 변경 필요.
+3. `report.trials.list`가 트라이얼 수에 비례해 무제한 증가.
+4. `application/verify.ts`(526줄)에 계획·집계·영속화가 함께 있음 — 분리 필요.
+5. targeted 시나리오가 표준 초기 fixture 식별자에 의존.
+6. `--trials -1`이 예산 검증 대신 `parseArgs` 모호성 오류로 거부됨(동작은 정확, 메시지 UX 미흡).
+7. replay "not_reproduced"의 exit 0이 직관적이지 않을 수 있음(문서화됨).
+8. 린터 미구성, CI 미실행, 커밋 없음.
+
+## 10. M2 진입 가능 여부
+
+**기술적으로는 진입 가능**: G00–G14 충족, 결함 4종 검출·축소·재현, 정상 fixture 무오탐, 엔진 자기 변이 20/20 검출.
+**절차적으로는 소유자 검토 대기**: 핸드오프는 "M0/M1 증거 검토 전 M2+ 확장 금지"를 요구한다. 진입 전 권장 사항:
+1. 본 보고서와 `docs/evidence/` 검토, 저장소 첫 커밋(기준선 고정).
+2. 기술 부채 1(엔진 소스 해시)과 2(지연 생성)를 M2 첫 작업으로 처리.
+
+## 11. 후속 연구개발 방향 (가장 가치 높은 순)
+
+1. **M2 벤치마크 기반 구축**: INV-003/006/007 및 `cancelEarn` 추가, 결함 12종 이상(원장 불일치, 테넌트 격리, 페이로드 충돌, 취소, 경계, 상태 전이), held-out 세트는 소유자/독립 평가자가 보관. 비교군 A(targeted만) / B(fast-check `fc.commands` + 모델, 동일 예산) / C(BANRYE) 및 ablation(재시도 가중, targeted, 축소)을 다중 시드 paired 분석으로 측정.
+2. **탐색 개선(측정 후 채택)**: 모델 유도 생성(전제조건 인지), 토큰 재사용·교차 키 편향, 저활용 규칙 우선 배분. 현 재시도 가중 데이터(0→28/89)를 첫 ablation 기준점으로 사용.
+3. **축소 진단 강화**: 중복 페이로드 동시 단순화, 축소 시도 분포 기록.
+4. **증거 무효화**: 엔진 소스 해시, 명세/대상 변경 시 증거 stale 표시.
+5. 이후 M3: 격리 러너(비루트 컨테이너, 기본 egress 차단)와 실제 테스트 환경 어댑터, 동시성/원자성 검사.
+
+이 결과는 합성 vertical slice가 명세대로 동작함을 보일 뿐이며, 제품 우월성·실운영 준비·보안 인증을 의미하지 않는다.
