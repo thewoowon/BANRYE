@@ -5,6 +5,15 @@ import { DuplicateCreditService } from './variants/duplicate-credit.js';
 import { RepeatConsumptionService } from './variants/repeat-consumption.js';
 import { InsufficientDebitService } from './variants/insufficient-debit.js';
 import { RejectedMutationService } from './variants/rejected-mutation.js';
+import { UnrecordedBonusService } from './variants/unrecorded-bonus.js';
+import { CrossStoreAccountService } from './variants/cross-store-account.js';
+import { CrossStoreTokenService } from './variants/cross-store-token.js';
+import { ConflictOverwriteService } from './variants/conflict-overwrite.js';
+import { ReplayAfterConflictService } from './variants/replay-after-conflict.js';
+import { DoubleCancelService } from './variants/double-cancel.js';
+import { CancelOverdrawService } from './variants/cancel-overdraw.js';
+import { CancelReleasesTokensService } from './variants/cancel-releases-tokens.js';
+import { CancelWrongEntryService } from './variants/cancel-wrong-entry.js';
 
 /**
  * Trusted in-process adapter for the repository-owned synthetic rewards fixture.
@@ -18,6 +27,15 @@ export const REWARDS_VARIANTS = {
   'repeat-consumption': RepeatConsumptionService,
   'insufficient-debit': InsufficientDebitService,
   'rejected-mutation': RejectedMutationService,
+  'unrecorded-bonus': UnrecordedBonusService,
+  'cross-store-account': CrossStoreAccountService,
+  'cross-store-token': CrossStoreTokenService,
+  'conflict-overwrite': ConflictOverwriteService,
+  'replay-after-conflict': ReplayAfterConflictService,
+  'double-cancel': DoubleCancelService,
+  'cancel-overdraw': CancelOverdrawService,
+  'cancel-releases-tokens': CancelReleasesTokensService,
+  'cancel-wrong-entry': CancelWrongEntryService,
 } as const;
 export type RewardsVariant = keyof typeof REWARDS_VARIANTS;
 

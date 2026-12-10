@@ -81,7 +81,7 @@ export class RewardsService {
 
   earn(storeId: string, accountId: string, amount: number, requestKey: string): ServiceResult {
     this.requestLog.push(`earn:${storeId}:${accountId}:${requestKey}`);
-    const account = this.accounts.get(this.accountKey(storeId, accountId));
+    const account = this.findAccount(storeId, accountId);
     if (!account) return reject('unknown_account');
 
     const key = this.idempotencyKey('earn', storeId, accountId, requestKey);
@@ -94,7 +94,7 @@ export class RewardsService {
 
     if (!Number.isInteger(amount) || amount < 1 || amount > MAX_EARN) return reject('invalid_amount');
 
-    const entryId = this.appendLedger({ storeId, accountId, kind: 'earn', amount, tokenId: null, reverses: null });
+    const entryId = this.appendLedger({ storeId: account.storeId, accountId: account.accountId, kind: 'earn', amount, tokenId: null, reverses: null });
     account.balance += amount;
     this.idempotency.set(key, { payload, entryId });
     const earnKey = `${storeId}|${accountId}|${requestKey}`;
@@ -104,7 +104,7 @@ export class RewardsService {
 
   redeem(storeId: string, accountId: string, tokenId: string, requestKey: string): ServiceResult {
     this.requestLog.push(`redeem:${storeId}:${accountId}:${requestKey}`);
-    const account = this.accounts.get(this.accountKey(storeId, accountId));
+    const account = this.findAccount(storeId, accountId);
     if (!account) return reject('unknown_account');
 
     const key = this.idempotencyKey('redeem', storeId, accountId, requestKey);
@@ -115,7 +115,7 @@ export class RewardsService {
       return { status: 'ok', entryId: prior.entryId, replayed: true };
     }
 
-    const token = this.tokens.get(this.tokenKey(storeId, tokenId));
+    const token = this.findToken(storeId, tokenId);
     if (!token) return reject('unknown_token');
 
     const refusal = this.checkRedemption(account, token);
@@ -123,7 +123,7 @@ export class RewardsService {
 
     token.status = 'consumed';
     account.balance -= token.cost;
-    const entryId = this.appendLedger({ storeId, accountId, kind: 'redeem', amount: -token.cost, tokenId, reverses: null });
+    const entryId = this.appendLedger({ storeId: account.storeId, accountId: account.accountId, kind: 'redeem', amount: -token.cost, tokenId, reverses: null });
     this.idempotency.set(key, { payload, entryId });
     return { status: 'ok', entryId, replayed: false };
   }
@@ -131,7 +131,7 @@ export class RewardsService {
   /** Reverse a committed earn identified by its request key (synthetic policy, contract v2). */
   cancelEarn(storeId: string, accountId: string, earnRequestKey: string, requestKey: string): ServiceResult {
     this.requestLog.push(`cancelEarn:${storeId}:${accountId}:${requestKey}`);
-    const account = this.accounts.get(this.accountKey(storeId, accountId));
+    const account = this.findAccount(storeId, accountId);
     if (!account) return reject('unknown_account');
 
     const key = this.idempotencyKey('cancelEarn', storeId, accountId, requestKey);
@@ -145,17 +145,17 @@ export class RewardsService {
     const earn = this.findEarn(storeId, accountId, earnRequestKey);
     if (!earn) return reject('unknown_earn');
     if (this.cancelled.has(earn.entryId)) return reject('already_cancelled');
-    if (account.balance < earn.amount) return reject('would_overdraw');
+    if (!this.canReverse(account.balance, earn.amount)) return reject('would_overdraw');
 
     this.cancelled.add(earn.entryId);
     account.balance -= earn.amount;
-    const entryId = this.appendLedger({ storeId, accountId, kind: 'cancel', amount: -earn.amount, tokenId: null, reverses: earn.entryId });
+    const entryId = this.appendLedger({ storeId: account.storeId, accountId: account.accountId, kind: 'cancel', amount: -earn.amount, tokenId: null, reverses: earn.entryId });
     this.idempotency.set(key, { payload, entryId });
     return { status: 'ok', entryId, replayed: false };
   }
 
   query(storeId: string, accountId: string): ServiceResult {
-    const account = this.accounts.get(this.accountKey(storeId, accountId));
+    const account = this.findAccount(storeId, accountId);
     if (!account) return reject('unknown_account');
     return { status: 'ok', balance: account.balance };
   }
@@ -173,6 +173,19 @@ export class RewardsService {
 
   protected idempotencyKey(op: Operation, storeId: string, accountId: string, requestKey: string): string {
     return `${op}|${storeId}|${accountId}|${requestKey}`;
+  }
+
+  protected findAccount(storeId: string, accountId: string): Account | undefined {
+    return this.accounts.get(this.accountKey(storeId, accountId));
+  }
+
+  protected findToken(storeId: string, tokenId: string): Token | undefined {
+    return this.tokens.get(this.tokenKey(storeId, tokenId));
+  }
+
+  /** Whether reversing `amount` keeps the balance non-negative. */
+  protected canReverse(balance: number, amount: number): boolean {
+    return balance >= amount;
   }
 
   protected isTokenAvailable(token: Token): boolean {

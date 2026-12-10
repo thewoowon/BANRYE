@@ -28,5 +28,12 @@ contract of the repository-owned fixture.
     entry exactly reverses an earn of the same account, at most once.
 - Targeted scenarios T01–T22. T12–T22 were written from the policy and committed (with hand-calculated
   expectations checked against the reference model) before any contract-v2 defect variant existed.
-- Seeded defects (M1): duplicate-credit (INV-002, and INV-003 under the v2 spec), repeat-consumption
-  (INV-004), insufficient-debit off-by-one (INV-005), rejected-mutation missing rollback (INV-008).
+- Seeded defects: 13, declared in `benchmarks/suites/public.json` (defect class, primary rule, expected
+  rules, hand-derived witness, provenance). M1: duplicate-credit (INV-002, and INV-003 under the v2 spec),
+  repeat-consumption (INV-004), insufficient-debit off-by-one (INV-005), rejected-mutation missing rollback
+  (INV-008). M2 (written after the spec-first commit; expected rules declared before execution):
+  unrecorded-bonus (INV-001), cross-store-account and cross-store-token (INV-006), conflict-overwrite
+  (INV-003, INV-002), replay-after-conflict (INV-002, INV-003; multi-step), double-cancel (INV-007),
+  cancel-overdraw (INV-007, INV-005), cancel-releases-tokens (INV-004; deep), cancel-wrong-entry (INV-007).
+- Fixture hooks used by variants: `findAccount`, `findToken`, `canReverse`, `findEarn`, plus the M1 hooks.
+  Ledger rows are written from the resolved account, so a mis-resolved account is visible in the ledger.

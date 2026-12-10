@@ -6,7 +6,8 @@ import { createRewardsAdapter, REWARDS_VARIANTS, type RewardsVariant } from '../
 import { initialModel, step, type ModelAction, type ModelState } from '../../fixtures/rewards/reference-model.js';
 import { rewardsDomain } from '../../src/domains/rewards/index.js';
 import { generateSeededSequences } from '../../src/strategies/seeded.js';
-import { earn, redeem } from '../helpers/fixtures.js';
+import { earn } from '../helpers/fixtures.js';
+import suite from '../../benchmarks/suites/public.json' with { type: 'json' };
 
 const initial = rewardsDomain.initialState();
 const signal = new AbortController().signal;
@@ -73,19 +74,15 @@ describe('correct fixture conforms to the independent reference model', () => {
 });
 
 describe('each seeded defect is reachable and diverges from the model', () => {
-  const witnesses: Record<Exclude<RewardsVariant, 'correct'>, Action[]> = {
-    'duplicate-credit': [earn('s1', 'a1', 100, 'k1'), earn('s1', 'a1', 100, 'k1')],
-    'repeat-consumption': [redeem('s2', 'a4', 't4', 'k1'), redeem('s2', 'a4', 't4', 'k2')],
-    'insufficient-debit': [redeem('s2', 'a3', 't3', 'k1')],
-    'rejected-mutation': [redeem('s1', 'a2', 't2', 'k1')],
-  };
+  const witnesses = Object.fromEntries(suite.defects.map((d) => [d.target.replace('fixture:rewards:', ''), d.witness as Action[]]));
   for (const [variant, actions] of Object.entries(witnesses)) {
-    it(variant, async () => {
+    it(`${variant}: suite witness diverges`, async () => {
       expect(await firstDivergence(variant as RewardsVariant, actions)).toBeGreaterThanOrEqual(0);
     });
   }
-  it('the variant list is exactly the four M1 defects plus correct', () => {
-    expect(Object.keys(REWARDS_VARIANTS).sort()).toEqual(['correct', 'duplicate-credit', 'insufficient-debit', 'rejected-mutation', 'repeat-consumption']);
+  it('the variant list is exactly the suite defects plus correct', () => {
+    expect(Object.keys(REWARDS_VARIANTS).sort()).toEqual(['correct', ...Object.keys(witnesses)].sort());
+    expect(Object.keys(witnesses)).toHaveLength(13);
   });
 });
 

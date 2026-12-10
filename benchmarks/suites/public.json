@@ -1,0 +1,416 @@
+{
+  "schemaVersion": "banrye.suite/v1",
+  "id": "rewards-public",
+  "version": "0.1.0",
+  "description": "Public (non-held-out) defect suite for the synthetic rewards fixture. Every defect and its expected rules were declared before execution; witnesses are hand-derived minimal traces. Exploratory evaluation only: the same author wrote spec, oracles, scenarios, generator and defects (see docs/benchmark-protocol.md).",
+  "spec": "fixtures/rewards/spec.json",
+  "controls": [
+    "fixture:rewards"
+  ],
+  "defects": [
+    {
+      "target": "fixture:rewards:duplicate-credit",
+      "defectClass": "idempotency",
+      "primaryRule": "INV-002",
+      "expectedRules": [
+        "INV-002",
+        "INV-003"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M1 (commit 6608358), written with the M1 scenarios",
+      "note": "Expected rules updated for spec 0.2.0: INV-003 did not exist in M1."
+    },
+    {
+      "target": "fixture:rewards:repeat-consumption",
+      "defectClass": "token-lifecycle",
+      "primaryRule": "INV-004",
+      "expectedRules": [
+        "INV-004"
+      ],
+      "witness": [
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s2",
+            "accountId": "a4",
+            "tokenId": "t4",
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s2",
+            "accountId": "a4",
+            "tokenId": "t4",
+            "requestKey": "k2"
+          }
+        }
+      ],
+      "provenance": "M1 (commit 6608358), written with the M1 scenarios"
+    },
+    {
+      "target": "fixture:rewards:insufficient-debit",
+      "defectClass": "overdraft",
+      "primaryRule": "INV-005",
+      "expectedRules": [
+        "INV-005"
+      ],
+      "witness": [
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s2",
+            "accountId": "a3",
+            "tokenId": "t3",
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M1 (commit 6608358), written with the M1 scenarios"
+    },
+    {
+      "target": "fixture:rewards:rejected-mutation",
+      "defectClass": "rollback",
+      "primaryRule": "INV-008",
+      "expectedRules": [
+        "INV-008"
+      ],
+      "witness": [
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a2",
+            "tokenId": "t2",
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M1 (commit 6608358), written with the M1 scenarios"
+    },
+    {
+      "target": "fixture:rewards:unrecorded-bonus",
+      "defectClass": "conservation",
+      "primaryRule": "INV-001",
+      "expectedRules": [
+        "INV-001"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 500,
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)"
+    },
+    {
+      "target": "fixture:rewards:cross-store-account",
+      "defectClass": "isolation",
+      "primaryRule": "INV-006",
+      "expectedRules": [
+        "INV-006"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s2",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)"
+    },
+    {
+      "target": "fixture:rewards:cross-store-token",
+      "defectClass": "isolation",
+      "primaryRule": "INV-006",
+      "expectedRules": [
+        "INV-006"
+      ],
+      "witness": [
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s2",
+            "accountId": "a4",
+            "tokenId": "t1",
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)"
+    },
+    {
+      "target": "fixture:rewards:conflict-overwrite",
+      "defectClass": "idempotency",
+      "primaryRule": "INV-003",
+      "expectedRules": [
+        "INV-003",
+        "INV-002"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 200,
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)"
+    },
+    {
+      "target": "fixture:rewards:replay-after-conflict",
+      "defectClass": "idempotency",
+      "primaryRule": "INV-002",
+      "expectedRules": [
+        "INV-002",
+        "INV-003"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 200,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)",
+      "note": "Multi-step: commit, conflict, retry."
+    },
+    {
+      "target": "fixture:rewards:double-cancel",
+      "defectClass": "cancellation",
+      "primaryRule": "INV-007",
+      "expectedRules": [
+        "INV-007"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "cancelEarn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "earnRequestKey": "k1",
+            "requestKey": "c1"
+          }
+        },
+        {
+          "kind": "cancelEarn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "earnRequestKey": "k1",
+            "requestKey": "c2"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)"
+    },
+    {
+      "target": "fixture:rewards:cancel-overdraw",
+      "defectClass": "cancellation",
+      "primaryRule": "INV-007",
+      "expectedRules": [
+        "INV-007",
+        "INV-005"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "tokenId": "t2",
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "tokenId": "t1",
+            "requestKey": "k2"
+          }
+        },
+        {
+          "kind": "cancelEarn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "earnRequestKey": "k1",
+            "requestKey": "c1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)",
+      "note": "Requires 0 < balance < earn amount."
+    },
+    {
+      "target": "fixture:rewards:cancel-releases-tokens",
+      "defectClass": "token-lifecycle",
+      "primaryRule": "INV-004",
+      "expectedRules": [
+        "INV-004"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "tokenId": "t1",
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "cancelEarn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "earnRequestKey": "k1",
+            "requestKey": "c1"
+          }
+        },
+        {
+          "kind": "redeem",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "tokenId": "t1",
+            "requestKey": "k2"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)",
+      "note": "Deep: earn, redeem, cancel, redeem."
+    },
+    {
+      "target": "fixture:rewards:cancel-wrong-entry",
+      "defectClass": "cancellation",
+      "primaryRule": "INV-007",
+      "expectedRules": [
+        "INV-007"
+      ],
+      "witness": [
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 100,
+            "requestKey": "k1"
+          }
+        },
+        {
+          "kind": "earn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "amount": 30,
+            "requestKey": "k2"
+          }
+        },
+        {
+          "kind": "cancelEarn",
+          "input": {
+            "storeId": "s1",
+            "accountId": "a1",
+            "earnRequestKey": "k1",
+            "requestKey": "c1"
+          }
+        }
+      ],
+      "provenance": "M2 (written after the spec-first commit c210b79 by the same author; not blind)",
+      "note": "Requires two earns with different amounts."
+    }
+  ]
+}

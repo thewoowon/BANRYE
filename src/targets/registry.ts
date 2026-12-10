@@ -26,6 +26,15 @@ const VARIANT_DESCRIPTIONS: Record<RewardsVariant, string> = {
   'repeat-consumption': 'Seeded defect: consumed tokens remain redeemable.',
   'insufficient-debit': 'Seeded defect: off-by-one sufficiency check allows overdraft.',
   'rejected-mutation': 'Seeded defect: rejected redemption leaves token reserved.',
+  'unrecorded-bonus': 'Seeded defect (M2): unrecorded 1% bonus on earns >= 500 (INV-001).',
+  'cross-store-account': 'Seeded defect (M2): account lookup falls back to other stores (INV-006).',
+  'cross-store-token': 'Seeded defect (M2): token lookup falls back to other stores (INV-006).',
+  'conflict-overwrite': 'Seeded defect (M2): conflicting earn overwrites its key binding (INV-003, INV-002).',
+  'replay-after-conflict': 'Seeded defect (M2): conflict rejection clears the key binding (INV-002, INV-003).',
+  'double-cancel': 'Seeded defect (M2): cancellation flag not persisted (INV-007).',
+  'cancel-overdraw': 'Seeded defect (M2): cancellation guard checks positive balance only (INV-007, INV-005).',
+  'cancel-releases-tokens': 'Seeded defect (M2): cancellation re-releases redeemed tokens (INV-004).',
+  'cancel-wrong-entry': 'Seeded defect (M2): cancellation reverses the most recent earn (INV-007).',
 };
 
 function rewardsEntry(variant: RewardsVariant): TargetEntry {
