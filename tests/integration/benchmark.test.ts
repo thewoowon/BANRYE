@@ -55,6 +55,18 @@ describe('benchmark runner', () => {
     const report = await readFile(join(outcome.dir, 'report.md'), 'utf8');
     expect(report).toMatch(/Exploratory, public-suite, non-blind evaluation/);
     expect(report).toMatch(/Not run: D \(LLM agent with tools\)/);
+    // Verdict reliability: every detected cell's counterexample is audited by the benchmark, uniformly.
+    expect(report).toMatch(/## Verdict reliability/);
+    for (const agg of results.aggregates) {
+      const r = agg.reliability;
+      expect(r.detected, agg.comparator).toBe(agg.detectedCells);
+      expect(r.withCounterexample, agg.comparator).toBe(r.detected);
+      for (const k of ['deterministic', 'reproducesExpected', 'onlyExpectedRules', 'cleanOnControls'] as const) expect(r[k], `${agg.comparator} ${k}`).toBe(r.detected);
+    }
+    for (const c of results.cells.filter((x) => x.comparator === 'C-banrye' && x.detected)) {
+      expect(c.audit).toMatchObject({ keepsOriginalRule: true, oneMinimal: true, unexecutedTail: 0 });
+    }
+    expect(results.cells.filter((c) => !c.detected).every((c) => c.audit === null)).toBe(true);
   });
 
   it('a defective control is reported as false positives and invalid witnesses (exit 1), never as detections', async () => {
@@ -69,6 +81,19 @@ describe('benchmark runner', () => {
     expect(control.detected).toBe(false);
     expect(outcome.results.validityProblems.some((p) => /false positive on control fixture:rewards:insufficient-debit/.test(p))).toBe(true);
     expect(outcome.results.aggregates[0]!.controlFalsePositiveCells).toBe(1);
+  });
+
+  it('a reported counterexample that also violates on a control is a validity problem (exit 1)', async () => {
+    const { suite, suiteHash } = subset(['fixture:rewards:conflict-overwrite'], ['fixture:rewards', 'fixture:rewards:duplicate-credit']);
+    const outcome = await runBenchmark({
+      suite, suiteHash, suitePath: '(test)', spec: loadedSpec(), domain: rewardsDomain, seeds: [1], budget,
+      comparators: ['A-targeted'], outputRoot: await tempOut(),
+    });
+    const cell = outcome.results.cells.find((c) => c.role === 'defect' && c.detected)!;
+    expect(cell.audit?.cleanOnControls).toBe(false);
+    expect(outcome.results.validityProblems.some((p) => /counterexample also violates .* on a control \(fixture:rewards:conflict-overwrite, A-targeted, seed 1\)/.test(p))).toBe(true);
+    expect(outcome.exitCode).toBe(1);
+    expect(outcome.results.aggregates[0]!.reliability.cleanOnControls).toBe(0);
   });
 
   it('a witness that does not violate its primary rule invalidates the suite (exit 1)', async () => {

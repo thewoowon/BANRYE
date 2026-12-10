@@ -32,6 +32,16 @@ are not identically distributed), defects detected in any/all seeds, control fal
 (same defect, same seed) comparisons against C with an exact two-sided sign test on discordant pairs
 (descriptive, uncorrected for multiple comparisons).
 
+**Verdict reliability (ADR-0011).** Every detected cell's reported counterexample is audited by the
+benchmark itself, with the same harness and oracles for every comparator (comparators' own replay logic is
+not trusted): two fresh-session replays on the defect (deterministic?), replay of the original unshrunk
+trace (does the counterexample keep one of its rules — no rule switch?), replay on every control (does it
+discriminate?), declared-rules-only, and one replay per single-action deletion (1-minimal? never-executed
+tail?). A counterexample that violates on a control or replays non-deterministically is a validity problem
+(exit 1). Because B and B2 run on BANRYE's harness and oracles, determinism, control cleanliness and
+reproduction are properties of that shared component, not of a comparator's search; only rule switches and
+minimality differ by comparator.
+
 ## Threats to validity of the public suite
 1. **Same author.** Spec, oracles, targeted scenarios, generator and all 13 defects were written by one
    author (the implementing agent). The M2 scenarios were committed before the M2 defects

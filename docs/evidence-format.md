@@ -24,7 +24,8 @@
   definitions, runtime, `evaluation {kind, note}`, `notRun` (D/E), `authorship` (suite field or null),
   `heldout` (null, or `{sealHash, freezeCodeHash, checks[], dryRun, priorRunsWithSameSeal}` for a sealed
   run), exit code, and artifact hashes for `results.json` (canonical-json) and `report.md` (raw-bytes).
-- `results.json` — `banrye.benchmark-results/v1`: witness checks, one cell per (target, comparator, seed)
+- `results.json` — `banrye.benchmark-results/v1` (fields added in ADR-0011: cell `audit`, aggregate
+  `reliability`; earlier files simply lack them): witness checks, one cell per (target, comparator, seed)
   with detected/unexpected rules, trials and ms to detection, minimized trace and replay state, B's rule
   switch; aggregates (Wilson 95%) and paired comparisons (exact sign test); validity problems.
 - `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.

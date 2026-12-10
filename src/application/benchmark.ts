@@ -14,6 +14,7 @@ import { engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from 
 import { runVerification } from './verify.js';
 import { runFastCheckBaseline } from './baseline-fastcheck.js';
 import { runFastCheckModelBaseline } from './baseline-fc-model.js';
+import { auditCounterexample, type CounterexampleAudit } from './counterexample-audit.js';
 
 export const BENCHMARK_MANIFEST_SCHEMA = 'banrye.benchmark/v1';
 export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
@@ -58,7 +59,10 @@ export interface BenchmarkCell {
   readonly trialsExecuted: number;
   readonly durationMs: number;
   readonly minimized: { readonly ruleId: string; readonly originalLength: number; readonly length: number; readonly replay: string; readonly actions: readonly Action[] } | null;
+  /** Comparator-reported rule switch (fast-check baselines only); see `audit.keepsFirstRule` for the uniform measure. */
   readonly ruleSwitched: boolean | null;
+  /** Benchmark-side audit of the reported counterexample (same harness for every comparator). */
+  readonly audit: CounterexampleAudit | null;
 }
 
 export interface WitnessCheck {
@@ -109,6 +113,19 @@ export interface ComparatorAggregate {
   readonly medianMinimizedLength: number | null;
   readonly replayReproducedOfDetected: { reproduced: number; detected: number };
   readonly ruleSwitches: number | null;
+  /** Counts over detected defect cells; see CounterexampleAudit. */
+  readonly reliability: {
+    readonly detected: number;
+    readonly withCounterexample: number;
+    readonly deterministic: number;
+    readonly reproducesExpected: number;
+    readonly keepsOriginalRule: number;
+    readonly withUnexecutedTail: number;
+    readonly onlyExpectedRules: number;
+    readonly cleanOnControls: number;
+    readonly oneMinimal: number;
+    readonly oneMinimalExecutedPrefix: number;
+  };
   readonly perDefect: readonly { target: string; detected: number; seeds: number; ci95: { low: number; high: number } }[];
 }
 
@@ -168,7 +185,8 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     witnessChecks.push({ target: d.target, valid: problems.length === 0, violatedOnDefect: onDefect, violatedOnControl: onControl, problem: problems.join('; ') || null });
   }
 
-  // ---- 2. cells ----------------------------------------------------------------------
+  // ---- 2. cells (each reported counterexample is audited by the benchmark itself) ------
+  const controlEntries = suite.controls.map((ref) => resolveTarget(ref));
   const cells: BenchmarkCell[] = [];
   for (const { entry, role, expected } of targets) {
     for (const comparator of comparators) {
@@ -179,7 +197,11 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
           cells.push({ ...reference, seed, reusedFromSeed: reference.seed });
           continue;
         }
-        const cell = await runCell({ spec, domain, target: entry, role, expected, comparator, budget: { ...budget, seed } });
+        const { originalActions, ...raw } = await runCell({ spec, domain, target: entry, role, expected, comparator, budget: { ...budget, seed } });
+        const cell: BenchmarkCell =
+          raw.role === 'defect' && raw.detected && raw.minimized && originalActions
+            ? { ...raw, audit: await auditCounterexample({ spec, domain, target: entry, controls: controlEntries, budget }, raw.minimized.actions, expected, originalActions) }
+            : raw;
         cells.push(cell);
         reference ??= cell;
       }
@@ -205,6 +227,8 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     ...witnessChecks.filter((w) => !w.valid).map((w) => `${w.target}: ${w.problem}`),
     ...cells.filter((c) => c.role === 'control' && c.violatedRules.length > 0 && c.reusedFromSeed === null).map((c) => `false positive on control ${c.target} (${c.comparator}, seed ${c.seed}): ${c.violatedRules.join(', ')}`),
     ...cells.filter((c) => c.role === 'defect' && c.unexpectedRules.length > 0 && c.reusedFromSeed === null).map((c) => `unexpected rule on ${c.target} (${c.comparator}, seed ${c.seed}): ${c.unexpectedRules.join(', ')}`),
+    ...cells.filter((c) => c.audit && !c.audit.cleanOnControls && c.reusedFromSeed === null).map((c) => `counterexample also violates ${c.audit!.controlRules.join(', ')} on a control (${c.target}, ${c.comparator}, seed ${c.seed})`),
+    ...cells.filter((c) => c.audit && !c.audit.deterministic && c.reusedFromSeed === null).map((c) => `counterexample replay is not deterministic (${c.target}, ${c.comparator}, seed ${c.seed})`),
   ];
   const nonCompleted = cells.filter((c) => c.executionStatus !== 'completed');
   const exitCode = validityProblems.length > 0 ? 1 : nonCompleted.length > 0 ? 2 : 0;
@@ -302,7 +326,7 @@ async function runCell(args: {
   expected: readonly string[];
   comparator: ComparatorDefinition;
   budget: Budget;
-}): Promise<BenchmarkCell> {
+}): Promise<BenchmarkCell & { readonly originalActions: readonly Action[] | null }> {
   const { spec, domain, target, role, expected, comparator, budget } = args;
   const base = { target: target.ref, role, comparator: comparator.id, seed: budget.seed, reusedFromSeed: null };
   const split = (violated: readonly string[]) => ({
@@ -338,6 +362,8 @@ async function runCell(args: {
             }
           : null,
       ruleSwitched: cx ? cx.ruleSwitched : null,
+      audit: null,
+      originalActions: b.firstFailure?.actions ?? null,
     };
   }
 
@@ -386,6 +412,8 @@ async function runCell(args: {
         }
       : null,
     ruleSwitched: null,
+    audit: null,
+    originalActions: finding ? finding.original.actions : null,
   };
 }
 
@@ -417,6 +445,18 @@ function aggregate(c: ComparatorDefinition, cells: readonly BenchmarkCell[], sui
     medianMinimizedLength: median(nums((x) => x.minimized?.length)),
     replayReproducedOfDetected: { reproduced: detected.filter((x) => x.minimized?.replay === 'reproduced').length, detected: detected.length },
     ruleSwitches: c.kind !== 'banrye' ? mine.filter((x) => x.ruleSwitched === true).length : null,
+    reliability: {
+      detected: detected.length,
+      withCounterexample: detected.filter((x) => x.audit !== null).length,
+      deterministic: detected.filter((x) => x.audit?.deterministic === true).length,
+      reproducesExpected: detected.filter((x) => x.audit?.reproducesExpected === true).length,
+      keepsOriginalRule: detected.filter((x) => x.audit?.keepsOriginalRule === true).length,
+      withUnexecutedTail: detected.filter((x) => (x.audit?.unexecutedTail ?? 0) > 0).length,
+      onlyExpectedRules: detected.filter((x) => x.audit?.onlyExpectedRules === true).length,
+      cleanOnControls: detected.filter((x) => x.audit?.cleanOnControls === true).length,
+      oneMinimal: detected.filter((x) => x.audit?.oneMinimal === true).length,
+      oneMinimalExecutedPrefix: detected.filter((x) => x.audit?.oneMinimalExecutedPrefix === true).length,
+    },
     perDefect,
   };
 }
@@ -502,12 +542,15 @@ export function renderBenchmarkReport(
     L.push('Structural relations (not findings): C runs A\'s targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C\'s seeded trials are the first (maxTrials − targeted) trials of C-seeded-only\'s stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios.', '');
   }
 
-  const fcAggregates = results.aggregates.filter((a) => a.ruleSwitches !== null);
-  if (fcAggregates.length > 0) {
-    L.push('## fast-check baseline diagnostics', '');
-    for (const a of fcAggregates) L.push(`- ${a.comparator}: shrunk counterexample switched to a different rule than the first failure in ${a.ruleSwitches} cell(s)`);
-    L.push('');
+  L.push('## Verdict reliability (benchmark-side audit of every reported counterexample)', '');
+  L.push('Each detected cell\'s reported (minimized) counterexample is re-run by the benchmark with the same harness and oracles for every comparator: twice on the defect in fresh sessions, its original (unshrunk) trace once, once on each control, and once per single-action deletion. Counts are over detected cells.', '');
+  L.push('| comparator | detected | counterexample reported | deterministic replay | reproduces an expected rule | keeps original rule | only expected rules | clean on control | 1-minimal | has unexecuted tail | 1-minimal without the tail |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const a of results.aggregates) {
+    const r = a.reliability;
+    L.push(`| ${a.comparator} | ${r.detected} | ${r.withCounterexample} | ${r.deterministic} | ${r.reproducesExpected} | ${r.keepsOriginalRule} | ${r.onlyExpectedRules} | ${r.cleanOnControls} | ${r.oneMinimal} | ${r.withUnexecutedTail} | ${r.oneMinimalExecutedPrefix} |`);
   }
+  L.push('', '"keeps original rule" = the counterexample still violates a rule that its own original (unshrunk) trace violates on replay (no rule switch during shrinking). "has unexecuted tail" = the counterexample contains actions after the step where the trial stopped, which never run; "1-minimal without the tail" applies the trivial truncation first, so shrinkers are not penalised for it. "1-minimal" = deleting any single action no longer violates the counterexample\'s expected rules; it is not global minimality. A counterexample that violates a rule on a control, or replays non-deterministically, is a validity problem.', '');
 
   L.push('## Reading these results', '');
   L.push('- A comparator that misses a defect within these bounds has not shown the defect absent; a detection shows one concrete, replayable violation.');
