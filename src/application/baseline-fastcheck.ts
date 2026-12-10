@@ -25,7 +25,7 @@ export interface BaselineOutcome {
   /** Property runs before (and including) the first failure, or all runs if none failed. */
   readonly trialsExecuted: number;
   readonly abnormalTrials: number;
-  readonly firstFailure: { readonly trialIndex: number; readonly violatedRules: readonly string[]; readonly length: number; readonly elapsedMs: number } | null;
+  readonly firstFailure: { readonly trialIndex: number; readonly violatedRules: readonly string[]; readonly length: number; readonly elapsedMs: number; readonly actions: readonly Action[] } | null;
   readonly counterexample: {
     readonly actions: readonly Action[];
     readonly numShrinks: number;
@@ -70,7 +70,7 @@ export async function runFastCheckBaseline(request: {
       if (record.status !== 'completed') abnormal++;
       return true;
     }
-    first ??= { trialIndex: calls, violatedRules: [...record.violatedRules], length: actions.length, elapsedMs: Date.now() - started };
+    first ??= { trialIndex: calls, violatedRules: [...record.violatedRules], length: actions.length, elapsedMs: Date.now() - started, actions: [...actions] };
     return false;
   });
 

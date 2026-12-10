@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T07:40:40.108Z",
+  "date": "2026-12-10T07:55:44.255Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "15 tests failed"
+      "detail": "19 tests failed"
     },
     {
       "id": "M02",
@@ -285,6 +285,48 @@
       "id": "M42",
       "description": "dry run labelled as a sealed held-out run",
       "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M43",
+      "description": "audit never compares the two replays",
+      "file": "src/application/counterexample-audit.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M44",
+      "description": "audit ignores control violations",
+      "file": "src/application/counterexample-audit.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M45",
+      "description": "audit minimality skips the first action",
+      "file": "src/application/counterexample-audit.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M46",
+      "description": "audit accepts any rule as the original rule",
+      "file": "src/application/counterexample-audit.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M47",
+      "description": "benchmark drops control-violating counterexamples from validity",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M48",
+      "description": "executed-prefix minimality counts the unexecuted tail",
+      "file": "src/application/counterexample-audit.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },

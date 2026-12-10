@@ -98,7 +98,7 @@ export async function runFastCheckModelBaseline(request: {
       if (record.status !== 'completed') abnormal++;
       return true;
     }
-    first ??= { trialIndex: calls, violatedRules: [...violation], length: real.executed.length, elapsedMs: Date.now() - started };
+    first ??= { trialIndex: calls, violatedRules: [...violation], length: real.executed.length, elapsedMs: Date.now() - started, actions: [...real.executed] };
     lastFailing = [...real.executed];
     return false;
   });

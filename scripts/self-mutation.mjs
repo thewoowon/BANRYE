@@ -52,6 +52,12 @@ const MUTANTS = [
   ['M40', 're-run counter ignores which seal ran', 'src/application/benchmark.ts', 'if (m.heldout?.sealHash === sealHash) count++;', 'if (m.heldout) count++;'],
   ['M41', 'seal accepts a suite without independent authorship', 'src/application/heldout.ts', 'if (!suite.authorship?.independent && !allowPublic)', 'if (!suite.authorship && !allowPublic)'],
   ['M42', 'dry run labelled as a sealed held-out run', 'src/application/benchmark.ts', 'if (heldout.dryRun || !suite.authorship?.independent) {', 'if (!suite.authorship?.independent) {'],
+  ['M43', 'audit never compares the two replays', 'src/application/counterexample-audit.ts', 'deterministic: fingerprint(first) === fingerprint(second),', 'deterministic: true,'],
+  ['M44', 'audit ignores control violations', 'src/application/counterexample-audit.ts', 'cleanOnControls: controlRules.size === 0,', 'cleanOnControls: true,'],
+  ['M45', 'audit minimality skips the first action', 'src/application/counterexample-audit.ts', 'for (let i = 0; i < actions.length; i++) {', 'for (let i = 1; i < actions.length; i++) {'],
+  ['M46', 'audit accepts any rule as the original rule', 'src/application/counterexample-audit.ts', 'keepsOriginalRule: replayRules.some((r) => originalRules.includes(r)),', 'keepsOriginalRule: replayRules.length > 0,'],
+  ['M47', 'benchmark drops control-violating counterexamples from validity', 'src/application/benchmark.ts', '...cells.filter((c) => c.audit && !c.audit.cleanOnControls && c.reusedFromSeed === null)', '...cells.filter((c) => false && c.audit && !c.audit.cleanOnControls && c.reusedFromSeed === null)'],
+  ['M48', 'executed-prefix minimality counts the unexecuted tail', 'src/application/counterexample-audit.ts', 'removableSteps.every((i) => i >= executed)', 'removableSteps.length === 0'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
