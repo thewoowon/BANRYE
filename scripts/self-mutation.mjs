@@ -38,6 +38,10 @@ const MUTANTS = [
   ['M25', 'INV-003 accepts a conflicting request that changes nothing', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'rejected' && !changed) return satisfied;", 'if (!changed) return satisfied;'],
   ['M26', 'INV-006 ignores foreign account changes', 'src/domains/rewards/oracles.ts', 'accounts: diff.accounts.filter((a) => a.storeId !== storeId),', 'accounts: [] as typeof diff.accounts,'],
   ['M27', 'INV-007 tolerates a second cancellation', 'src/domains/rewards/oracles.ts', 'if (entries.length > 1) {\n        return {\n          kind: \'violated\',\n          expected: { earn: earnId, maxCancellations: 1 },', 'if (entries.length > 99) {\n        return {\n          kind: \'violated\',\n          expected: { earn: earnId, maxCancellations: 1 },'],
+  ['M29', 'benchmark ignores false positives on controls', 'src/application/benchmark.ts', "cells.filter((c) => c.role === 'control' && c.violatedRules.length > 0 && c.reusedFromSeed === null)", "cells.filter((c) => c.role === 'control' && c.violatedRules.length > 99 && c.reusedFromSeed === null)"],
+  ['M30', 'sign test uses the larger discordant count', 'src/benchmark/stats.ts', 'const k = Math.min(b, c);', 'const k = Math.max(b, c);'],
+  ['M31', 'benchmark counts undeclared rules as detections', 'src/application/benchmark.ts', 'detectedRules: violated.filter((r) => expected.includes(r)),', 'detectedRules: [...violated],'],
+  ['M32', 'seed-independent reuse records the wrong seed', 'src/application/benchmark.ts', 'cells.push({ ...reference, seed, reusedFromSeed: reference.seed });', 'cells.push({ ...reference, reusedFromSeed: reference.seed });'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

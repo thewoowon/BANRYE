@@ -1,0 +1,85 @@
+# BANRYE benchmark bench-20261210T070923193Z-e58f9f69
+
+> **Exploratory, public-suite, non-blind evaluation.** The specification, oracles, targeted scenarios, generator and all defects were written by the same author. Defects are synthetic and in-process. Results describe this suite and these bounds only; they are not evidence of performance on unseen defects or real systems, and "not detected" is never "no defect".
+
+## Setup
+
+- suite: rewards-public@0.1.0 (sha256:93fc0736ebf33ffc9f69c999dee6f67897a645434ee055a250ff28b13b708e22)
+- spec: rewards-synthetic@0.2.0 (sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97)
+- engine: banrye 0.1.0 (sha256:ba42c1b5efee04bebcb4bf9feb3e51797e7fe1bd0a4df88260fa1c6c40ec0ee4)
+- seeds: 20 (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20)
+- budget per cell: 100 trials, ≤20 steps, 30000 ms, 200 shrink attempts
+- started 2026-12-10T07:09:23.193Z, duration 50.2 s; exit code 0
+
+| comparator | description |
+|---|---|
+| A-targeted | BANRYE targeted scenarios only (spec-derived, no seeded search) (seed-independent: run once, reused per seed) |
+| B-fastcheck | fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking |
+| C-banrye | BANRYE full: targeted + seeded (retry 1/5) + same-rule shrinking + replay |
+| C-no-retry | ablation: C without verbatim-retry weighting |
+| C-seeded-only | ablation: C without targeted scenarios |
+| C-no-shrink | ablation: C without shrinking (detection identical to C by construction) |
+
+Not run: D (LLM agent with tools) and E (LLM agent + BANRYE) — blocked: no model access or budget approval in scope.
+
+## Suite validity
+
+13/13 witnesses valid (violate the primary rule, only expected rules, nothing on the control).
+
+No false positives on the control and no violations of undeclared rules in any cell.
+
+## Detection (defect × seed cells)
+
+| comparator | detected cells | rate | 95% CI (Wilson) | defects detected (any seed) | defects detected (all seeds) | control FP cells | median trials to detection | median ms to detection | median minimized length | replay reproduced |
+|---|---|---|---|---|---|---|---|---|---|---|
+| A-targeted | 220/260 | 84.6% | 79.7%–88.5% | 11/13 | 11/13 | 0/20 | 9.0 | 2 | 2.0 | 220/220 |
+| B-fastcheck | 178/260 | 68.5% | 62.6%–73.8% | 11/13 | 7/13 | 0/20 | 7.5 | 3 | 2.0 | 178/178 |
+| C-banrye | 239/260 | 91.9% | 88.0%–94.7% | 13/13 | 11/13 | 0/20 | 9.0 | 2 | 2.0 | 239/239 |
+| C-no-retry | 234/260 | 90.0% | 85.8%–93.1% | 13/13 | 11/13 | 0/20 | 9.0 | 1 | 2.0 | 234/234 |
+| C-seeded-only | 188/260 | 72.3% | 66.6%–77.4% | 12/13 | 7/13 | 0/20 | 7.0 | 3 | 2.0 | 188/188 |
+| C-no-shrink | 239/260 | 91.9% | 88.0%–94.7% | 13/13 | 11/13 | 0/20 | 9.0 | 2 | 3.0 | 239/239 |
+
+CI note: cells of different defects are not identically distributed; the pooled interval is descriptive only. Per-defect intervals below are over seeds.
+
+## Per defect (detected seeds / seeds)
+
+| defect | A-targeted | B-fastcheck | C-banrye | C-no-retry | C-seeded-only | C-no-shrink |
+|---|---|---|---|---|---|---|
+| duplicate-credit | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| repeat-consumption | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| insufficient-debit | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| rejected-mutation | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| unrecorded-bonus | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| cross-store-account | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| cross-store-token | 20/20 | 17/20 | 20/20 | 20/20 | 19/20 | 20/20 |
+| conflict-overwrite | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 | 20/20 |
+| replay-after-conflict | 0/20 | 6/20 | 14/20 | 9/20 | 15/20 | 14/20 |
+| double-cancel | 20/20 | 0/20 | 20/20 | 20/20 | 3/20 | 20/20 |
+| cancel-overdraw | 0/20 | 5/20 | 5/20 | 5/20 | 5/20 | 5/20 |
+| cancel-releases-tokens | 20/20 | 0/20 | 20/20 | 20/20 | 0/20 | 20/20 |
+| cancel-wrong-entry | 20/20 | 10/20 | 20/20 | 20/20 | 6/20 | 20/20 |
+
+## Paired comparisons (same defect, same seed)
+
+| reference | other | pairs | both | reference only | other only | neither | exact sign test p (two-sided) |
+|---|---|---|---|---|---|---|---|
+| C-banrye | A-targeted | 260 | 220 | 19 | 0 | 21 | 3.81e-6 |
+| C-banrye | B-fastcheck | 260 | 172 | 67 | 6 | 15 | 3.95e-14 |
+| C-banrye | C-no-retry | 260 | 226 | 13 | 8 | 13 | 0.3833 |
+| C-banrye | C-seeded-only | 260 | 187 | 52 | 1 | 20 | 1.20e-14 |
+| C-banrye | C-no-shrink | 260 | 239 | 0 | 0 | 21 | 1.0000 |
+| C-seeded-only | B-fastcheck | 260 | 163 | 25 | 15 | 57 | 0.1539 |
+
+Pairs are not independent (13 defects × seeds share the generator and the suite); p-values are descriptive, uncorrected for multiple comparisons, and say nothing about defects outside this suite.
+Structural relations (not findings): C runs A's targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C's seeded trials are the first (maxTrials − targeted) trials of C-seeded-only's stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios.
+
+## fast-check baseline diagnostics
+
+- shrunk counterexample switched to a different rule than the first failure: 7 cell(s)
+
+## Reading these results
+
+- A comparator that misses a defect within these bounds has not shown the defect absent; a detection shows one concrete, replayable violation.
+- C-no-shrink has the same detections as C by construction (shrinking happens after detection); it is included for minimized length and time.
+- Targeted scenarios were written from the specification before the M2 defects existed, but by the same author who later wrote the defects (see suite provenance). Differences driven by A's scenarios carry that bias.
+- Wall-clock times depend on the machine and load; trial counts are deterministic.

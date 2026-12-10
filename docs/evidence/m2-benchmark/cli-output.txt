@@ -1,0 +1,16 @@
+BANRYE benchmark bench-20261210T070923193Z-e58f9f69 (exploratory, non-blind)
+  A-targeted     detected  220/260 cells, 11 defects (any seed), control FP 0
+  B-fastcheck    detected  178/260 cells, 11 defects (any seed), control FP 0
+  C-banrye       detected  239/260 cells, 13 defects (any seed), control FP 0
+  C-no-retry     detected  234/260 cells, 13 defects (any seed), control FP 0
+  C-seeded-only  detected  188/260 cells, 12 defects (any seed), control FP 0
+  C-no-shrink    detected  239/260 cells, 13 defects (any seed), control FP 0
+  C-banrye vs A-targeted: reference-only 19, other-only 0, p=0.00000381
+  C-banrye vs B-fastcheck: reference-only 67, other-only 6, p=3.95e-14
+  C-banrye vs C-no-retry: reference-only 13, other-only 8, p=0.383
+  C-banrye vs C-seeded-only: reference-only 52, other-only 1, p=1.20e-14
+  C-banrye vs C-no-shrink: reference-only 0, other-only 0, p=1.00
+  C-seeded-only vs B-fastcheck: reference-only 25, other-only 15, p=0.154
+report: /Users/aepeul/dev/fde/banrye/.banrye/benchmarks/bench-20261210T070923193Z-e58f9f69/report.md
+node dist/src/cli/main.js benchmark --seeds 20 --trials 100 --steps 20 --out   52.39s user 1.36s system 106% cpu 50.345 total
+bench exit=0

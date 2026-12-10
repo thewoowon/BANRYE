@@ -44,6 +44,15 @@ describe('architecture boundaries (G13 code inspection)', () => {
     }
   });
 
+  it('benchmark statistics and suite schema import only core, node built-ins and zod', async () => {
+    for (const file of await sourceFiles('src/benchmark')) {
+      for (const spec of await imports(file)) {
+        const mod = resolvedModule(file, spec);
+        expect(mod.startsWith('src/core/') || mod.startsWith('node:') || mod === 'zod', `${file} imports ${spec}`).toBe(true);
+      }
+    }
+  });
+
   it('fixtures (SUT) import only core contracts, never oracles or domain packs', async () => {
     for (const file of await sourceFiles('fixtures')) {
       for (const spec of await imports(file)) {

@@ -1,0 +1,61 @@
+# Benchmark protocol (M2)
+
+Status: the public-suite evaluation in this repository is **exploratory and not blind**. This document says
+what is measured, what is not, and how a held-out evaluation must be run before any claim about defects
+the author did not write.
+
+## What is compared
+| id | what runs | why |
+|---|---|---|
+| A-targeted | BANRYE targeted scenarios only | value of spec-derived scenarios on their own |
+| B-fastcheck | `fc.check(fc.asyncProperty(fc.array(action, {1..maxSteps}), …))`, fast-check shrinking | a competent property-based-testing baseline without BANRYE's search policy |
+| C-banrye | targeted + seeded (retry 1/5) + same-rule shrinking + fresh replay | the engine as shipped |
+| C-no-retry | C with retry weight 0 | ablation of verbatim-retry weighting |
+| C-seeded-only | C without targeted scenarios | ablation of targeted scenarios |
+| C-no-shrink | C with 0 shrink attempts | shrinking cost/benefit (detection identical by construction) |
+| D, E | LLM agent with tools; LLM agent + BANRYE | **not run** — no model access or budget approval in scope |
+
+Fairness rules: every comparator gets the same specification and oracles, the same initial fixture, the same
+trial budget per cell (B: `numRuns = maxTrials`), the same maximum sequence length, the same seed and the
+same time limit. B uses the same domain action arbitrary as C but with fast-check's default array sizing,
+no targeted scenarios and no retry weighting — what a practitioner would write first. B stops at its first
+failure (fast-check semantics); C continues and may report several rules. A detection is a violation of a
+rule in the defect's declared `expectedRules`; any other violated rule is recorded as *unexpected* and is a
+suite validity problem, as is any violation on a control.
+
+## What is measured
+Per cell (target × comparator × seed): detected, detected/unexpected rules, trials and wall-clock ms to
+the first detection, minimized length and replay state of the detecting finding, B's rule switch during
+shrinking. Aggregates: detection rate with a Wilson 95% interval (descriptive: cells of different defects
+are not identically distributed), defects detected in any/all seeds, control false positives, and paired
+(same defect, same seed) comparisons against C with an exact two-sided sign test on discordant pairs
+(descriptive, uncorrected for multiple comparisons).
+
+## Threats to validity of the public suite
+1. **Same author.** Spec, oracles, targeted scenarios, generator and all 13 defects were written by one
+   author (the implementing agent). The M2 scenarios were committed before the M2 defects
+   (commit c210b79 → 510e1e5), but the defects were designed with the scenarios in view, which can bias in
+   either direction (defects chosen to be catchable or to evade). This is disclosed, not corrected.
+2. **Synthetic and small.** One in-process domain, 13 single-defect variants, sequential traces only.
+3. **Generator shared.** B and C use the same action arbitrary, so B is not independent of BANRYE's domain
+   modelling; the comparison isolates search policy, not domain modelling.
+4. **Seeds are not independent samples of defects.** More seeds narrow per-defect uncertainty, not
+   uncertainty about other defects.
+5. **No tuning after measurement** is allowed on this suite without recording it: any change to the
+   generator, scenarios or oracles after a benchmark run must be listed in the next report.
+
+## Held-out protocol (required before any generalisation claim)
+1. A second party writes defects against `docs/rewards-domain.md` and the spec only, without access to
+   targeted scenarios, generator weights or prior benchmark results. Each defect comes with expected rules
+   and a witness, sealed by hash (suite file hash recorded in a commit or a third-party note) **before** the
+   engine is run.
+2. Engine, generator, scenarios and oracles are frozen at a recorded commit and engine code hash before
+   the sealed suite is opened. No change is permitted until results are recorded.
+3. Run `banrye benchmark --suite <held-out.json> --seeds 20` once; publish manifest, results and report
+   unedited, including invalid witnesses and misses.
+4. Only then may the engine be changed; any later re-run is reported as post-hoc.
+5. D/E (LLM-agent) baselines require explicit model/budget approval and a fixed prompt/tool protocol
+   recorded before the run.
+
+Until a held-out run exists, results support statements of the form "on this public synthetic suite, under
+these bounds, comparator X detected k of n cells", not "BANRYE finds more defects than Y".

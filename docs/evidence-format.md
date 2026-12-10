@@ -16,3 +16,15 @@
 - Engine identity: `engine = { name, version, codeHash, codeRoot }` (ADR-0006). v1 evidence is refused.
 - Stale evidence: a replay with a different engine version or engine code hash, domain contract, target content hash, oracle or
   initial-state hash is refused (`blocked`); a new run must be created instead.
+
+## Benchmark artifacts (M2)
+`<out>/benchmarks/<bench-id>/`:
+- `manifest.json` — `banrye.benchmark/v1`: engine identity (version, codeHash, codeRoot), suite (path, id,
+  version, canonical hash), spec (id, version, hash), domain contract, seeds, per-cell budget, comparator
+  definitions, runtime, evaluation statement (exploratory/non-blind, D/E not run), exit code, and artifact
+  hashes for `results.json` (canonical-json) and `report.md` (raw-bytes).
+- `results.json` — `banrye.benchmark-results/v1`: witness checks, one cell per (target, comparator, seed)
+  with detected/unexpected rules, trials and ms to detection, minimized trace and replay state, B's rule
+  switch; aggregates (Wilson 95%) and paired comparisons (exact sign test); validity problems.
+- `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.
+Cells are not persisted as run directories; `banrye audit` does not apply to them.

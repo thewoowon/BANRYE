@@ -6,8 +6,9 @@ BANRYE takes its name from 반례 (counterexample). It does not claim software i
 for counterexamples to approved specifications, judges them with independent deterministic oracles, shrinks
 them, replays them in fresh sessions and keeps structured, hash-checked evidence.
 
-Current milestone: **M0 + M1** — a working vertical slice on a *synthetic* loyalty-rewards fixture
-(not Pointo, not real business rules). See `IMPLEMENTATION_REPORT.md` for gate status and evidence.
+Current milestone: **M2** (on top of M0 + M1) — a *synthetic* loyalty-rewards fixture (not Pointo, not real
+business rules) with 8 approved rules, 13 seeded defects and an exploratory comparison benchmark. See
+`IMPLEMENTATION_REPORT.md` for gate status and evidence.
 
 ## Quick start
 
@@ -20,6 +21,7 @@ pnpm banrye verify --target fixture:rewards:duplicate-credit --spec fixtures/rew
 pnpm banrye replay --finding .banrye/runs/<run-id>/findings/F01-INV-002.json
 pnpm banrye audit --run .banrye/runs/<run-id>
 node scripts/self-mutation.mjs  # mutate the engine itself and check the suite kills each mutant
+pnpm banrye benchmark --seeds 20 # exploratory comparison on the public defect suite (minutes)
 ```
 
 Exit codes and options: `docs/cli.md`. Evidence format: `docs/evidence-format.md`.

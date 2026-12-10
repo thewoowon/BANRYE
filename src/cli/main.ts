@@ -11,6 +11,10 @@ import { EXIT } from '../application/outcome.js';
 import { replayFinding } from '../application/replay.js';
 import { runVerification } from '../application/verify.js';
 import { auditRun } from '../evidence/integrity.js';
+import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
+import { parseSuite } from '../benchmark/suite.js';
+import { canonicalHash } from '../core/canonical-json.js';
+import { readJsonFile } from '../evidence/store.js';
 import { DEFAULT_BUDGET, validateBudget } from '../planner/budget.js';
 import { loadSpecFile } from '../specification/load.js';
 import { listTargets, resolveTarget } from '../targets/registry.js';
@@ -21,7 +25,7 @@ export interface CliIO {
   readonly cwd: string;
 }
 
-const HELP = `banrye — independent software verification engine (M1)
+const HELP = `banrye — independent software verification engine (M2)
 Trust is earned, not assumed.
 
 Usage:
@@ -29,9 +33,10 @@ Usage:
   banrye verify  --target <ref> --spec <path> [options]
   banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [--out DIR] [--json]
   banrye audit   --run <run-dir> [--json]
+  banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
   banrye --help | --version
 
-Targets (M1: repository-owned synthetic fixtures only):
+Targets (repository-owned synthetic fixtures only):
   fixture:rewards, fixture:rewards:<variant>
 
 verify options:
@@ -53,6 +58,15 @@ Exit codes (verify):
   precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0
 Exit codes (replay): 1 reproduced, 0 not reproduced, 2 blocked, 3 invalid input
 Exit codes (audit):  0 integrity verified, 1 integrity problems, 3 invalid input
+
+benchmark (exploratory comparison on a repository-owned defect suite):
+  --suite PATH             suite file                            (default benchmarks/suites/public.json)
+  --seeds S                N (=1..N), list a,b,c or range a-b    (default 20)
+  --comparators LIST       subset of ${COMPARATORS.map((c) => c.id).join(', ')}
+  --trials/--steps/--timeout-ms/--shrink-attempts apply per cell (verify defaults)
+Exit codes (benchmark): 0 completed and valid, 1 suite validity problem (invalid witness,
+  control false positive or undeclared rule), 2 some cell not completed, 3 configuration or
+  internal error. Missed detections are results, not failures.
 `;
 
 const OPTIONS = {
@@ -69,6 +83,9 @@ const OPTIONS = {
   finding: { type: 'string' },
   trace: { type: 'string' },
   run: { type: 'string' },
+  suite: { type: 'string' },
+  seeds: { type: 'string' },
+  comparators: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -122,6 +139,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await replayCommand(values, io, json, emitJson);
       case 'audit':
         return await auditCommand(values, io, json, emitJson);
+      case 'benchmark':
+        return await benchmarkCommand(values, io, json, emitJson, progress);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -267,4 +286,73 @@ if (isEntryPoint()) {
     cwd: process.cwd(),
   });
   process.exitCode = code;
+}
+
+export function parseSeeds(raw: string | undefined): number[] {
+  const text = raw ?? '20';
+  let seeds: number[];
+  if (/^\d+$/.test(text)) seeds = Array.from({ length: Number(text) }, (_, i) => i + 1);
+  else if (/^\d+-\d+$/.test(text)) {
+    const [a, b] = text.split('-').map(Number) as [number, number];
+    if (b < a) throw new ConfigError(`--seeds range ${text} is empty`);
+    seeds = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  } else if (/^\d+(,\d+)+$/.test(text)) seeds = text.split(',').map(Number);
+  else throw new ConfigError(`--seeds must be N, a,b,c or a-b, got ${JSON.stringify(text)}`);
+  if (seeds.length === 0 || seeds.length > 1000) throw new ConfigError('--seeds must select between 1 and 1000 seeds');
+  if (new Set(seeds).size !== seeds.length) throw new ConfigError('--seeds must be distinct');
+  for (const s of seeds) validateBudget({ ...DEFAULT_BUDGET, seed: s });
+  return seeds;
+}
+
+async function benchmarkCommand(
+  values: Values,
+  io: CliIO,
+  json: boolean,
+  emitJson: (v: unknown) => void,
+  progress: (line: string) => void,
+): Promise<number> {
+  const suitePath = resolve(io.cwd, values.suite ?? 'benchmarks/suites/public.json');
+  let raw: unknown;
+  try {
+    raw = await readJsonFile(suitePath);
+  } catch (error) {
+    throw new ConfigError(`cannot read suite ${suitePath}: ${describeError(error)}`);
+  }
+  const suite = parseSuite(raw);
+  const spec = await loadSpecFile(resolve(io.cwd, suite.spec), DOMAINS);
+  const domain = DOMAINS.get(spec.pack.domain);
+  if (!domain) throw new ConfigError(`unknown domain ${spec.pack.domain}`);
+  const { seed: _seed, ...budget } = validateBudget({
+    seed: DEFAULT_BUDGET.seed,
+    maxTrials: intOption(values, 'trials', DEFAULT_BUDGET.maxTrials),
+    maxSteps: intOption(values, 'steps', DEFAULT_BUDGET.maxSteps),
+    maxDurationMs: intOption(values, 'timeout-ms', DEFAULT_BUDGET.maxDurationMs),
+    maxShrinkAttempts: intOption(values, 'shrink-attempts', DEFAULT_BUDGET.maxShrinkAttempts),
+  });
+  const comparators = values.comparators ? values.comparators.split(',').map((c) => c.trim()) : COMPARATORS.map((c) => c.id);
+  const outcome = await runBenchmark({
+    suite,
+    suitePath: values.suite ?? 'benchmarks/suites/public.json',
+    suiteHash: canonicalHash(raw),
+    spec,
+    domain,
+    seeds: parseSeeds(values.seeds),
+    budget,
+    comparators,
+    outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
+    progress,
+  });
+  const { results } = outcome;
+  if (json) {
+    emitJson({ benchmarkId: outcome.benchmarkId, dir: outcome.dir, exitCode: outcome.exitCode, aggregates: results.aggregates.map(({ perDefect: _p, ...a }) => a), paired: results.paired, validityProblems: results.validityProblems });
+  } else {
+    io.stdout(`BANRYE benchmark ${outcome.benchmarkId} (exploratory, non-blind)\n`);
+    for (const a of results.aggregates) {
+      io.stdout(`  ${a.comparator.padEnd(14)} detected ${String(a.detectedCells).padStart(4)}/${a.defectCells} cells, ${a.defectsDetectedAnySeed} defects (any seed), control FP ${a.controlFalsePositiveCells}\n`);
+    }
+    for (const p of results.paired) io.stdout(`  ${p.reference} vs ${p.other}: reference-only ${p.referenceOnly}, other-only ${p.otherOnly}, p=${p.exactSignTestP.toPrecision(3)}\n`);
+    for (const v of results.validityProblems) io.stdout(`  VALIDITY: ${v}\n`);
+    io.stdout(`report: ${outcome.dir}/report.md\n`);
+  }
+  return outcome.exitCode;
 }

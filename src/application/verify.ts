@@ -6,7 +6,7 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
 import { resolveRuleAuthority, type AuthoritativeRule } from '../oracle/registry.js';
 import type { LoadedSpec } from '../specification/load.js';
 import { runTrial, type TrialRecord } from '../harness/trial-runner.js';
-import { seededSource, type GeneratorDescriptor } from '../strategies/seeded.js';
+import { seededSource, type GeneratorDescriptor, type SeededOptions } from '../strategies/seeded.js';
 import { shrinkTrace } from '../strategies/shrink.js';
 import type { TargetEntry } from '../targets/registry.js';
 import {
@@ -48,6 +48,14 @@ export interface VerifyRequest {
   readonly outputRoot: string;
   readonly signal?: AbortSignal;
   readonly progress?: (line: string) => void;
+  /** Seeded generator options (benchmark ablations). Default: the standard generator. */
+  readonly seededOptions?: SeededOptions;
+  /**
+   * Write the run directory (manifest, report, findings, summary). Default true. The
+   * benchmark sets false for its many cells and keeps aggregate evidence instead;
+   * such runs have runDir '' and cannot be audited or replayed from disk.
+   */
+  readonly persist?: boolean;
 }
 
 export interface VerifyOutcome {
@@ -105,8 +113,9 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
 
   const root = findPackageRoot();
   const runId = newArtifactId('run', started);
-  const runDir = runDirectory(request.outputRoot, runId);
-  await createExclusiveDir(runDir);
+  const persist = request.persist ?? true;
+  const runDir = persist ? runDirectory(request.outputRoot, runId) : '';
+  if (persist) await createExclusiveDir(runDir);
   progress(`run ${runId}: target=${target.ref} spec=${spec.pack.id}@${spec.pack.version} seed=${budget.seed}`);
 
   // ---- plan ------------------------------------------------------------------------
@@ -135,7 +144,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   let seededIterator: Iterator<Action[]> | null = null;
   if (request.strategies.seeded) {
     const count = budget.maxTrials - plannedTargeted;
-    const source = seededSource(domain, initial, budget.seed, count, budget.maxSteps);
+    const source = seededSource(domain, initial, budget.seed, count, budget.maxSteps, request.seededOptions);
     generator = source.generator;
     seededIterator = source.sequences[Symbol.iterator]();
     for (let i = 0; i < count; i++) {
@@ -396,15 +405,17 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   // ---- persist (findings -> report -> summary -> manifest) ------------------------------
   const artifacts: Manifest['artifacts'] = [];
   const findingPaths: string[] = [];
-  for (const finding of findings) {
+  for (const finding of persist ? findings : []) {
     const rel = `findings/${finding.findingId}.json`;
     const full = join(runDir, rel);
     await writeJsonExclusive(full, finding);
     findingPaths.push(full);
     artifacts.push({ path: rel, sha256: await hashJsonArtifact(full), hashMethod: 'canonical-json' });
   }
-  await writeJsonExclusive(join(runDir, 'report.json'), report);
-  artifacts.push({ path: 'report.json', sha256: await hashJsonArtifact(join(runDir, 'report.json')), hashMethod: 'canonical-json' });
+  if (persist) {
+    await writeJsonExclusive(join(runDir, 'report.json'), report);
+    artifacts.push({ path: 'report.json', sha256: await hashJsonArtifact(join(runDir, 'report.json')), hashMethod: 'canonical-json' });
+  }
 
   const manifest: Manifest = {
     schemaVersion: MANIFEST_SCHEMA,
@@ -439,6 +450,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
     exitCode,
     artifacts: [],
   };
+  if (!persist) return { runId, runDir, manifest, report, findings, findingPaths, exitCode };
   const summaryPath = join(runDir, 'summary.md');
   await writeFileExclusive(summaryPath, renderSummary(manifest, report, findings));
   artifacts.push({ path: 'summary.md', sha256: await hashRawArtifact(summaryPath), hashMethod: 'raw-bytes' });

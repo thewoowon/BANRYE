@@ -10,8 +10,13 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
  * the duplicate-credit fixture before this was introduced: 0 of 89 seeded trials
  * produced an identical retry (see IMPLEMENTATION_REPORT.md).
  */
-const FRESH_WEIGHT = 4;
-const RETRY_WEIGHT = 1;
+export const FRESH_WEIGHT = 4;
+export const RETRY_WEIGHT = 1;
+
+export interface SeededOptions {
+  /** Retry weight out of (retryWeight + FRESH_WEIGHT); 0 disables verbatim retries (ablation). Default RETRY_WEIGHT. */
+  readonly retryWeight?: number;
+}
 
 export interface GeneratorDescriptor {
   readonly name: 'fast-check';
@@ -45,7 +50,16 @@ export interface SeededSource {
  * produce (verified by tests), so trial i for a seed is identical whether generated
  * eagerly, lazily or with a different numRuns. Only the next batch is held in memory.
  */
-export function seededSource(domain: AnyDomainPack, initial: unknown, seed: number, count: number, maxSteps: number): SeededSource {
+export function seededSource(
+  domain: AnyDomainPack,
+  initial: unknown,
+  seed: number,
+  count: number,
+  maxSteps: number,
+  options: SeededOptions = {},
+): SeededSource {
+  const retryWeight = options.retryWeight ?? RETRY_WEIGHT;
+  if (!Number.isInteger(retryWeight) || retryWeight < 0 || retryWeight > 100) throw new RangeError(`retryWeight must be an integer in [0, 100], got ${retryWeight}`);
   const generator: GeneratorDescriptor = {
     name: 'fast-check',
     version: fc.__version,
@@ -54,7 +68,7 @@ export function seededSource(domain: AnyDomainPack, initial: unknown, seed: numb
     numRuns: Math.max(0, count),
     minLength: 1,
     maxLength: maxSteps,
-    retryWeight: `${RETRY_WEIGHT}/${RETRY_WEIGHT + FRESH_WEIGHT}`,
+    retryWeight: `${retryWeight}/${retryWeight + FRESH_WEIGHT}`,
   };
   const total = Math.max(0, count);
   const sequences: Iterable<Action[]> = {
@@ -62,7 +76,10 @@ export function seededSource(domain: AnyDomainPack, initial: unknown, seed: numb
       if (total === 0) return;
       const step = fc.record({
         fresh: domain.actionArbitrary(initial),
-        retry: fc.oneof({ weight: FRESH_WEIGHT, arbitrary: fc.constant(false) }, { weight: RETRY_WEIGHT, arbitrary: fc.constant(true) }),
+        retry:
+          retryWeight === 0
+            ? fc.constant(false)
+            : fc.oneof({ weight: FRESH_WEIGHT, arbitrary: fc.constant(false) }, { weight: retryWeight, arbitrary: fc.constant(true) }),
         back: fc.nat({ max: 7 }),
       });
       const sequence = fc.array(step, { minLength: 1, maxLength: maxSteps });
@@ -83,8 +100,9 @@ export function generateSeededSequences(
   seed: number,
   count: number,
   maxSteps: number,
+  options: SeededOptions = {},
 ): { sequences: Action[][]; generator: GeneratorDescriptor } {
-  const source = seededSource(domain, initial, seed, count, maxSteps);
+  const source = seededSource(domain, initial, seed, count, maxSteps, options);
   return { sequences: [...source.sequences], generator: source.generator };
 }
 
