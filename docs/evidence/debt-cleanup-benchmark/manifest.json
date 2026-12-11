@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "banrye.benchmark/v1",
+  "benchmarkId": "bench-20261211T064843197Z-7977af11",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:a21f3f2a830e4951cddc3584a50b7a4b315b8d72dd4b2d5da05f0cff6f07f4ae",
+    "codeRoot": "dist/src"
+  },
+  "startedAt": "2026-12-11T06:48:43.197Z",
+  "finishedAt": "2026-12-11T06:50:04.071Z",
+  "durationMs": 80874,
+  "suite": {
+    "path": "benchmarks/suites/public.json",
+    "id": "rewards-public",
+    "version": "0.1.0",
+    "hash": "sha256:93fc0736ebf33ffc9f69c999dee6f67897a645434ee055a250ff28b13b708e22"
+  },
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "id": "rewards-synthetic",
+    "version": "0.2.0",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "domain": {
+    "id": "rewards",
+    "contractVersion": "2"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "budget": {
+    "maxTrials": 100,
+    "maxSteps": 20,
+    "maxDurationMs": 30000,
+    "maxShrinkAttempts": 200
+  },
+  "comparators": [
+    {
+      "id": "A-targeted",
+      "description": "BANRYE targeted scenarios only (spec-derived, no seeded search)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": false,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": true
+    },
+    {
+      "id": "B-fastcheck",
+      "description": "fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking",
+      "kind": "fast-check",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "B2-fc-model",
+      "description": "fast-check model-based: fc.commands over an observation model (fresh, replay, conflict, cancel-committed, redeem-available), same oracles/budget/seed; commands written after the suite existed",
+      "kind": "fast-check-model",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-banrye",
+      "description": "BANRYE full: targeted + seeded (retry 1/5) + same-rule shrinking + replay",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-no-retry",
+      "description": "ablation: C without verbatim-retry weighting",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-seeded-only",
+      "description": "ablation: C without targeted scenarios",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-no-shrink",
+      "description": "ablation: C without shrinking (detection identical to C by construction)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": false,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-model",
+      "description": "BANRYE with the model explorer: targeted + B2's model commands sampled and run by the engine + same-rule shrinking + replay (explorer swap; commands written after the suite existed)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "model"
+    },
+    {
+      "id": "C-model-only",
+      "description": "ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "model"
+    }
+  ],
+  "referenceComparator": "C-banrye",
+  "initialStateHash": "sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940",
+  "runtime": {
+    "node": "v22.17.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "evaluation": {
+    "kind": "exploratory, public suite, not blind",
+    "note": "Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects."
+  },
+  "heldout": null,
+  "authorship": null,
+  "notRun": [
+    "D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope."
+  ],
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "results.json",
+      "sha256": "sha256:c42e95384846c52c8f702c3d84eabd372eba0f46561d5c33e4b023aa91bde488",
+      "hashMethod": "canonical-json"
+    },
+    {
+      "path": "report.md",
+      "sha256": "sha256:604011ba2cf48f72cd5ac8883d4c8f3d56cb85f94ef0fb197d3aea19dfc3d8da",
+      "hashMethod": "raw-bytes"
+    }
+  ]
+}

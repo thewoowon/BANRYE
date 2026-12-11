@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { dirname, extname, join, relative, resolve } from 'node:path';
+import { dirname, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { canonicalHash, sha256Hex } from '../core/canonical-json.js';
 
@@ -8,6 +8,15 @@ import { canonicalHash, sha256Hex } from '../core/canonical-json.js';
  * Provenance helpers. They only *read* files; no subprocess (not even git) is
  * spawned, so repository dirty state is recorded as `unknown`.
  */
+/**
+ * How a user-supplied file path is written into evidence: relative to the package root,
+ * with '/' separators. Evidence identifies inputs by content hash; the path is a label,
+ * and an absolute path would publish the local directory layout (e.g. a user name).
+ */
+export function recordedPath(root: string, path: string): string {
+  return relative(root, resolve(root, path)).split(sep).join('/');
+}
+
 export function findPackageRoot(start = dirname(fileURLToPath(import.meta.url))): string {
   let dir = resolve(start);
   for (;;) {

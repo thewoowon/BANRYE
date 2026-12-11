@@ -31,6 +31,8 @@ describe('CLI verify (G12)', () => {
     expect(v.code).toBe(1);
     const json = JSON.parse(v.stdout) as { runDir: string; findings: { ruleId: string; path: string; minimizedLength: number }[] };
     expect(json.findings[0]).toMatchObject({ ruleId: 'INV-002', minimizedLength: 2 });
+    const runManifest = JSON.parse(await readFile(join(json.runDir, 'manifest.json'), 'utf8')) as { spec: { path: string } };
+    expect(runManifest.spec.path).toBe(SPEC_PATH); // root-relative: evidence never records the local directory layout
 
     const before = await readFile(json.findings[0]!.path, 'utf8');
     const r = await cli(['replay', '--finding', json.findings[0]!.path, '--out', out, '--json']);

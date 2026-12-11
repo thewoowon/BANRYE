@@ -34,6 +34,29 @@ export async function writeJsonExclusive(path: string, value: unknown): Promise<
   await writeFileExclusive(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+/**
+ * JSON for large tabular evidence: the top-level object is indented as usual, but each
+ * element of the named array fields is written compactly on its own line (one row per
+ * line). Same data as JSON.stringify: parses to an identical value, so canonical-json
+ * hashes are unaffected; only whitespace differs. Keeps big files diffable by row.
+ */
+export function stringifyRows(value: object, rowFields: ReadonlySet<string>): string {
+  const plain: unknown = JSON.parse(JSON.stringify(value)); // apply toJSON / drop undefined exactly as JSON.stringify does
+  if (plain === null || typeof plain !== 'object' || Array.isArray(plain)) return `${JSON.stringify(plain, null, 2)}\n`;
+  const members = Object.entries(plain).map(([key, field]) => {
+    const name = JSON.stringify(key);
+    if (rowFields.has(key) && Array.isArray(field) && field.length > 0) {
+      return `  ${name}: [\n${field.map((row) => `    ${JSON.stringify(row)}`).join(',\n')}\n  ]`;
+    }
+    return `  ${name}: ${JSON.stringify(field, null, 2).replace(/\n/g, '\n  ')}`;
+  });
+  return members.length === 0 ? '{}\n' : `{\n${members.join(',\n')}\n}\n`;
+}
+
+export async function writeJsonRowsExclusive(path: string, value: object, rowFields: ReadonlySet<string>): Promise<void> {
+  await writeFileExclusive(path, stringifyRows(value, rowFields));
+}
+
 export async function readJsonFile(path: string): Promise<unknown> {
   return JSON.parse(await readFile(path, 'utf8')) as unknown;
 }
