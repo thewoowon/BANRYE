@@ -28,6 +28,12 @@
   `reliability`; earlier files simply lack them): witness checks, one cell per (target, comparator, seed)
   with detected/unexpected rules, trials and ms to detection, minimized trace and replay state, B's rule
   switch; aggregates (Wilson 95%) and paired comparisons (exact sign test); validity problems.
+  Layout: since the debt cleanup (report §18) `cells` is written one compact row per line and every other
+  field is indented as before. Only whitespace differs, so the canonical-json hash and any JSON reader are
+  unaffected; earlier evidence files keep their fully indented layout and are not rewritten.
+- Recorded input paths (`spec.path` in run and benchmark manifests, `suite.path`) are relative to the package
+  root with `/` separators (report §18.6); inputs are identified by content hash, the path is only a label.
+  Evidence produced before that change records absolute paths.
 - `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.
 Cells are not persisted as run directories; `banrye audit` does not apply to them.
 

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-10T11:31:45.318Z",
+  "date": "2026-12-11T06:52:31.835Z",
   "results": [
     {
       "id": "M01",
@@ -130,7 +130,7 @@
     {
       "id": "M19",
       "description": "partial runs reported as completed",
-      "file": "src/application/verify.ts",
+      "file": "src/application/verify-report.ts",
       "status": "killed",
       "detail": "6 tests failed"
     },
@@ -151,7 +151,7 @@
     {
       "id": "M22",
       "description": "budget exhausted before first trial labelled blocked",
-      "file": "src/application/verify.ts",
+      "file": "src/application/verify-report.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },
@@ -350,6 +350,34 @@
       "file": "src/strategies/model.ts",
       "status": "killed",
       "detail": "5 tests failed"
+    },
+    {
+      "id": "M52",
+      "description": "row-per-line JSON drops the last row",
+      "file": "src/evidence/store.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M53",
+      "description": "report omits skips recorded during execution",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M54",
+      "description": "report omits skips recorded during planning",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M55",
+      "description": "evidence records absolute input paths",
+      "file": "src/application/environment.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
     },
     {
       "id": "M28",

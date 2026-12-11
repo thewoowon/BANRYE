@@ -29,10 +29,10 @@ const MUTANTS = [
   ['M16', 'seeded retries disabled', 'src/strategies/seeded.ts', 'const RETRY_WEIGHT = 1;', 'const RETRY_WEIGHT = 0;'],
   ['M17', 'target exception step recorded as satisfied', 'src/harness/trial-runner.ts', "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'inconclusive', reason } satisfies OracleVerdict]));", "Object.fromEntries(rules.map((r) => [r.rule.id, { kind: 'satisfied_on_trace' } as OracleVerdict]));"],
   ['M18', 'INV-002 counts rejected earlier requests as committed', 'src/domains/rewards/oracles.ts', "return step.result.status === 'ok' && stateChanged(step);", 'return stateChanged(step) || true;'],
-  ['M19', 'partial runs reported as completed', 'src/application/verify.ts', "else if (anyAbnormal || budgetLimited) executionStatus = 'partial';", "else if (false) executionStatus = 'partial';"],
+  ['M19', 'partial runs reported as completed', 'src/application/verify-report.ts', "else if (anyAbnormal || budgetLimited) executionStatus = 'partial';", "else if (false) executionStatus = 'partial';"],
   ['M20', 'replay ignores target content hash mismatch', 'src/application/replay.ts', 'for (const c of compatibility) if (!c.match) blockers.push', 'for (const c of compatibility) if (!c.match && c.field !== "target.contentHash") blockers.push'],
   ['M21', 'replay ignores engine code hash mismatch', 'src/application/replay.ts', "check('engine.codeHash', finding.engine.codeHash, code.codeHash);", "check('engine.codeHash', finding.engine.codeHash, finding.engine.codeHash);"],
-  ['M22', 'budget exhausted before first trial labelled blocked', 'src/application/verify.ts', "else if (executed.length === 0 && !budgetLimited) executionStatus = 'blocked';", "else if (executed.length === 0) executionStatus = 'blocked';"],
+  ['M22', 'budget exhausted before first trial labelled blocked', 'src/application/verify-report.ts', "else if (executed.length === 0 && !budgetLimited) executionStatus = 'blocked';", "else if (executed.length === 0) executionStatus = 'blocked';"],
   ['M23', 'lazy batches start at the wrong run index', 'src/strategies/seeded.ts', 'path: String(start), numRuns: size', 'path: String(start + 1), numRuns: size'],
   ['M24', 'engine code hash ignores file contents', 'src/application/environment.ts', 'sha256: await fileHash(f) }))', "sha256: 'sha256:' + '0'.repeat(64) }))"],
   ['M25', 'INV-003 accepts a conflicting request that changes nothing', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'rejected' && !changed) return satisfied;", 'if (!changed) return satisfied;'],
@@ -61,6 +61,10 @@ const MUTANTS = [
   ['M49', 'model explorer ignores the batch position', 'src/strategies/model.ts', 'fc.sample(commands, { seed, path: String(start), numRuns: size })', 'fc.sample(commands, { seed, numRuns: size })'],
   ['M50', 'verify ignores the requested explorer', 'src/application/verify.ts', "const explorerKind: ExplorerKind = request.explorer ?? 'sequence';", "const explorerKind: ExplorerKind = 'sequence';"],
   ['M51', 'model explorer records only the first executed action', 'src/strategies/model.ts', 'return { actions: real.executed, record: await stepper.close(), violation };', 'return { actions: real.executed.slice(0, 1), record: await stepper.close(), violation };'],
+  ['M52', 'row-per-line JSON drops the last row', 'src/evidence/store.ts', '${field.map((row) => `    ${JSON.stringify(row)}`)', '${field.slice(0, -1).map((row) => `    ${JSON.stringify(row)}`)'],
+  ['M53', 'report omits skips recorded during execution', 'src/application/verify.ts', 'skipped: [...plan.skipped, ...execution.skipped],', 'skipped: [...plan.skipped],'],
+  ['M54', 'report omits skips recorded during planning', 'src/application/verify.ts', 'skipped: [...plan.skipped, ...execution.skipped],', 'skipped: [...execution.skipped],'],
+  ['M55', 'evidence records absolute input paths', 'src/application/environment.ts', "return relative(root, resolve(root, path)).split(sep).join('/');", "return resolve(root, path);"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

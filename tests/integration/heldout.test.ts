@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { access, readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { main } from '../../src/cli/main.js';
 import { ConfigError } from '../../src/core/errors.js';
 import { canonicalHash } from '../../src/core/canonical-json.js';
@@ -229,6 +229,10 @@ describe('CLI held-out procedure (dry run on public targets)', () => {
     expect(manifest.evaluation.kind).toBe('held-out procedure dry run, not blind');
     expect(manifest.heldout).toMatchObject({ sealHash, dryRun: true, priorRunsWithSameSeal: 0 });
     expect(manifest.heldout.checks.map((c) => c.id)).toContain('run.suite-is-sealed');
+    const recorded = JSON.parse(await readFile(join(benchDir, 'manifest.json'), 'utf8')) as { suite: { path: string }; spec: { path: string } };
+    expect(recorded.spec.path).toBe('fixtures/rewards/spec.json');
+    expect(isAbsolute(recorded.suite.path)).toBe(false); // suite lives outside the root: recorded relative, not absolute
+    expect(recorded.suite.path.endsWith('/suite.json') || recorded.suite.path === 'suite.json').toBe(true);
     const text = await cli(bench);
     expect(text.stdout).toMatch(/\(held-out procedure dry run, not blind\)/);
 

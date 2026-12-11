@@ -377,7 +377,7 @@ async function benchmarkCommand(
   }
   const outcome = await runBenchmark({
     suite,
-    suitePath: values.suite ?? 'benchmarks/suites/public.json',
+    suitePath: suiteFile,
     suiteHash: canonicalHash(raw),
     spec,
     domain,

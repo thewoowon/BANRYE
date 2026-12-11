@@ -8,9 +8,9 @@ import type { LoadedSpec } from '../specification/load.js';
 import { resolveTarget, type TargetEntry } from '../targets/registry.js';
 import type { Suite } from '../benchmark/suite.js';
 import { exactSignTest, median, wilson } from '../benchmark/stats.js';
-import { createExclusiveDir, newArtifactId, writeFileExclusive, writeJsonExclusive } from '../evidence/store.js';
+import { createExclusiveDir, newArtifactId, writeFileExclusive, writeJsonExclusive, writeJsonRowsExclusive } from '../evidence/store.js';
 import { hashJsonArtifact, hashRawArtifact } from '../evidence/integrity.js';
-import { engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
+import { engineCodeIdentity, engineVersion, findPackageRoot, recordedPath, runtimeInfo } from './environment.js';
 import { runVerification } from './verify.js';
 import { runFastCheckBaseline } from './baseline-fastcheck.js';
 import { runFastCheckModelBaseline } from './baseline-fc-model.js';
@@ -46,6 +46,8 @@ export const COMPARATORS: readonly ComparatorDefinition[] = [
   { id: 'C-model-only', description: 'ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)', kind: 'banrye', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
 ];
 export const REFERENCE_COMPARATOR = 'C-banrye';
+/** results.json fields written one row per line (see stringifyRows): the per-cell table dominates the file. */
+const RESULT_ROW_FIELDS: ReadonlySet<string> = new Set(['cells']);
 
 export interface BenchmarkCell {
   readonly target: string;
@@ -254,8 +256,8 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     startedAt: started.toISOString(),
     finishedAt: finished.toISOString(),
     durationMs: finished.getTime() - started.getTime(),
-    suite: { path: request.suitePath, id: suite.id, version: suite.version, hash: request.suiteHash },
-    spec: { path: spec.path, id: spec.pack.id, version: spec.pack.version, hash: spec.hash },
+    suite: { path: recordedPath(root, request.suitePath), id: suite.id, version: suite.version, hash: request.suiteHash },
+    spec: { path: recordedPath(root, spec.path), id: spec.pack.id, version: spec.pack.version, hash: spec.hash },
     domain: { id: domain.id, contractVersion: domain.contractVersion },
     seeds: [...seeds],
     budget: { ...budget },
@@ -269,7 +271,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     notRun: ['D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope.'],
     exitCode,
   };
-  await writeJsonExclusive(join(dir, 'results.json'), results);
+  await writeJsonRowsExclusive(join(dir, 'results.json'), results, RESULT_ROW_FIELDS);
   const reportPath = join(dir, 'report.md');
   await writeFileExclusive(reportPath, renderBenchmarkReport(manifestBase, results, comparators));
   const artifacts = [
