@@ -43,7 +43,7 @@ const MUTANTS = [
   ['M31', 'benchmark counts undeclared rules as detections', 'src/application/benchmark.ts', 'detectedRules: violated.filter((r) => expected.includes(r)),', 'detectedRules: [...violated],'],
   ['M32', 'seed-independent reuse records the wrong seed', 'src/application/benchmark.ts', 'cells.push({ ...reference, seed, reusedFromSeed: reference.seed });', 'cells.push({ ...reference, reusedFromSeed: reference.seed });'],
   ['M33', 'trial stepper keeps executing after the trial ended', 'src/harness/trial-runner.ts', 'if (this.ended || this.closed) return null;', 'if (this.closed) return null;'],
-  ['M34', 'model baseline counts abnormal endings as violations', 'src/application/baseline-fc-model.ts', "if (terminal.status === 'stopped_on_violation') throw new ViolationObserved(terminal.violatedRules);", 'throw new ViolationObserved(terminal.violatedRules);'],
+  ['M34', 'model command runner counts abnormal endings as violations', 'src/strategies/model.ts', "if (terminal.status === 'stopped_on_violation') throw new ViolationObserved(terminal.violatedRules);", 'throw new ViolationObserved(terminal.violatedRules);'],
   ['M35', 'seal hash ignores file contents', 'src/benchmark/heldout.ts', 'return canonicalHash({ schema: SEAL_SCHEMA, suiteHash, files: sorted });', 'return canonicalHash({ schema: SEAL_SCHEMA, suiteHash, files: sorted.map((f) => f.path) });'],
   ['M36', 'held-out verify skips the engine freeze comparison', 'src/application/heldout.ts', "add('freeze.engine', code.codeHash === freeze.engine.codeHash,", "add('freeze.engine', true,"],
   ['M37', 'lint only sees single-line imports', 'src/benchmark/heldout.ts', String.raw`line.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)`, String.raw`line.matchAll(/^(?:import|export)\b[^'"]*?from\s*['"]([^'"]+)['"]/g)`],
@@ -58,6 +58,9 @@ const MUTANTS = [
   ['M46', 'audit accepts any rule as the original rule', 'src/application/counterexample-audit.ts', 'keepsOriginalRule: replayRules.some((r) => originalRules.includes(r)),', 'keepsOriginalRule: replayRules.length > 0,'],
   ['M47', 'benchmark drops control-violating counterexamples from validity', 'src/application/benchmark.ts', '...cells.filter((c) => c.audit && !c.audit.cleanOnControls && c.reusedFromSeed === null)', '...cells.filter((c) => false && c.audit && !c.audit.cleanOnControls && c.reusedFromSeed === null)'],
   ['M48', 'executed-prefix minimality counts the unexecuted tail', 'src/application/counterexample-audit.ts', 'removableSteps.every((i) => i >= executed)', 'removableSteps.length === 0'],
+  ['M49', 'model explorer ignores the batch position', 'src/strategies/model.ts', 'fc.sample(commands, { seed, path: String(start), numRuns: size })', 'fc.sample(commands, { seed, numRuns: size })'],
+  ['M50', 'verify ignores the requested explorer', 'src/application/verify.ts', "const explorerKind: ExplorerKind = request.explorer ?? 'sequence';", "const explorerKind: ExplorerKind = 'sequence';"],
+  ['M51', 'model explorer records only the first executed action', 'src/strategies/model.ts', 'return { actions: real.executed, record: await stepper.close(), violation };', 'return { actions: real.executed.slice(0, 1), record: await stepper.close(), violation };'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

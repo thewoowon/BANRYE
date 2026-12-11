@@ -15,6 +15,7 @@ import { runVerification } from './verify.js';
 import { runFastCheckBaseline } from './baseline-fastcheck.js';
 import { runFastCheckModelBaseline } from './baseline-fc-model.js';
 import { auditCounterexample, type CounterexampleAudit } from './counterexample-audit.js';
+import type { ExplorerKind } from '../strategies/explorer.js';
 
 export const BENCHMARK_MANIFEST_SCHEMA = 'banrye.benchmark/v1';
 export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
@@ -29,6 +30,8 @@ export interface ComparatorDefinition {
   readonly shrink: boolean;
   /** Deterministic regardless of seed: executed once per target and reused for every seed. */
   readonly seedIndependent: boolean;
+  /** Explorer for BANRYE's seeded trials; absent = sequence explorer. retryWeight applies to the sequence explorer only. */
+  readonly explorer?: ExplorerKind;
 }
 
 export const COMPARATORS: readonly ComparatorDefinition[] = [
@@ -39,6 +42,8 @@ export const COMPARATORS: readonly ComparatorDefinition[] = [
   { id: 'C-no-retry', description: 'ablation: C without verbatim-retry weighting', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false },
   { id: 'C-seeded-only', description: 'ablation: C without targeted scenarios', kind: 'banrye', targeted: false, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false },
   { id: 'C-no-shrink', description: 'ablation: C without shrinking (detection identical to C by construction)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 1, shrink: false, seedIndependent: false },
+  { id: 'C-model', description: 'BANRYE with the model explorer: targeted + B2\'s model commands sampled and run by the engine + same-rule shrinking + replay (explorer swap; commands written after the suite existed)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
+  { id: 'C-model-only', description: 'ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)', kind: 'banrye', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
 ];
 export const REFERENCE_COMPARATOR = 'C-banrye';
 
@@ -223,6 +228,10 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
   for (const baseline of ['B-fastcheck', 'B2-fc-model']) {
     if (comparators.some((c) => c.id === 'C-seeded-only') && comparators.some((c) => c.id === baseline)) paired.push(pair('C-seeded-only', baseline, cells));
   }
+  // Explorer swap: same model commands run by BANRYE vs by fast-check's own runner; and the two BANRYE explorers alone.
+  for (const [ref, other] of [['C-model-only', 'B2-fc-model'], ['C-model-only', 'C-seeded-only']] as const) {
+    if (comparators.some((c) => c.id === ref) && comparators.some((c) => c.id === other)) paired.push(pair(ref, other, cells));
+  }
   const validityProblems = [
     ...witnessChecks.filter((w) => !w.valid).map((w) => `${w.target}: ${w.problem}`),
     ...cells.filter((c) => c.role === 'control' && c.violatedRules.length > 0 && c.reusedFromSeed === null).map((c) => `false positive on control ${c.target} (${c.comparator}, seed ${c.seed}): ${c.violatedRules.join(', ')}`),
@@ -378,7 +387,7 @@ async function runCell(args: {
     stopOnFirstViolation: false,
     outputRoot: '',
     persist: false,
-    seededOptions: { retryWeight: comparator.retryWeight },
+    ...(comparator.explorer === 'model' ? { explorer: 'model' as const } : { seededOptions: { retryWeight: comparator.retryWeight } }),
     progress: (line) => {
       const m = /^(T\d+) .*: violated (.+)$/.exec(line);
       if (!m) return;
@@ -539,7 +548,7 @@ export function renderBenchmarkReport(
     L.push('| reference | other | pairs | both | reference only | other only | neither | exact sign test p (two-sided) |', '|---|---|---|---|---|---|---|---|');
     for (const p of results.paired) L.push(`| ${p.reference} | ${p.other} | ${p.pairs} | ${p.both} | ${p.referenceOnly} | ${p.otherOnly} | ${p.neither} | ${p.exactSignTestP < 0.0001 ? p.exactSignTestP.toExponential(2) : p.exactSignTestP.toFixed(4)} |`);
     L.push('', 'Pairs are not independent (13 defects × seeds share the generator and the suite); p-values are descriptive, uncorrected for multiple comparisons, and say nothing about defects outside this suite.');
-    L.push('Structural relations (not findings): C runs A\'s targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C\'s seeded trials are the first (maxTrials − targeted) trials of C-seeded-only\'s stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios.', '');
+    L.push('Structural relations (not findings): C runs A\'s targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C\'s seeded trials are the first (maxTrials − targeted) trials of C-seeded-only\'s stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios. C-model-only vs B2-fc-model runs the same model commands through BANRYE (lazily sampled, same-rule shrinking, BANRYE replay) instead of fast-check\'s runner and shrinker; with the same seed the sampled command stream has so far matched fc.check\'s run for run (an observation about fast-check 4, not an API guarantee), so their detections are expected to coincide and the pair isolates shrinking and verdict reliability. C-model-only vs C-seeded-only compares the two BANRYE explorers.', '');
   }
 
   L.push('## Verdict reliability (benchmark-side audit of every reported counterexample)', '');

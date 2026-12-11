@@ -1,11 +1,11 @@
 import fc from 'fast-check';
 import type { Action, Budget } from '../core/types.js';
 import { ConfigError, InternalError } from '../core/errors.js';
-import { canonicalEquals } from '../core/canonical-json.js';
 import type { AnyDomainPack, ModelCommand } from '../domains/domain-pack.js';
 import { resolveRuleAuthority } from '../oracle/registry.js';
 import type { LoadedSpec } from '../specification/load.js';
-import { TrialStepper, runTrial } from '../harness/trial-runner.js';
+import { runTrial } from '../harness/trial-runner.js';
+import { StepCommand, runCommands } from '../strategies/model.js';
 import type { TargetEntry } from '../targets/registry.js';
 import type { BaselineOutcome } from './baseline-fastcheck.js';
 
@@ -16,43 +16,6 @@ import type { BaselineOutcome } from './baseline-fastcheck.js';
  * for command preconditions and parameters; verdicts come from the same BANRYE oracles
  * via the step-wise harness. Same budget, seed, length and time limit as B and C.
  */
-interface FcModel {
-  state: unknown;
-  committed: Action[];
-  ended: boolean;
-}
-interface FcReal {
-  readonly stepper: TrialStepper;
-  readonly executed: Action[];
-}
-class ViolationObserved extends Error {
-  constructor(readonly rules: readonly string[]) {
-    super(`violated ${rules.join(', ')}`);
-  }
-}
-
-class StepCommand implements fc.AsyncCommand<FcModel, FcReal> {
-  constructor(private readonly command: ModelCommand) {}
-  check(m: Readonly<FcModel>): boolean {
-    return !m.ended && this.command.check({ state: m.state, committed: m.committed });
-  }
-  async run(m: FcModel, r: FcReal): Promise<void> {
-    const action = this.command.toAction({ state: m.state, committed: m.committed });
-    r.executed.push(action);
-    const record = await r.stepper.step(action);
-    if (record && record.before !== null && record.after !== null && !canonicalEquals(record.before, record.after)) m.committed.push(action);
-    m.state = r.stepper.currentState;
-    const terminal = r.stepper.terminal;
-    if (terminal) {
-      m.ended = true;
-      if (terminal.status === 'stopped_on_violation') throw new ViolationObserved(terminal.violatedRules);
-    }
-  }
-  toString(): string {
-    return this.command.label;
-  }
-}
-
 export async function runFastCheckModelBaseline(request: {
   readonly spec: LoadedSpec;
   readonly domain: AnyDomainPack;
@@ -80,16 +43,7 @@ export async function runFastCheckModelBaseline(request: {
 
   const property = fc.asyncProperty(fc.commands(commandArbs, { maxCommands: budget.maxSteps }), async (cmds) => {
     calls++;
-    const stepper = await TrialStepper.open(setup());
-    const real: FcReal = { stepper, executed: [] };
-    let violation: readonly string[] | null = null;
-    try {
-      await fc.asyncModelRun(() => ({ model: { state: stepper.currentState, committed: [], ended: stepper.terminal !== null }, real }), cmds);
-    } catch (error) {
-      if (!(error instanceof ViolationObserved)) throw error;
-      violation = error.rules;
-    }
-    const record = await stepper.close();
+    const { actions: executed, record, violation } = await runCommands(setup(), cmds);
     if (record.status === 'oracle_error') {
       oracleError ??= record.detail ?? 'oracle error';
       return true;
@@ -98,8 +52,8 @@ export async function runFastCheckModelBaseline(request: {
       if (record.status !== 'completed') abnormal++;
       return true;
     }
-    first ??= { trialIndex: calls, violatedRules: [...violation], length: real.executed.length, elapsedMs: Date.now() - started, actions: [...real.executed] };
-    lastFailing = [...real.executed];
+    first ??= { trialIndex: calls, violatedRules: [...violation], length: executed.length, elapsedMs: Date.now() - started, actions: [...executed] };
+    lastFailing = [...executed];
     return false;
   });
 

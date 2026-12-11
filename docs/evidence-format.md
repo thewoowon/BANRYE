@@ -31,6 +31,12 @@
 - `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.
 Cells are not persisted as run directories; `banrye audit` does not apply to them.
 
+## Explorer (ADR-0012)
+`manifest.strategies.generator` and a seeded finding's `origin.generator` carry `explorer: "model"` when the
+model explorer produced the trials; the field is absent for the default sequence explorer (and in all
+earlier evidence). Model-explorer trials have `plannedLength` = actions actually executed. Replay never uses
+the generator: findings store explicit action sequences.
+
 ## Held-out freeze and seal (ADR-0010)
 - `banrye.heldout-freeze/v1`: `createdAt`, `engine {name, version, codeHash, codeRoot}`, `gitHead`,
   `spec {path, hash}` (canonical JSON hash), `fixtureFiles[] {path, sha256}` (raw bytes of `service.ts`,

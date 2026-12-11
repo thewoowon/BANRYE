@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-10T07:55:44.255Z",
+  "date": "2026-12-10T11:31:45.318Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "19 tests failed"
+      "detail": "20 tests failed"
     },
     {
       "id": "M02",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "27 tests failed"
+      "detail": "29 tests failed"
     },
     {
       "id": "M19",
@@ -227,8 +227,8 @@
     },
     {
       "id": "M34",
-      "description": "model baseline counts abnormal endings as violations",
-      "file": "src/application/baseline-fc-model.ts",
+      "description": "model command runner counts abnormal endings as violations",
+      "file": "src/strategies/model.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },
@@ -329,6 +329,27 @@
       "file": "src/application/counterexample-audit.ts",
       "status": "killed",
       "detail": "1 tests failed"
+    },
+    {
+      "id": "M49",
+      "description": "model explorer ignores the batch position",
+      "file": "src/strategies/model.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M50",
+      "description": "verify ignores the requested explorer",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M51",
+      "description": "model explorer records only the first executed action",
+      "file": "src/strategies/model.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
     },
     {
       "id": "M28",
