@@ -13,9 +13,17 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
 export const FRESH_WEIGHT = 4;
 export const RETRY_WEIGHT = 1;
 
+/** Generator profile (ADR-0014): v2 = one focus per trial passed to the domain generator; v1 = independent steps. */
+export type GeneratorProfile = 'v1' | 'v2';
+export const DEFAULT_PROFILE: GeneratorProfile = 'v2';
+/** Upper bound of the per-trial focus value; the domain maps it onto its entities. */
+export const FOCUS_RANGE = 1024;
+
 export interface SeededOptions {
   /** Retry weight out of (retryWeight + FRESH_WEIGHT); 0 disables verbatim retries (ablation). Default RETRY_WEIGHT. */
   readonly retryWeight?: number;
+  /** Generator profile. Default DEFAULT_PROFILE ('v2'); 'v1' reproduces the generator used before ADR-0014 exactly. */
+  readonly profile?: GeneratorProfile;
 }
 
 export interface GeneratorDescriptor {
@@ -29,6 +37,8 @@ export interface GeneratorDescriptor {
   readonly retryWeight: string;
   /** Absent = the default sequence explorer (older evidence has no such field). */
   readonly explorer?: 'model';
+  /** 'v2' = per-trial focus generator (ADR-0014). Absent = v1 (all evidence before ADR-0014). */
+  readonly profile?: 'v2';
 }
 
 /** Trials generated per fast-check call; generation is lazy across batches. */
@@ -61,30 +71,38 @@ export function seededSource(
   options: SeededOptions = {},
 ): SeededSource {
   const retryWeight = options.retryWeight ?? RETRY_WEIGHT;
+  const profile = options.profile ?? DEFAULT_PROFILE;
   if (!Number.isInteger(retryWeight) || retryWeight < 0 || retryWeight > 100) throw new RangeError(`retryWeight must be an integer in [0, 100], got ${retryWeight}`);
+  if (options.profile !== undefined && options.profile !== 'v1' && options.profile !== 'v2') throw new RangeError(`unknown generator profile ${String(options.profile)}`);
   const generator: GeneratorDescriptor = {
     name: 'fast-check',
     version: fc.__version,
-    method: 'sample(array(step), path=batchStart); step = fresh domain action | verbatim retry of an earlier step',
+    method:
+      profile === 'v2'
+        ? 'sample(nat(focus).chain(focus => array(step(focus))), path=batchStart); step = fresh domain action for the trial focus | verbatim retry of an earlier step'
+        : 'sample(array(step), path=batchStart); step = fresh domain action | verbatim retry of an earlier step',
     seed,
     numRuns: Math.max(0, count),
     minLength: 1,
     maxLength: maxSteps,
     retryWeight: `${retryWeight}/${retryWeight + FRESH_WEIGHT}`,
+    ...(profile === 'v2' ? { profile: 'v2' as const } : {}),
   };
   const total = Math.max(0, count);
   const sequences: Iterable<Action[]> = {
     *[Symbol.iterator]() {
       if (total === 0) return;
-      const step = fc.record({
-        fresh: domain.actionArbitrary(initial),
-        retry:
-          retryWeight === 0
-            ? fc.constant(false)
-            : fc.oneof({ weight: FRESH_WEIGHT, arbitrary: fc.constant(false) }, { weight: retryWeight, arbitrary: fc.constant(true) }),
-        back: fc.nat({ max: 7 }),
-      });
-      const sequence = fc.array(step, { minLength: 1, maxLength: maxSteps });
+      const retry =
+        retryWeight === 0
+          ? fc.constant(false)
+          : fc.oneof({ weight: FRESH_WEIGHT, arbitrary: fc.constant(false) }, { weight: retryWeight, arbitrary: fc.constant(true) });
+      const stepWith = (fresh: fc.Arbitrary<Action>) => fc.record({ fresh, retry, back: fc.nat({ max: 7 }) });
+      const sequence =
+        profile === 'v2'
+          ? fc
+              .nat({ max: FOCUS_RANGE - 1 })
+              .chain((focus) => fc.array(stepWith(domain.actionArbitrary(initial, { focus })), { minLength: 1, maxLength: maxSteps }))
+          : fc.array(stepWith(domain.actionArbitrary(initial)), { minLength: 1, maxLength: maxSteps });
       for (let start = 0; start < total; start += SEEDED_BATCH_SIZE) {
         const size = Math.min(SEEDED_BATCH_SIZE, total - start);
         const batch = fc.sample(sequence, { seed, path: String(start), numRuns: size });

@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T06:11:15.459Z",
+  "date": "2026-12-14T06:35:53.428Z",
   "results": [
     {
       "id": "M01",
@@ -111,7 +111,7 @@
       "description": "seeded retries disabled",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "8 tests failed"
+      "detail": "10 tests failed"
     },
     {
       "id": "M17",
@@ -160,7 +160,7 @@
       "description": "lazy batches start at the wrong run index",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "6 tests failed"
+      "detail": "8 tests failed"
     },
     {
       "id": "M24",
@@ -342,7 +342,7 @@
       "description": "verify ignores the requested explorer",
       "file": "src/application/verify.ts",
       "status": "killed",
-      "detail": "3 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M51",
@@ -397,6 +397,27 @@
       "id": "M58",
       "description": "--allow-non-independent relaxes the held-out-target rule",
       "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M59",
+      "description": "default generator silently falls back to v1",
+      "file": "src/strategies/seeded.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M60",
+      "description": "v2 trials lose their focus",
+      "file": "src/strategies/seeded.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M61",
+      "description": "v2 drops long-tail request keys",
+      "file": "src/domains/rewards/generators.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },

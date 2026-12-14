@@ -68,6 +68,9 @@ const MUTANTS = [
   ['M56', 'non-independent held-out run labelled as independent', 'src/application/benchmark.ts', 'if (!heldout.authorIndependent || !suite.authorship.independent) {', 'if (!suite.authorship.independent) {'],
   ['M57', 'seal accepts a non-independent author without the explicit flag', 'src/application/heldout.ts', 'else if (!suite.authorship.independent && !policy.allowNonIndependent) {', 'else if (false) {'],
   ['M58', '--allow-non-independent relaxes the held-out-target rule', 'src/application/heldout.ts', 'if (!allowPublic) problems.push(`${d.target} is not a held-out target', 'if (!allowPublic && !policy.allowNonIndependent) problems.push(`${d.target} is not a held-out target'],
+  ['M59', 'default generator silently falls back to v1', 'src/strategies/seeded.ts', "export const DEFAULT_PROFILE: GeneratorProfile = 'v2';", "export const DEFAULT_PROFILE: GeneratorProfile = 'v1';"],
+  ['M60', 'v2 trials lose their focus', 'src/strategies/seeded.ts', '.chain((focus) => fc.array(stepWith(domain.actionArbitrary(initial, { focus })), { minLength: 1, maxLength: maxSteps }))', '.chain(() => fc.array(stepWith(domain.actionArbitrary(initial)), { minLength: 1, maxLength: maxSteps }))'],
+  ['M61', 'v2 drops long-tail request keys', 'src/domains/rewards/generators.ts', "{ weight: 1, arbitrary: fc.constantFrom('k4', 'k5', 'k6', 'k7', 'k8') }", "{ weight: 1, arbitrary: fc.constantFrom('k1') }"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

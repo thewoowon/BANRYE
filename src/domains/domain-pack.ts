@@ -38,6 +38,11 @@ export interface ModelCommand<S = unknown> {
  * the trusted oracles, an engine-owned initial fixture, and search material.
  * A domain pack never imports a system under test.
  */
+/** Per-trial generation context (ADR-0014). `focus` is an opaque non-negative integer chosen once per trial. */
+export interface GenerationContext {
+  readonly focus: number;
+}
+
 export interface DomainPack<S = unknown, R = unknown, I = unknown> {
   readonly id: string;
   readonly contractVersion: string;
@@ -59,8 +64,12 @@ export interface DomainPack<S = unknown, R = unknown, I = unknown> {
   canonicalizeState(state: S): S;
   readonly oracles: OracleRegistry;
   targetedScenarios(initial: I): readonly Scenario[];
-  /** Action generator for seeded exploration (fast-check). */
-  actionArbitrary(initial: I): Arbitrary<Action>;
+  /**
+   * Action generator for seeded exploration (fast-check). Without a context: the v1
+   * generator (independent steps). With a context: the generator for one trial whose
+   * steps share `focus` (ADR-0014; the domain maps it to an entity it concentrates on).
+   */
+  actionArbitrary(initial: I, context?: GenerationContext): Arbitrary<Action>;
   /** Candidate simpler replacements for one action, in deterministic preference order. */
   simplifyAction(action: Action, initial: I): readonly Action[];
   /**

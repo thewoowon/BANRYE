@@ -77,6 +77,8 @@ const generatorSchema = z.strictObject({
   retryWeight: z.string(),
   /** Absent = sequence explorer (default; all evidence before ADR-0012). */
   explorer: z.literal('model').optional(),
+  /** Absent = v1 generator (all evidence before ADR-0014). */
+  profile: z.literal('v2').optional(),
 });
 
 export const originSchema = z.discriminatedUnion('kind', [

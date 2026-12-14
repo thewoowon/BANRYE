@@ -37,6 +37,11 @@
 - `report.md` — human-readable report with the mandatory non-blind/exploratory caveat.
 Cells are not persisted as run directories; `banrye audit` does not apply to them.
 
+## Generator profile (ADR-0014)
+A seeded generator descriptor (`manifest.strategies.generator`, a seeded finding's `origin.generator`) carries
+`profile: "v2"` when the per-trial focus generator produced the trials (default since ADR-0014); the field is
+absent for v1 and in all earlier evidence.
+
 ## Explorer (ADR-0012)
 `manifest.strategies.generator` and a seeded finding's `origin.generator` carry `explorer: "model"` when the
 model explorer produced the trials; the field is absent for the default sequence explorer (and in all
