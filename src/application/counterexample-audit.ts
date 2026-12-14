@@ -63,8 +63,14 @@ export async function auditCounterexample(
   const parsed = domain.initialSchema.safeParse(domain.initialState());
   if (!parsed.success) throw new InternalError(`domain ${domain.id} produced an invalid initial state`);
   const initial: unknown = parsed.data;
-  const replay = (entry: TargetEntry, seq: readonly Action[]): Promise<TrialRecord> =>
-    runTrial({ adapter: entry.createAdapter(), domain, rules: authority.authoritative, initial, actions: seq, deadline: Date.now() + budget.maxDurationMs });
+  const replay = async (entry: TargetEntry, seq: readonly Action[]): Promise<TrialRecord> => {
+    const adapter = entry.createAdapter();
+    try {
+      return await runTrial({ adapter, domain, rules: authority.authoritative, initial, actions: seq, deadline: Date.now() + budget.maxDurationMs });
+    } finally {
+      await adapter.dispose?.();
+    }
+  };
   const fingerprint = (r: TrialRecord) => canonicalHash({ status: r.status, failedStepIndex: r.failedStepIndex, violatedRules: r.violatedRules, steps: r.steps });
 
   const first = await replay(target, actions);

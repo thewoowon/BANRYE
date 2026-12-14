@@ -49,7 +49,7 @@ describe('M13: reproduction requires the same step index', () => {
 describe('M14: non-fixture references are rejected by policy, not only by lookup', () => {
   it.each(['../repo', 'https://example.com', 'file:/etc/passwd', 'npm:pkg', 'FIXTURE:rewards'])('%s', (ref) => {
     expect(() => resolveTarget(ref)).toThrow(ConfigError);
-    expect(() => resolveTarget(ref)).toThrow(/M1 executes only repository-owned synthetic fixtures/);
+    expect(() => resolveTarget(ref)).toThrow(/only repository-owned synthetic fixtures .* run in process/);
   });
   it('well-formed but unregistered fixture refs are rejected by lookup', () => {
     expect(() => resolveTarget('fixture:payments')).toThrow(/unknown fixture target/);

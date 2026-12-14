@@ -33,8 +33,8 @@ describe('architecture boundaries (G13 code inspection)', () => {
     }
   });
 
-  it('domain packs, oracles, strategies, harness and evidence never import fixtures, targets, application or cli', async () => {
-    for (const dir of ['src/domains', 'src/oracle', 'src/strategies', 'src/harness', 'src/evidence', 'src/specification', 'src/planner']) {
+  it('domain packs, oracles, strategies, harness, evidence and the runner never import fixtures, targets, application or cli', async () => {
+    for (const dir of ['src/domains', 'src/oracle', 'src/strategies', 'src/harness', 'src/evidence', 'src/specification', 'src/planner', 'src/runner']) {
       for (const file of await sourceFiles(dir)) {
         for (const spec of await imports(file)) {
           const mod = resolvedModule(file, spec);
@@ -75,13 +75,32 @@ describe('architecture boundaries (G13 code inspection)', () => {
   });
 
   it('no process spawning, network clients, dynamic code evaluation or LLM SDKs in engine or fixtures', async () => {
+    // ADR-0015: the isolated runner's two boundary files may spawn processes (the docker CLI only);
+    // only docker.ts may read the host environment (to pass the docker CLI a minimal allowlist).
+    const SPAWN_ALLOWED = new Set(['src/runner/docker.ts', 'src/runner/protocol.ts']);
+    const ENV_ALLOWED = new Set(['src/runner/docker.ts']);
     const forbiddenImports = /^(node:)?(child_process|net|http|https|http2|dgram|tls|worker_threads|vm|cluster)$|openai|anthropic|langchain|docker/;
     for (const file of [...(await sourceFiles('src')), ...(await sourceFiles('fixtures'))]) {
       const text = await readFile(join(ROOT, file), 'utf8');
-      for (const spec of await imports(file)) expect(forbiddenImports.test(spec), `${file} imports ${spec}`).toBe(false);
+      for (const spec of await imports(file)) {
+        const allowed = SPAWN_ALLOWED.has(file) && /^node:child_process$/.test(spec);
+        const bare = !spec.startsWith('.');
+        expect(!allowed && bare && forbiddenImports.test(spec), `${file} imports ${spec}`).toBe(false);
+      }
       expect(/\beval\s*\(|new\s+Function\s*\(|\bimport\s*\(/.test(text), `${file} uses dynamic evaluation/import`).toBe(false);
-      expect(/process\.env/.test(text), `${file} reads environment variables`).toBe(false);
+      if (!ENV_ALLOWED.has(file)) expect(/process\.env/.test(text), `${file} reads environment variables`).toBe(false);
       expect(/\bfetch\s*\(/.test(text), `${file} performs network fetch`).toBe(false);
+    }
+  });
+
+  it('the runner spawns only the docker CLI, never a shell, and passes it a minimal environment', async () => {
+    for (const file of ['src/runner/docker.ts', 'src/runner/protocol.ts']) {
+      const text = await readFile(join(ROOT, file), 'utf8');
+      const calls = [...text.matchAll(/\bspawn(?:Sync)?\(\s*([^,]+),/g)].map((m) => (m[1] as string).trim());
+      expect(calls.length, file).toBeGreaterThan(0);
+      for (const bin of calls) expect(bin, `${file} spawns ${bin}`).toBe("'docker'");
+      expect(/shell\s*:\s*true/.test(text), `${file} enables a shell`).toBe(false);
+      for (const line of text.split('\n').filter((l) => /\bspawn(?:Sync)?\(/.test(l))) expect(line, `${file}: every spawn must pass env: dockerEnv()`).toMatch(/env:\s*dockerEnv\(\)/);
     }
   });
 

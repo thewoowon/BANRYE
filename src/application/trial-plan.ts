@@ -1,4 +1,4 @@
-import type { Action, Budget, TrialStatus } from '../core/types.js';
+import type { Action, Budget, TargetAdapter, TrialStatus } from '../core/types.js';
 import { InternalError } from '../core/errors.js';
 import type { AnyDomainPack } from '../domains/domain-pack.js';
 import type { AuthoritativeRule } from '../oracle/registry.js';
@@ -119,13 +119,26 @@ export async function executePlan(args: {
   readonly signal?: AbortSignal;
   readonly progress: (line: string) => void;
 }): Promise<ExecutionResult> {
-  const { plan, domain, rules, initial, deadline, signal, progress } = args;
-  const { planned, explorer } = plan;
   const executed: ExecutedTrial[] = [];
   const skipped: SkippedTrials[] = [];
-  if (rules.length === 0) return { executed, skipped, terminationReason: 'no_authoritative_rules' };
+  if (args.rules.length === 0) return { executed, skipped, terminationReason: 'no_authoritative_rules' };
 
   const adapter = args.target.createAdapter();
+  try {
+    return await runPlanned(args, adapter, executed, skipped);
+  } finally {
+    await adapter.dispose?.();
+  }
+}
+
+async function runPlanned(
+  args: Parameters<typeof executePlan>[0],
+  adapter: TargetAdapter,
+  executed: ExecutedTrial[],
+  skipped: SkippedTrials[],
+): Promise<ExecutionResult> {
+  const { plan, domain, rules, initial, deadline, signal, progress } = args;
+  const { planned, explorer } = plan;
   for (let i = 0; i < planned.length; i++) {
     const pending = planned[i] as PlannedTrial;
     const remaining = planned.length - i;

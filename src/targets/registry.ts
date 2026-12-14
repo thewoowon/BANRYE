@@ -1,5 +1,8 @@
+import { isAbsolute, join, relative, sep } from 'node:path';
 import type { TargetAdapter } from '../core/types.js';
 import { ConfigError } from '../core/errors.js';
+import { checkApproval, listSourceFiles, loadTargetManifest } from '../runner/manifest.js';
+import { ContainerTargetAdapter } from '../runner/container-target.js';
 import { REWARDS_VARIANTS, createRewardsAdapter, createServiceAdapter, type RewardsVariant } from '../../fixtures/rewards/adapter.js';
 import { HELDOUT_VARIANTS, type HeldoutVariant } from '../../fixtures/rewards/heldout/index.js';
 
@@ -16,6 +19,10 @@ export interface TargetEntry {
   readonly description: string;
   /** Repository-relative source files hashed into the target content hash (read, never executed). */
   readonly sourceFiles: readonly string[];
+  /** How the target executes. Absent = in-process trusted fixture. */
+  readonly execution?: 'in-process-trusted-fixture' | 'container-isolated';
+  /** Domain contract version the target declares (container targets); checked against the domain pack. */
+  readonly contractVersion?: string;
   createAdapter(): TargetAdapter;
 }
 
@@ -86,11 +93,59 @@ export function listTargets(): readonly TargetEntry[] {
   return [...TARGETS.values()];
 }
 
-export function resolveTarget(ref: string): TargetEntry {
+const CONTAINER_REF = /^container:(.+)$/;
+export const SHIM_DIR = 'runner/shim';
+
+export interface ResolveOptions {
+  /** Package root: container manifest paths in refs are relative to it. Required for container targets. */
+  readonly root?: string;
+  /** Refuse unapproved container targets at resolution time (default true; `inspect` passes false). */
+  readonly requireApproval?: boolean;
+}
+
+/**
+ * `container:<root-relative path to a banrye.target/v1 manifest>` (ADR-0015): executed only in the
+ * isolated container runner, only after an approval bound to the manifest + source content hash.
+ */
+function containerEntry(ref: string, manifestRel: string, options: ResolveOptions): TargetEntry {
+  const root = options.root;
+  if (!root) throw new ConfigError(`container target ${ref} needs the package root to resolve its manifest`);
+  // Refs are recorded in evidence; an absolute path would publish the local directory layout.
+  if (isAbsolute(manifestRel)) throw new ConfigError(`container target path must be relative to the package root: ${manifestRel}`);
+  const manifestPath = join(root, manifestRel);
+  const target = loadTargetManifest(manifestPath);
+  if (options.requireApproval ?? true) checkApproval(target);
+  const rel = (abs: string) => relative(root, abs).split(sep).join('/');
+  const shimDir = join(root, SHIM_DIR);
+  return {
+    ref,
+    id: target.manifest.id,
+    domain: target.manifest.domain,
+    variant: target.manifest.variant,
+    description: target.manifest.description,
+    execution: 'container-isolated',
+    contractVersion: target.manifest.contractVersion,
+    sourceFiles: [
+      rel(manifestPath),
+      ...target.sourceFiles.map((f) => rel(join(target.sourceDir, f))),
+      ...listSourceFiles(shimDir).map((f) => `${SHIM_DIR}/${f}`),
+    ],
+    createAdapter: () => {
+      // Re-check at execution time: the source may have changed since resolution.
+      const current = loadTargetManifest(manifestPath);
+      checkApproval(current);
+      return new ContainerTargetAdapter({ target: current, shimDir });
+    },
+  };
+}
+
+export function resolveTarget(ref: string, options: ResolveOptions = {}): TargetEntry {
+  const container = CONTAINER_REF.exec(ref);
+  if (container) return containerEntry(ref, container[1] as string, options);
   if (!FIXTURE_REF.test(ref)) {
     throw new ConfigError(
-      `target "${ref}" rejected: M1 executes only repository-owned synthetic fixtures (fixture:<name>[:<variant>]). ` +
-        'Arbitrary projects, paths, URLs and packages are not executable before the isolated runner (M3) exists.',
+      `target "${ref}" rejected: only repository-owned synthetic fixtures (fixture:<name>[:<variant>]) run in process; ` +
+        'anything else must be an approved container target (container:<manifest path>, executed only in the isolated runner).',
     );
   }
   const entry = TARGETS.get(ref);
