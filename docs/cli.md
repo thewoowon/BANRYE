@@ -40,8 +40,8 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
 apply per cell; `--seeds` defaults to 20 (seeds 1..20); comparators default to all of `A-targeted`,
-`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`, `C-model`,
-`C-model-only`. Output:
+`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`, `C-gen-v2`,
+`C-seeded-v2`, `C-model`, `C-model-only`. Output:
 `<out>/benchmarks/<bench-id>/{manifest.json, results.json, report.md}`. Cell runs are executed with
 `persist: false` (no per-cell run directory); every detected cell records its minimized trace in
 `results.json`, so it can be re-run with `verify`-equivalent inputs. See `docs/benchmark-protocol.md`.
