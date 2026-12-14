@@ -102,8 +102,12 @@ export async function imageExists(tag: string): Promise<boolean> {
 }
 
 /** Builds an image with no network and no pulls: base images must already be present locally. */
+export function buildArgs(contextDir: string, dockerfile: string, tag: string): string[] {
+  return ['build', '--network', 'none', '--pull=false', '--quiet', '--file', dockerfile, '--tag', tag, contextDir];
+}
+
 export async function buildImage(contextDir: string, dockerfile: string, tag: string): Promise<void> {
-  const r = await docker(['build', '--network', 'none', '--pull=false', '--quiet', '--file', dockerfile, '--tag', tag, contextDir], 600_000);
+  const r = await docker(buildArgs(contextDir, dockerfile, tag), 600_000);
   if (r.code !== 0) throw new ConfigError(`image build failed for ${tag} (network disabled, no pull): ${r.stderr.trim().slice(-800)}`);
 }
 
@@ -123,13 +127,27 @@ export async function removeOwnedContainers(token = OWNER_TOKEN): Promise<void> 
 }
 
 let exitHookInstalled = false;
-/** Last-resort cleanup if the engine process exits while containers are still running. */
+const TERMINATING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
+
+function removeOwnedContainersSync(): void {
+  const ids = spawnSync('docker', ['ps', '--all', '--quiet', '--filter', `label=${MANAGED_LABEL}=${OWNER_TOKEN}`], { env: dockerEnv(), encoding: 'utf8', timeout: 20_000 });
+  const list = (ids.stdout ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
+  if (list.length > 0) spawnSync('docker', ['rm', '--force', ...list], { env: dockerEnv(), timeout: 60_000 });
+}
+
+/**
+ * Last-resort cleanup if the engine process ends while containers still exist: on normal exit and on
+ * SIGINT/SIGTERM/SIGHUP (which would otherwise terminate Node without an 'exit' event). After cleanup the
+ * signal is re-raised so the process still terminates the way the sender expects.
+ */
 export function installExitCleanup(): void {
   if (exitHookInstalled) return;
   exitHookInstalled = true;
-  process.once('exit', () => {
-    const ids = spawnSync('docker', ['ps', '--all', '--quiet', '--filter', `label=${MANAGED_LABEL}=${OWNER_TOKEN}`], { env: dockerEnv(), encoding: 'utf8' });
-    const list = (ids.stdout ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
-    if (list.length > 0) spawnSync('docker', ['rm', '--force', ...list], { env: dockerEnv() });
-  });
+  process.once('exit', removeOwnedContainersSync);
+  for (const signal of TERMINATING_SIGNALS) {
+    process.once(signal, () => {
+      removeOwnedContainersSync();
+      process.kill(process.pid, signal);
+    });
+  }
 }

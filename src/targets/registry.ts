@@ -3,6 +3,7 @@ import type { TargetAdapter } from '../core/types.js';
 import { ConfigError } from '../core/errors.js';
 import { checkApproval, listSourceFiles, loadTargetManifest } from '../runner/manifest.js';
 import { ContainerTargetAdapter } from '../runner/container-target.js';
+import { requireIsolation } from '../runner/docker.js';
 import { REWARDS_VARIANTS, createRewardsAdapter, createServiceAdapter, type RewardsVariant } from '../../fixtures/rewards/adapter.js';
 import { HELDOUT_VARIANTS, type HeldoutVariant } from '../../fixtures/rewards/heldout/index.js';
 
@@ -23,6 +24,8 @@ export interface TargetEntry {
   readonly execution?: 'in-process-trusted-fixture' | 'container-isolated';
   /** Domain contract version the target declares (container targets); checked against the domain pack. */
   readonly contractVersion?: string;
+  /** Checks execution prerequisites (e.g. isolation) before anything runs; throws ConfigError if unmet. */
+  preflight?(): Promise<void>;
   createAdapter(): TargetAdapter;
 }
 
@@ -130,6 +133,9 @@ function containerEntry(ref: string, manifestRel: string, options: ResolveOption
       ...target.sourceFiles.map((f) => rel(join(target.sourceDir, f))),
       ...listSourceFiles(shimDir).map((f) => `${SHIM_DIR}/${f}`),
     ],
+    preflight: async () => {
+      await requireIsolation();
+    },
     createAdapter: () => {
       // Re-check at execution time: the source may have changed since resolution.
       const current = loadTargetManifest(manifestPath);

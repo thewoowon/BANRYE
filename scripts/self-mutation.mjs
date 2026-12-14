@@ -71,13 +71,29 @@ const MUTANTS = [
   ['M59', 'default generator silently falls back to v1', 'src/strategies/seeded.ts', "export const DEFAULT_PROFILE: GeneratorProfile = 'v2';", "export const DEFAULT_PROFILE: GeneratorProfile = 'v1';"],
   ['M60', 'v2 trials lose their focus', 'src/strategies/seeded.ts', '.chain((focus) => fc.array(stepWith(domain.actionArbitrary(initial, { focus })), { minLength: 1, maxLength: maxSteps }))', '.chain(() => fc.array(stepWith(domain.actionArbitrary(initial)), { minLength: 1, maxLength: maxSteps }))'],
   ['M61', 'v2 drops long-tail request keys', 'src/domains/rewards/generators.ts', "{ weight: 1, arbitrary: fc.constantFrom('k4', 'k5', 'k6', 'k7', 'k8') }", "{ weight: 1, arbitrary: fc.constantFrom('k1') }"],
+  ['M62', 'runner: target container gets the default bridge network', 'src/runner/docker.ts', "'--network', network === 'none' ? 'none' : `container:${network.container}`,", "'--network', network === 'none' ? 'bridge' : `container:${network.container}`,"],
+  ['M63', 'runner: writable root filesystem', 'src/runner/docker.ts', "    '--read-only',\n", ''],
+  ['M64', 'runner: containers run as root', 'src/runner/docker.ts', "'--user', '65534:65534',", "'--user', '0:0',"],
+  ['M65', 'runner: capabilities kept', 'src/runner/docker.ts', "'--cap-drop', 'ALL',", "'--cap-drop', 'NET_RAW',"],
+  ['M66', 'runner: docker CLI inherits the whole host environment', 'src/runner/docker.ts', 'const env: NodeJS.ProcessEnv = {};', 'const env: NodeJS.ProcessEnv = { ...source };'],
+  ['M67', 'runner: image build may use the network', 'src/runner/docker.ts', "return ['build', '--network', 'none', '--pull=false',", "return ['build', '--pull=false',"],
+  ['M68', 'runner: approval hash not compared', 'src/runner/manifest.ts', 'if (approval.data.sourceHash !== target.sourceHash) {', 'if (false) {'],
+  ['M69', 'runner: approval not re-checked at execution time', 'src/targets/registry.ts', '      checkApproval(current);\n', ''],
+  ['M70', 'runner: manifest accepts unknown fields', 'src/runner/manifest.ts', 'export const targetManifestSchema = z.strictObject({', 'export const targetManifestSchema = z.looseObject({'],
+  ['M71', 'runner: adapter output unbounded', 'src/runner/container-target.ts', '      limits.maxLineBytes,\n', '      1 << 30,\n'],
+  ['M72', 'runner: teardown leaves the target container', 'src/runner/container-target.ts', 'await Promise.all([removeContainer(this.shimName), removeContainer(this.sutName)]);', 'await removeContainer(this.shimName);'],
+  ['M73', 'runner: pod with a step still running is reused', 'src/runner/container-target.ts', 'if (pod.channel.busy || !pod.channel.usable) await discard();', 'if (!pod.channel.usable) await discard();'],
+  ['M74', 'runner: no isolation preflight before a run', 'src/application/verify.ts', '  await target.preflight?.();\n', ''],
+  ['M75', 'runner: channel timeout never fires', 'src/runner/protocol.ts', 'const timer = setTimeout(() => this.fail(new ProtocolError(`no response to ${op} within ${timeoutMs} ms`)), timeoutMs);', 'const timer = setTimeout(() => undefined, timeoutMs);'],
+  // Needs dist/: the CLI signal test runs the built CLI as a child process.
+  ['M76', 'runner: no container cleanup when the CLI is interrupted', 'src/runner/docker.ts', 'for (const signal of TERMINATING_SIGNALS) {', 'for (const signal of [] as typeof TERMINATING_SIGNALS[number][]) {', { build: true }],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
 const onlyIdx = process.argv.indexOf('--only');
 const only = onlyIdx > 0 ? new Set(process.argv[onlyIdx + 1].split(',')) : null;
 const results = [];
-for (const [id, description, file, from, to] of MUTANTS) {
+for (const [id, description, file, from, to, options = {}] of MUTANTS) {
   if (only && !only.has(id)) continue;
   const original = readFileSync(file, 'utf8');
   const occurrences = original.split(from).length - 1;
@@ -89,6 +105,7 @@ for (const [id, description, file, from, to] of MUTANTS) {
   let status;
   let detail = '';
   try {
+    if (options.build) execFileSync('pnpm', ['-s', 'build'], { stdio: 'pipe', timeout: 300_000 });
     execFileSync('pnpm', ['-s', 'vitest', 'run', '--reporter=dot'], { stdio: 'pipe', timeout: 300_000 });
     status = 'survived';
   } catch (error) {
@@ -98,6 +115,7 @@ for (const [id, description, file, from, to] of MUTANTS) {
     detail = failed ? `${failed[1]} tests failed` : 'suite failed (compile/runtime)';
   } finally {
     writeFileSync(file, original);
+    if (options.build) execFileSync('pnpm', ['-s', 'build'], { stdio: 'pipe', timeout: 300_000 });
   }
   results.push({ id, description, file, status, detail });
   console.log(`${id} ${status.padEnd(8)} ${description}${detail ? ` (${detail})` : ''}`);

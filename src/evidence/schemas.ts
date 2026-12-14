@@ -61,7 +61,7 @@ export const targetDescriptorSchema = z.strictObject({
   domain: z.string(),
   variant: z.string(),
   description: z.string(),
-  execution: z.literal('in-process-trusted-fixture'),
+  execution: z.enum(['in-process-trusted-fixture', 'container-isolated']),
   contentHash: nullableHash,
   sourceFiles: z.array(z.strictObject({ path: z.string(), sha256: nullableHash })),
 });

@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-14T06:35:53.428Z",
+  "date": "2026-12-14T07:27:27.250Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "20 tests failed"
+      "detail": "21 tests failed"
     },
     {
       "id": "M02",
@@ -76,7 +76,7 @@
       "description": "canonical JSON stops sorting keys",
       "file": "src/core/canonical-json.ts",
       "status": "killed",
-      "detail": "5 tests failed"
+      "detail": "7 tests failed"
     },
     {
       "id": "M12",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "29 tests failed"
+      "detail": "30 tests failed"
     },
     {
       "id": "M19",
@@ -420,6 +420,111 @@
       "file": "src/domains/rewards/generators.ts",
       "status": "killed",
       "detail": "1 tests failed"
+    },
+    {
+      "id": "M62",
+      "description": "runner: target container gets the default bridge network",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M63",
+      "description": "runner: writable root filesystem",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M64",
+      "description": "runner: containers run as root",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M65",
+      "description": "runner: capabilities kept",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M66",
+      "description": "runner: docker CLI inherits the whole host environment",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M67",
+      "description": "runner: image build may use the network",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M68",
+      "description": "runner: approval hash not compared",
+      "file": "src/runner/manifest.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M69",
+      "description": "runner: approval not re-checked at execution time",
+      "file": "src/targets/registry.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M70",
+      "description": "runner: manifest accepts unknown fields",
+      "file": "src/runner/manifest.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M71",
+      "description": "runner: adapter output unbounded",
+      "file": "src/runner/container-target.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M72",
+      "description": "runner: teardown leaves the target container",
+      "file": "src/runner/container-target.ts",
+      "status": "killed",
+      "detail": "6 tests failed"
+    },
+    {
+      "id": "M73",
+      "description": "runner: pod with a step still running is reused",
+      "file": "src/runner/container-target.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M74",
+      "description": "runner: no isolation preflight before a run",
+      "file": "src/application/verify.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M75",
+      "description": "runner: channel timeout never fires",
+      "file": "src/runner/protocol.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M76",
+      "description": "runner: no container cleanup when the CLI is interrupted",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
     },
     {
       "id": "M28",

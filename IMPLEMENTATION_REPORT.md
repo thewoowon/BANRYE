@@ -684,3 +684,96 @@ M3(격리 러너, 실제 대상)는 아직 시작하지 않았다.
 **다음 원칙**: 이 결함들은 이제 엔진 작성자에게 공개됐다. 위 약점을 보고 생성기를 고치면 같은 봉인에 대한 재실행은 자동으로 `re-run #N (post-hoc)`로 표시된다. 개선 효과는 새 held-out(가능하면 사람 작성자)으로만 판단한다.
 
 **실행 후 테스트 수정 1건**: `tests/integration/cli.test.ts`의 inspect 테스트는 "등록된 대상 = 공개 스위트"를 가정하고 있었다. held-out 변형을 등록하면 이 가정이 깨지므로, 기대값을 "공개 스위트 + 등록된 held-out 변형"으로 고쳤다. 엔진 코드는 바뀌지 않았다(엔진 해시가 동결 값 `sha256:1b0fa53b…`와 같다). 검증 결과: `pnpm check` 320개 통과.
+
+## 21. M3: 격리 컨테이너 러너 (브랜치 `m3/isolated-runner`, ADR-0015)
+(§20은 generator v2와 예비 시험 2차 결과 자리로, `m2/generator-v2` 브랜치에서 작성한다.)
+
+### 21.1 왜 했나
+M0–M2는 저장소 안의 합성 fixture만 같은 프로세스에서 실행했다. 상품이 되려면 남이 만든 서비스, 즉 신뢰할 수 없는 코드를 검증해야 한다. 그래서 핸드오프 05가 M3 전제로 요구한 격리 조건을 구현했다. 언어에 묶이지 않도록 HTTP/JSON으로 접근한다.
+
+### 21.2 구성
+- **대상 매니페스트** `banrye.target/v1`
+  - strict 스키마다. mounts·env·privileged·network·capAdd·headers 같은 필드는 거부한다.
+  - 주소는 loopback만 허용한다.
+- **승인** `banrye target approve --manifest … --by …`
+  - 매니페스트와 빌드 컨텍스트 전체의 해시에 묶인다.
+  - 해석할 때와 어댑터를 만들 때 두 번 확인한다. 1바이트만 바뀌어도 거부한다.
+  - 교체할 때 이전 기록을 보존한다.
+- **빌드**: 일회용 복사본에서 `--network none --pull=false`로 빌드한다. 베이스 이미지는 로컬에 미리 있어야 한다.
+- **포드**
+  - 대상 컨테이너는 `--network none`이다.
+  - 신뢰된 어댑터 shim(`runner/shim`, Python 표준 라이브러리만 사용)은 대상의 loopback만 공유한다.
+  - 엔진과 shim은 stdio JSON Lines(`banrye.target-protocol/v1`)로 통신한다.
+  - 두 컨테이너 모두 `--read-only`, `/tmp` tmpfs(noexec), uid 65534, `--cap-drop ALL`, no-new-privileges, pids/memory/cpu 제한, `--ipc none`이 걸린다. 마운트·환경변수·포트는 없다.
+- **수명주기**
+  - 세션마다 reset하고, 하네스의 fresh-state guard가 매번 확인한다.
+  - 다음 경우 포드를 폐기한다: 타임아웃, 출력 한도 초과, 잘못된 출력, 중단, close 시점에 진행 중인 단계.
+  - 사용 후 `dispose()`를 호출한다. 프로세스 종료와 SIGINT·SIGTERM·SIGHUP에는 라벨 기준으로 정리한다.
+- **거부**: verify는 run 디렉터리를 만들기 전에 docker 데몬을 확인한다. 실패하면 종료 코드 3이고, in-process로 대신 실행하는 경로는 없다.
+- **증거**
+  - ref는 `container:<패키지 루트 기준 경로>`다.
+  - `target.execution: "container-isolated"`를 기록한다.
+  - content hash는 매니페스트, 빌드 컨텍스트, shim을 포함한다. replay는 승인과 해시를 다시 확인한다.
+- **예제**
+  - `examples/rewards-http/`: `docs/rewards-domain.md`만 보고 작성한 Python 서비스. correct와 `duplicate-credit` 두 매니페스트가 있다.
+  - `tests/containers/misbehaving/`: 응답 지연, 과대 응답, 비JSON 응답을 내는 테스트 전용 대상.
+
+### 21.3 작업 중 바로잡은 것
+- **source hash의 순환**: 매니페스트와 승인 파일이 빌드 컨텍스트 안에 있으면 승인 파일이 해시를 바꾼다. 빌드 컨텍스트를 `service/` 하위로 분리했다.
+- **심볼릭 링크**: 소스 목록이 `statSync`를 써서 링크를 따라갔다. `lstatSync`로 바꾸고 링크와 특수 파일을 거부한다.
+- **정리 누락(실제 결함)**: 변이 실행 중 대상 컨테이너가 남는 것을 발견했다(M72 변이 실행, vitest 워커 종료).
+  - 원인: Node는 SIGINT·SIGTERM으로 끝날 때 `exit` 이벤트를 내지 않는다. CLI를 Ctrl-C로 멈추면 컨테이너가 남았다.
+  - 수정: 신호 처리기에서 동기 정리를 한 뒤 같은 신호를 다시 보낸다.
+  - 회귀 테스트: 빌드된 CLI를 자식 프로세스로 실행해 SIGINT와 SIGTERM으로 중단해 본다. 변이 M76으로 이 테스트가 결함을 잡는지 확인했다.
+- **아키텍처 테스트**: child_process·process.env 금지 규칙을 없애지 않고 허용 목록으로 좁혔다.
+  - spawn은 `src/runner/{docker,protocol}.ts`에서만, `docker` 바이너리만, 셸 없이 할 수 있다.
+  - spawn할 때는 항상 `env: dockerEnv()`를 쓴다.
+
+### 21.4 검증 (실제 실행, Docker 28 / Docker Desktop arm64)
+**`tests/integration/container-runner.test.ts`** (실제 데몬 사용. docker나 베이스 이미지가 없으면 이유를 출력하고 skip):
+- **종단 실행**: correct 대상 30회 시행에서 위반이 없었고, 종료 코드 0이다.
+  - `duplicate-credit` 대상에서는 INV-002를 2동작으로 최소화했다.
+  - 새 포드에서 replay해 재현됐다.
+- **승인**: 다음 세 경우 모두 거부된다.
+  - 미승인 대상;
+  - 해석 뒤 소스가 바뀐 경우(어댑터 생성 시점에 거부);
+  - 매니페스트만 바뀐 경우.
+- **격리**: 모든 컨테이너의 HostConfig를 검사했다(네트워크, ReadonlyRootfs, CapDrop, Privileged, SecurityOpt, Binds/Mounts, User, Env).
+  - 대상 내부에서도 확인했다: uid가 65534이고, 1.1.1.1:53·host.docker.internal·DNS로 나갈 수 없다.
+  - docker.sock, 루트 쓰기, ~/.ssh가 모두 없고, 호스트 환경변수 canary가 보이지 않는다.
+- **오작동 대상**
+  - 응답 지연, 3 MiB 응답, 비JSON 응답은 해당 단계의 target error가 된다. 이때 포드는 유지된다.
+  - 200 KB 관측(한도 64 KiB)은 채널을 끊고 포드를 정리한다.
+  - close 때 진행 중인 단계나 중단된 세션이 있으면 포드를 폐기하고, 다음 세션은 새 포드에서 시작한다.
+- **채널**: 무응답 시 타임아웃, 비JSON 출력, 한도 초과 줄을 실제 docker 프로세스로 확인했다.
+- **CLI**: SIGINT·SIGTERM으로 중단해도 컨테이너가 남지 않는다.
+- **데몬 불가**: `DOCKER_HOST`를 잘못 지정하면 ConfigError가 나고 run 디렉터리를 만들지 않는다.
+
+**`tests/unit/runner-docker.test.ts`**: docker 없이도 플래그를 정적으로 검사한다(환경변수 허용 목록, 금지 플래그, 빌드 인자).
+
+**결과**
+- `pnpm check`: 테스트 347개 통과.
+- 자체 변이 **76/76 제거**: 러너 변이 M62–M76 15개를 추가했다(네트워크, 읽기 전용, root, capability, 환경 상속, 빌드 네트워크, 승인 비교·재확인, strict 스키마, 출력 한도, 정리, 진행 중 포드 재사용, preflight, 채널 타임아웃, 신호 정리). 증거: `docs/evidence/self-mutation.json`.
+
+### 21.5 M3 게이트 판정 (핸드오프 07)
+
+| 게이트 항목 | 상태 | 근거 |
+|---|---|---|
+| 보안 음성 테스트(외부 연결 차단, 비밀 마운트 거부, 타임아웃, 정리) | **충족** | §21.4 |
+| fixture 어댑터가 여전히 동작 | **충족** | 기존 테스트 전부 통과, fixture 경로는 바뀌지 않음 |
+| 실제 테스트 환경 trace 1개 이상 재현(또는 재현 불가 명시) | **미충족** | 예제 HTTP 서비스로는 재현했지만, 이 서비스는 우리가 작성한 합성 대상이다. 실제 Pointo 테스트 환경은 아직 없다 |
+
+M3 범위에 있지만 아직 하지 않은 것:
+- **실제 Pointo 명세 워크숍과 소유자 승인**: 사용자가 참여해야 한다.
+- **테스트 데이터 시딩**: reset 계약으로만 구현했다. 실제 DB 시딩은 대상 쪽 구현에 맡긴다.
+- **동시성·원자성 검사**: 순차 실행만 지원한다.
+
+**따라서 M3는 미완료다.** 러너와 보안 조건은 갖췄고, 실제 대상 연결이 남았다.
+
+### 21.6 한계 (해결하지 않고 명시)
+- **격리 수준**: 컨테이너는 악성 코드 격리를 보증하지 않는다. Linux에서는 커널을 공유하고, Docker Desktop은 VM 경계를 하나 더한다.
+- **데몬 권한**: 엔진의 docker 데몬 접근은 호스트 root에 준한다. rootless 구성은 아직 요구하지 않는다.
+- **서비스 네트워크 없음**: 대상의 DB는 같은 이미지 안에 넣어야 한다.
+- **어댑터와 쓰기 경로**: 어댑터는 HTTP/JSON만 지원한다. 쓰기 가능한 경로는 `/tmp`뿐이다.
+- **강제 종료**: `kill -9`처럼 엔진이 강제 종료되면 컨테이너가 남을 수 있다. 라벨 `banrye.managed`로 찾아 지울 수 있지만, 전용 정리 명령은 아직 없다.
+- **예제 승인**: 저장소 예제(`examples/rewards-http`)의 승인 기록은 소유자 결정이라 커밋하지 않았다. 테스트는 일회용 복사본을 "test-suite (not an owner approval)"로 승인해 사용한다.

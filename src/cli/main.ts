@@ -13,7 +13,8 @@ import { runVerification } from '../application/verify.js';
 import { auditRun } from '../evidence/integrity.js';
 import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
 import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../application/heldout.js';
-import { findPackageRoot } from '../application/environment.js';
+import { findPackageRoot, recordedPath } from '../application/environment.js';
+import { approveTarget } from '../application/target-approval.js';
 import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
 import { canonicalHash } from '../core/canonical-json.js';
@@ -36,14 +37,17 @@ Usage:
   banrye verify  --target <ref> --spec <path> [options]
   banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [--out DIR] [--json]
   banrye audit   --run <run-dir> [--json]
+  banrye target approve --manifest <banrye-target.json> --by <name> [--statement <text>] [--supersede]
   banrye heldout freeze --spec <path> --out <file>
   banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
   banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
   banrye --help | --version
 
-Targets (repository-owned synthetic fixtures only):
-  fixture:rewards, fixture:rewards:<variant>
+Targets:
+  fixture:rewards, fixture:rewards:<variant>   repository-owned synthetic fixtures (in process)
+  container:<path to banrye-target.json>       approved target, run only in the isolated container runner
+                                               (docker; no network, non-root, read-only, resource limits)
 
 verify options:
   --seed N                 seed for seeded exploration           (default ${DEFAULT_BUDGET.seed})
@@ -106,6 +110,10 @@ const OPTIONS = {
   freeze: { type: 'string' },
   'allow-public': { type: 'boolean' },
   'allow-non-independent': { type: 'boolean' },
+  manifest: { type: 'string' },
+  by: { type: 'string' },
+  statement: { type: 'string' },
+  supersede: { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -163,6 +171,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await benchmarkCommand(values, io, json, emitJson, progress);
       case 'heldout':
         return await heldoutCommand(positionals[1], values, io, json, emitJson);
+      case 'target':
+        return await targetCommand(positionals[1], values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -175,6 +185,32 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
   }
 }
 
+/** `container:<path>` given relative to the current directory is recorded relative to the package root. */
+function targetRef(raw: string, cwd: string): string {
+  if (!raw.startsWith('container:')) return raw;
+  return `container:${recordedPath(findPackageRoot(), resolve(cwd, raw.slice('container:'.length)))}`;
+}
+
+async function targetCommand(sub: string | undefined, values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  if (sub !== 'approve') throw new ConfigError('usage: banrye target approve --manifest <path> --by <name> [--statement <text>] [--supersede]');
+  const manifest = values.manifest;
+  if (typeof manifest !== 'string' || manifest.length === 0) throw new ConfigError('--manifest <path> is required');
+  const r = await approveTarget({
+    root: findPackageRoot(),
+    manifestPath: resolve(io.cwd, manifest),
+    approvedBy: values.by ?? '',
+    ...(values.statement !== undefined ? { statement: values.statement } : {}),
+    ...(values.supersede === true ? { supersede: true } : {}),
+  });
+  if (json) emitJson({ exitCode: 0, path: r.path, approval: r.approval, superseded: r.superseded });
+  else {
+    io.stdout(`approval written: ${r.path}\n`);
+    io.stdout(`target ${r.approval.manifest} source ${r.approval.sourceHash}\napproved by ${r.approval.approvedBy}: ${r.approval.statement}\n`);
+    if (r.superseded) io.stdout(`previous approval kept as ${r.superseded}\n`);
+  }
+  return 0;
+}
+
 async function inspectCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
   if (values.target === undefined) {
     const targets = listTargets().map((t) => ({ ref: t.ref, domain: t.domain, variant: t.variant, description: t.description }));
@@ -182,7 +218,7 @@ async function inspectCommand(values: Values, io: CliIO, json: boolean, emitJson
     else for (const t of targets) io.stdout(`${t.ref.padEnd(36)} ${t.description}\n`);
     return 0;
   }
-  const result = await inspectTarget(resolveTarget(values.target), DOMAINS, listTargets());
+  const result = await inspectTarget(resolveTarget(targetRef(values.target, io.cwd), { root: findPackageRoot(), requireApproval: false }), DOMAINS, listTargets());
   if (json) emitJson(result);
   else {
     io.stdout(`target:    ${result.ref} (${result.description})\n`);
@@ -203,7 +239,7 @@ async function verifyCommand(
   emitJson: (v: unknown) => void,
   progress: (line: string) => void,
 ): Promise<number> {
-  const target = resolveTarget(requireOption(values, 'target'));
+  const target = resolveTarget(targetRef(requireOption(values, 'target'), io.cwd), { root: findPackageRoot() });
   const spec = await loadSpecFile(resolve(io.cwd, requireOption(values, 'spec')), DOMAINS);
   const budget = validateBudget({
     seed: intOption(values, 'seed', DEFAULT_BUDGET.seed),
@@ -268,7 +304,7 @@ async function replayCommand(values: Values, io: CliIO, json: boolean, emitJson:
     findingPath: resolve(io.cwd, requireOption(values, 'finding')),
     outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
     domains: DOMAINS,
-    resolveTarget,
+    resolveTarget: (ref: string) => resolveTarget(ref, { root: findPackageRoot() }),
     trace,
     timeoutMs: intOption(values, 'timeout-ms', DEFAULT_BUDGET.maxDurationMs),
   });

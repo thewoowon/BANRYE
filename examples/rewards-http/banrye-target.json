@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "banrye.target/v1",
+  "id": "rewards-http",
+  "variant": "correct",
+  "description": "Example HTTP service implementing the synthetic rewards policy (Python, written from docs/rewards-domain.md).",
+  "domain": "rewards",
+  "contractVersion": "2",
+  "source": { "dir": "service", "dockerfile": "Dockerfile" },
+  "adapter": {
+    "kind": "http",
+    "baseUrl": "http://127.0.0.1:8080",
+    "readiness": { "method": "GET", "path": "/__test/health", "timeoutMs": 15000 },
+    "reset": { "method": "POST", "path": "/__test/reset" },
+    "observe": { "method": "GET", "path": "/__test/state" },
+    "actions": {
+      "earn": { "method": "POST", "path": "/earn" },
+      "redeem": { "method": "POST", "path": "/redeem" },
+      "cancelEarn": { "method": "POST", "path": "/cancel-earn" },
+      "query": { "method": "GET", "path": "/accounts/{storeId}/{accountId}" }
+    },
+    "requestTimeoutMs": 5000
+  },
+  "limits": { "memoryMb": 128, "cpus": 1, "pids": 32, "tmpfsMb": 8, "maxLineBytes": 1048576 }
+}
