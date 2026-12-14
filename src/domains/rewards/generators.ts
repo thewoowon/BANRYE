@@ -1,5 +1,6 @@
 import fc, { type Arbitrary } from 'fast-check';
 import type { Action } from '../../core/types.js';
+import type { GenerationContext } from '../domain-pack.js';
 import { MAX_EARN_AMOUNT, type RewardsInitial } from './contract.js';
 
 /**
@@ -12,22 +13,42 @@ import { MAX_EARN_AMOUNT, type RewardsInitial } from './contract.js';
  *   boundaries (cost-1, cost, cost+1) so exact/insufficient balances occur;
  * - store/account/token chosen mostly from valid pairs, sometimes crossed or unknown,
  *   so rejection paths are exercised.
+ *
+ * With a generation context (v2, ADR-0014; general principles, not fitted to any defect):
+ * - entity locality: most steps of a trial use the trial's focus account, so conditions
+ *   that take several operations on one account (spend after earn, cancel after spend)
+ *   are reached;
+ * - long-tail request keys: keys k4..k8 occasionally, so behaviour over longer request
+ *   histories is exercised (k1..k3 stay dominant for retries and conflicts);
+ * - observations interleaved more often (query weight 3 instead of 1), so behaviour that
+ *   depends on earlier reads is exercised.
+ * Without a context the v1 generator is reproduced exactly.
  */
-export function rewardsActionArbitrary(initial: RewardsInitial): Arbitrary<Action> {
+export function rewardsActionArbitrary(initial: RewardsInitial, context?: GenerationContext): Arbitrary<Action> {
   const stores = initial.stores.map((s) => s.storeId);
   const accounts = initial.stores.flatMap((s) => s.accounts.map((a) => ({ storeId: s.storeId, accountId: a.accountId })));
   const tokens = initial.stores.flatMap((s) => s.tokens.map((t) => ({ storeId: s.storeId, tokenId: t.tokenId })));
   const costs = initial.stores.flatMap((s) => s.tokens.map((t) => t.cost));
 
   const unknownId = fc.constantFrom('zz', 'x9');
-  const requestKey = fc.constantFrom('k1', 'k2', 'k3');
+  const v2 = context !== undefined;
+  const requestKey = v2
+    ? fc.oneof({ weight: 6, arbitrary: fc.constantFrom('k1', 'k2', 'k3') }, { weight: 1, arbitrary: fc.constantFrom('k4', 'k5', 'k6', 'k7', 'k8') })
+    : fc.constantFrom('k1', 'k2', 'k3');
 
-  const accountRef = fc.oneof(
-    { weight: 8, arbitrary: fc.constantFrom(...accounts) },
-    // cross-store: an existing account presented with a store it does not belong to
-    { weight: 1, arbitrary: fc.record({ storeId: fc.constantFrom(...stores), accountId: fc.constantFrom(...accounts.map((a) => a.accountId)) }) },
-    { weight: 1, arbitrary: fc.record({ storeId: fc.constantFrom(...stores), accountId: unknownId }) },
-  );
+  const validAccount = fc.constantFrom(...accounts);
+  // cross-store: an existing account presented with a store it does not belong to
+  const crossAccount = fc.record({ storeId: fc.constantFrom(...stores), accountId: fc.constantFrom(...accounts.map((a) => a.accountId)) });
+  const unknownAccount = fc.record({ storeId: fc.constantFrom(...stores), accountId: unknownId });
+  const focusAccount = v2 && accounts.length > 0 ? accounts[context.focus % accounts.length] : undefined;
+  const accountRef = focusAccount
+    ? fc.oneof(
+        { weight: 6, arbitrary: fc.constant(focusAccount) },
+        { weight: 2, arbitrary: validAccount },
+        { weight: 1, arbitrary: crossAccount },
+        { weight: 1, arbitrary: unknownAccount },
+      )
+    : fc.oneof({ weight: 8, arbitrary: validAccount }, { weight: 1, arbitrary: crossAccount }, { weight: 1, arbitrary: unknownAccount });
 
   const boundaryAmounts = [
     0,
@@ -76,7 +97,7 @@ export function rewardsActionArbitrary(initial: RewardsInitial): Arbitrary<Actio
     { weight: 5, arbitrary: earn },
     { weight: 5, arbitrary: redeem },
     { weight: 3, arbitrary: cancelEarn },
-    { weight: 1, arbitrary: query },
+    { weight: v2 ? 3 : 1, arbitrary: query },
   );
 }
 

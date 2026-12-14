@@ -77,6 +77,8 @@ export interface TargetSession {
 
 export interface TargetAdapter {
   createSession(initial: unknown, signal: AbortSignal): Promise<TargetSession>;
+  /** Releases external resources (e.g. containers). Optional; in-process fixtures need none. */
+  dispose?(): Promise<void>;
 }
 
 export interface Budget {

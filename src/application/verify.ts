@@ -63,10 +63,14 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   // ---- configuration checks (nothing executed yet) ---------------------------------
   if (spec.pack.domain !== domain.id) throw new ConfigError(`spec domain ${spec.pack.domain} does not match domain pack ${domain.id}`);
   if (target.domain !== domain.id) throw new ConfigError(`target ${target.ref} belongs to domain ${target.domain}, spec is for ${domain.id}`);
+  if (target.contractVersion !== undefined && target.contractVersion !== domain.contractVersion) {
+    throw new ConfigError(`target ${target.ref} declares ${domain.id} contract ${target.contractVersion}, the domain pack implements ${domain.contractVersion}`);
+  }
   if (!request.strategies.targeted && !request.strategies.seeded) throw new ConfigError('at least one strategy (targeted, seeded) must be enabled');
   const explorerKind: ExplorerKind = request.explorer ?? 'sequence';
   if (explorerKind === 'model' && !domain.modelCommands) throw new ConfigError(`domain ${domain.id} provides no model commands; the model explorer is unavailable`);
   if (explorerKind === 'model' && request.seededOptions) throw new ConfigError('seeded generator options apply to the sequence explorer only');
+  await target.preflight?.();
   const authority = resolveRuleAuthority(spec.pack.rules, domain.oracles);
   const initialParsed = domain.initialSchema.safeParse(domain.initialState());
   if (!initialParsed.success) throw new InternalError(`domain ${domain.id} produced an invalid initial state`);
@@ -114,7 +118,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
     domain: target.domain,
     variant: target.variant,
     description: target.description,
-    execution: 'in-process-trusted-fixture' as const,
+    execution: target.execution ?? ('in-process-trusted-fixture' as const),
     contentHash: targetHash.hash,
     sourceFiles: targetHash.files,
   };

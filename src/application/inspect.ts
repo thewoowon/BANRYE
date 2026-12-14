@@ -8,7 +8,7 @@ export interface InspectResult {
   readonly variant: string;
   readonly description: string;
   readonly domain: { id: string; contractVersion: string | null; oracles: string[]; actions: string[] };
-  readonly execution: 'in-process-trusted-fixture';
+  readonly execution: 'in-process-trusted-fixture' | 'container-isolated';
   readonly contentHash: string | null;
   readonly sourceFiles: { path: string; sha256: string | null }[];
   readonly knownVariants: string[];
@@ -33,7 +33,7 @@ export async function inspectTarget(
       oracles: domain?.oracles.ids() ?? [],
       actions: domain ? [...domain.actionKinds] : [],
     },
-    execution: 'in-process-trusted-fixture',
+    execution: target.execution ?? 'in-process-trusted-fixture',
     contentHash: hashed.hash,
     sourceFiles: hashed.files,
     knownVariants: allTargets.filter((t) => t.id === target.id).map((t) => t.ref),

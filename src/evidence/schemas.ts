@@ -61,7 +61,7 @@ export const targetDescriptorSchema = z.strictObject({
   domain: z.string(),
   variant: z.string(),
   description: z.string(),
-  execution: z.literal('in-process-trusted-fixture'),
+  execution: z.enum(['in-process-trusted-fixture', 'container-isolated']),
   contentHash: nullableHash,
   sourceFiles: z.array(z.strictObject({ path: z.string(), sha256: nullableHash })),
 });
@@ -77,6 +77,8 @@ const generatorSchema = z.strictObject({
   retryWeight: z.string(),
   /** Absent = sequence explorer (default; all evidence before ADR-0012). */
   explorer: z.literal('model').optional(),
+  /** Absent = v1 generator (all evidence before ADR-0014). */
+  profile: z.literal('v2').optional(),
 });
 
 export const originSchema = z.discriminatedUnion('kind', [

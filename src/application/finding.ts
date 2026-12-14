@@ -1,4 +1,4 @@
-import type { Action, Budget } from '../core/types.js';
+import type { Action, Budget, TargetAdapter } from '../core/types.js';
 import type { AnyDomainPack } from '../domains/domain-pack.js';
 import type { AuthoritativeRule } from '../oracle/registry.js';
 import type { LoadedSpec } from '../specification/load.js';
@@ -31,10 +31,18 @@ export async function buildFinding(args: {
   occurrences: number;
   allRules: readonly AuthoritativeRule[];
 }): Promise<Finding> {
-  const { bound, first, domain, target, initial, budget, allRules } = args;
+  const original = traceEvidence(args.first.plan.actions, args.first.record, args.bound.rule.id);
+  const adapter = args.target.createAdapter();
+  try {
+    return await shrinkAndReplay(args, original, adapter);
+  } finally {
+    await adapter.dispose?.();
+  }
+}
+
+async function shrinkAndReplay(args: Parameters<typeof buildFinding>[0], original: ReturnType<typeof traceEvidence>, adapter: TargetAdapter): Promise<Finding> {
+  const { bound, first, domain, initial, budget, allRules } = args;
   const ruleId = bound.rule.id;
-  const original = traceEvidence(first.plan.actions, first.record, ruleId);
-  const adapter = target.createAdapter();
 
   // Every shrink attempt runs in its own fresh session.
   let lastAccepted: { actions: readonly Action[]; trial: TrialRecord } | null = null;

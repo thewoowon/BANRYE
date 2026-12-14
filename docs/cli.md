@@ -14,6 +14,7 @@ banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...]
 banrye heldout freeze --spec <path> --out <freeze.json> [--json]
 banrye heldout seal   --suite <path> --out <seal.json> [--allow-public | --allow-non-independent] [--json]
 banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public | --allow-non-independent] [--json]
+banrye target approve --manifest <path> --by <name> [--statement <text>] [--supersede] [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -40,8 +41,8 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
 apply per cell; `--seeds` defaults to 20 (seeds 1..20); comparators default to all of `A-targeted`,
-`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`, `C-model`,
-`C-model-only`. Output:
+`B-fastcheck`, `B2-fc-model`, `C-banrye`, `C-no-retry`, `C-seeded-only`, `C-no-shrink`, `C-gen-v2`,
+`C-seeded-v2`, `C-model`, `C-model-only`. Output:
 `<out>/benchmarks/<bench-id>/{manifest.json, results.json, report.md}`. Cell runs are executed with
 `persist: false` (no per-cell run directory); every detected cell records its minimized trace in
 `results.json`, so it can be re-run with `verify`-equivalent inputs. See `docs/benchmark-protocol.md`.
@@ -71,3 +72,14 @@ is the expected outcome, not a build failure.
 `benchmarks/suites/public.json` (4 from M1, 9 from M2); `banrye inspect` lists them. Held-out submissions
 registered in `fixtures/rewards/heldout/index.ts` appear as `fixture:rewards:heldout-<name>` (none yet).
 Paths, URLs, packages and repositories are rejected before anything is created or executed.
+
+Container targets (M3, ADR-0015): `container:<path to a banrye.target/v1 manifest>` (relative to the current
+directory; recorded relative to the package root). They run only in the isolated runner (docker; target
+container without network, non-root, read-only root filesystem, no capabilities, resource limits) and only
+after `banrye target approve` recorded an approval bound to the manifest + build-context hash. `inspect`
+shows their metadata without building or running anything. If the docker daemon is unreachable, `verify`
+exits 3 before creating a run directory; there is no in-process fallback. Writing manifests and the
+adapter protocol: `docs/target-protocol.md`.
+
+target approve: exit 0 when the approval record was written; 3 when the manifest is invalid, `--by` is
+missing, or an approval already exists without `--supersede` (the old record is never overwritten).

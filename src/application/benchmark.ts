@@ -16,6 +16,7 @@ import { runFastCheckBaseline } from './baseline-fastcheck.js';
 import { runFastCheckModelBaseline } from './baseline-fc-model.js';
 import { auditCounterexample, type CounterexampleAudit } from './counterexample-audit.js';
 import type { ExplorerKind } from '../strategies/explorer.js';
+import type { GeneratorProfile } from '../strategies/seeded.js';
 
 export const BENCHMARK_MANIFEST_SCHEMA = 'banrye.benchmark/v1';
 export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
@@ -32,6 +33,8 @@ export interface ComparatorDefinition {
   readonly seedIndependent: boolean;
   /** Explorer for BANRYE's seeded trials; absent = sequence explorer. retryWeight applies to the sequence explorer only. */
   readonly explorer?: ExplorerKind;
+  /** Sequence-explorer generator profile; absent = the default (v1; ADR-0014, report §20). */
+  readonly profile?: GeneratorProfile;
 }
 
 export const COMPARATORS: readonly ComparatorDefinition[] = [
@@ -42,6 +45,8 @@ export const COMPARATORS: readonly ComparatorDefinition[] = [
   { id: 'C-no-retry', description: 'ablation: C without verbatim-retry weighting', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false },
   { id: 'C-seeded-only', description: 'ablation: C without targeted scenarios', kind: 'banrye', targeted: false, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false },
   { id: 'C-no-shrink', description: 'ablation: C without shrinking (detection identical to C by construction)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 1, shrink: false, seedIndependent: false },
+  { id: 'C-gen-v2', description: 'ablation: C with the v2 generator (per-trial focus account, long-tail keys, query weight 3; ADR-0014, not the default)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false, profile: 'v2' },
+  { id: 'C-seeded-v2', description: 'ablation: C-seeded-only with the v2 generator', kind: 'banrye', targeted: false, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false, profile: 'v2' },
   { id: 'C-model', description: 'BANRYE with the model explorer: targeted + B2\'s model commands sampled and run by the engine + same-rule shrinking + replay (explorer swap; commands written after the suite existed)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
   { id: 'C-model-only', description: 'ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)', kind: 'banrye', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
 ];
@@ -238,7 +243,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     if (comparators.some((c) => c.id === 'C-seeded-only') && comparators.some((c) => c.id === baseline)) paired.push(pair('C-seeded-only', baseline, cells));
   }
   // Explorer swap: same model commands run by BANRYE vs by fast-check's own runner; and the two BANRYE explorers alone.
-  for (const [ref, other] of [['C-model-only', 'B2-fc-model'], ['C-model-only', 'C-seeded-only']] as const) {
+  for (const [ref, other] of [['C-model-only', 'B2-fc-model'], ['C-model-only', 'C-seeded-only'], ['C-seeded-only', 'C-seeded-v2']] as const) {
     if (comparators.some((c) => c.id === ref) && comparators.some((c) => c.id === other)) paired.push(pair(ref, other, cells));
   }
   const validityProblems = [
@@ -406,7 +411,7 @@ async function runCell(args: {
     stopOnFirstViolation: false,
     outputRoot: '',
     persist: false,
-    ...(comparator.explorer === 'model' ? { explorer: 'model' as const } : { seededOptions: { retryWeight: comparator.retryWeight } }),
+    ...(comparator.explorer === 'model' ? { explorer: 'model' as const } : { seededOptions: { retryWeight: comparator.retryWeight, ...(comparator.profile ? { profile: comparator.profile } : {}) } }),
     progress: (line) => {
       const m = /^(T\d+) .*: violated (.+)$/.exec(line);
       if (!m) return;

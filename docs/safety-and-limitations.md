@@ -1,4 +1,4 @@
-# Safety and limitations (M1)
+# Safety and limitations (M1–M3)
 
 ## Execution policy
 - Only repository-owned, reviewed synthetic fixtures run, in process. **This is not a security sandbox.**
@@ -7,8 +7,21 @@
   allowlist and by `tests/architecture/boundaries.test.ts` (static inspection).
 - Real systems (including Pointo) require the M3 isolated runner and explicit approval.
 
+## Container targets (M3, ADR-0015)
+- Executed only as `container:` targets with an owner approval bound to the manifest + build-context hash;
+  any change requires re-approval. Builds use no network and never pull.
+- Target container: no network (loopback only), uid 65534, read-only root, `/tmp` tmpfs noexec, all
+  capabilities dropped, no-new-privileges, pid/memory/cpu limits, no mounts, no environment, no ports.
+  The adapter shim shares only its loopback. The docker CLI gets an environment allowlist.
+- Refused when the docker daemon is unreachable; no in-process fallback.
+- Limits: containers are not certified containment for hostile code (shared kernel on Linux; Docker
+  Desktop adds a VM). Engine access to the docker daemon is root-equivalent on the host. No service
+  networks (a target's database must be inside its image). Only HTTP/JSON adapters. Real Pointo runs
+  additionally need its synthetic-data test environment and the owner's spec workshop (not done).
+
 ## Known limitations
-- Timeouts are cooperative: a synchronous infinite loop in a fixture would block the process.
+- Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
+  process. Container targets are bounded by per-request timeouts and pod teardown.
 - Sequential execution only; no concurrency/race coverage (no double-spend-under-concurrency claims).
 - Finite, bounded exploration: `no_violation_observed` is not a proof. Stateless per-action generation.
 - Oracles see only the declared domain projection (accounts, ledger, tokens); incidental state is excluded.

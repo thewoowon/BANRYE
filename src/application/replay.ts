@@ -125,9 +125,12 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
       requiredEvidence: [],
     };
     const authority = resolveRuleAuthority([rule], domain.oracles);
-    const replay = await replayTrace(
+    const adapter = target.createAdapter();
+    let replay: Awaited<ReturnType<typeof replayTrace>>;
+    try {
+      replay = await replayTrace(
       {
-        adapter: target.createAdapter(),
+        adapter,
         domain,
         rules: authority.authoritative,
         initial: finding.initialState,
@@ -136,6 +139,9 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
       trace,
       rule.id,
     );
+    } finally {
+      await adapter.dispose?.();
+    }
     result = replay.result;
     steps = replay.trial.steps.map((s) => ({ ...s }));
   }

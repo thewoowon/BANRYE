@@ -27,7 +27,7 @@ cli ──► application ──► core contracts
 
 ## Extension seams (not implemented, by design)
 - New domain: add `src/domains/<d>` implementing `DomainPack`; register in `application/domains.ts`.
-- Real targets (M3): a new `TargetAdapter` behind an isolated runner; the allowlist stays the gate.
+- Real targets (M3, ADR-0015): `src/runner` — approved `container:` targets run as a two-container pod (target without network + trusted adapter shim) driven over JSON Lines; only `src/runner/{docker,protocol}.ts` may spawn processes.
 - MCP / agent hooks / CI quality gates: call `runVerification`/`replayFinding` or the CLI `--json` output;
   exit codes and artifact schemas are the stable contract.
 - LLM assistance (M4): may propose draft rules/scenarios only; approval and verdicts stay outside the model.
