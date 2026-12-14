@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-11T06:52:31.835Z",
+  "date": "2026-12-14T06:11:15.459Z",
   "results": [
     {
       "id": "M01",
@@ -276,10 +276,10 @@
     },
     {
       "id": "M41",
-      "description": "seal accepts a suite without independent authorship",
+      "description": "seal accepts a suite without authorship",
       "file": "src/application/heldout.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M42",
@@ -378,6 +378,27 @@
       "file": "src/application/environment.ts",
       "status": "killed",
       "detail": "4 tests failed"
+    },
+    {
+      "id": "M56",
+      "description": "non-independent held-out run labelled as independent",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M57",
+      "description": "seal accepts a non-independent author without the explicit flag",
+      "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M58",
+      "description": "--allow-non-independent relaxes the held-out-target rule",
+      "file": "src/application/heldout.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
     },
     {
       "id": "M28",

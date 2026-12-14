@@ -92,7 +92,14 @@ export interface BenchmarkRequest {
   readonly outputRoot: string;
   readonly progress?: (line: string) => void;
   /** Present for a verified held-out run (seal and freeze checked before execution). */
-  readonly heldout?: { readonly sealHash: string; readonly freezeCodeHash: string; readonly checks: readonly { id: string; ok: boolean; detail: string }[]; readonly dryRun: boolean };
+  readonly heldout?: {
+    readonly sealHash: string;
+    readonly freezeCodeHash: string;
+    readonly checks: readonly { id: string; ok: boolean; detail: string }[];
+    readonly dryRun: boolean;
+    /** suite.authorship.independent as verified; false = run under --allow-non-independent (ADR-0013). */
+    readonly authorIndependent: boolean;
+  };
 }
 
 export interface BenchmarkOutcome {
@@ -286,11 +293,21 @@ function evaluationStatement(suite: Suite, heldout: BenchmarkRequest['heldout'],
   if (!heldout) {
     return { kind: 'exploratory, public suite, not blind', note: 'Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects.' };
   }
-  if (heldout.dryRun || !suite.authorship?.independent) {
+  if (heldout.dryRun || !suite.authorship) {
     return { kind: 'held-out procedure dry run, not blind', note: 'Seal and freeze were verified, but the suite is not an independent held-out submission.' };
   }
+  const run = priorRuns === 0 ? 'first run' : `re-run #${priorRuns} (post-hoc)`;
+  if (!heldout.authorIndependent || !suite.authorship.independent) {
+    return {
+      kind: `held-out, sealed, non-independent author, ${run}`,
+      note:
+        `Defects by "${suite.authorship.author}", declared NOT independent of the engine author (${suite.authorship.attestation}). ` +
+        `Seal ${heldout.sealHash} and engine freeze ${heldout.freezeCodeHash} verified before execution, so the engine was not tuned on these defects; ` +
+        'but shared assumptions between author and engine may inflate detection. Not evidence of superiority or of blind generalization.',
+    };
+  }
   return {
-    kind: priorRuns === 0 ? 'held-out, sealed, first run' : `held-out, sealed, re-run #${priorRuns} (post-hoc)`,
+    kind: `held-out, sealed, ${run}`,
     note: `Seal ${heldout.sealHash} and engine freeze ${heldout.freezeCodeHash} verified before execution. Blindness depends on the procedure in docs/heldout/README.md (freeze before the submission was opened), which this tool cannot verify.`,
   };
 }
@@ -500,7 +517,9 @@ export function renderBenchmarkReport(
 ): string {
   const L: string[] = [];
   L.push(`# BANRYE benchmark ${manifest.benchmarkId}`, '');
-  if (manifest.evaluation.kind.startsWith('held-out, sealed')) {
+  if (manifest.evaluation.kind.startsWith('held-out, sealed, non-independent author')) {
+    L.push(`> **${manifest.evaluation.kind}.** ${manifest.evaluation.note} The defects were written separately from the engine but not by an independent party; the specification, oracles, scenarios and generators are the engine author's. Defects are synthetic and in-process; results describe this suite and these bounds only, and "not detected" is never "no defect".`, '');
+  } else if (manifest.evaluation.kind.startsWith('held-out, sealed')) {
     L.push(`> **${manifest.evaluation.kind}.** ${manifest.evaluation.note} Only the defects were written independently; the specification, oracles, scenarios and generators are the engine author's. Defects are synthetic and in-process; results describe this suite and these bounds only, and "not detected" is never "no defect".`, '');
   } else {
     L.push(`> **Exploratory, public-suite, non-blind evaluation** (${manifest.evaluation.kind}). The specification, oracles, targeted scenarios, generator and the defects were not independently authored. Defects are synthetic and in-process. Results describe this suite and these bounds only; they are not evidence of performance on unseen defects or real systems, and "not detected" is never "no defect".`, '');
