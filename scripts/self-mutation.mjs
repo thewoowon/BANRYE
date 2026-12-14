@@ -50,8 +50,8 @@ const MUTANTS = [
   ['M38', 'seal omits the held-out variant source', 'src/application/heldout.ts', '    files.push(file);\n', ''],
   ['M39', 'sealed benchmark runs despite failed checks', 'src/cli/main.ts', 'if (!verification.checks.every((c) => c.ok)) {', 'if (false) {'],
   ['M40', 're-run counter ignores which seal ran', 'src/application/benchmark.ts', 'if (m.heldout?.sealHash === sealHash) count++;', 'if (m.heldout) count++;'],
-  ['M41', 'seal accepts a suite without independent authorship', 'src/application/heldout.ts', 'if (!suite.authorship?.independent && !allowPublic)', 'if (!suite.authorship && !allowPublic)'],
-  ['M42', 'dry run labelled as a sealed held-out run', 'src/application/benchmark.ts', 'if (heldout.dryRun || !suite.authorship?.independent) {', 'if (!suite.authorship?.independent) {'],
+  ['M41', 'seal accepts a suite without authorship', 'src/application/heldout.ts', "if (!suite.authorship) problems.push('suite.authorship is missing", "if (false) problems.push('suite.authorship is missing"],
+  ['M42', 'dry run labelled as a sealed held-out run', 'src/application/benchmark.ts', 'if (heldout.dryRun || !suite.authorship) {', 'if (!suite.authorship) {'],
   ['M43', 'audit never compares the two replays', 'src/application/counterexample-audit.ts', 'deterministic: fingerprint(first) === fingerprint(second),', 'deterministic: true,'],
   ['M44', 'audit ignores control violations', 'src/application/counterexample-audit.ts', 'cleanOnControls: controlRules.size === 0,', 'cleanOnControls: true,'],
   ['M45', 'audit minimality skips the first action', 'src/application/counterexample-audit.ts', 'for (let i = 0; i < actions.length; i++) {', 'for (let i = 1; i < actions.length; i++) {'],
@@ -65,6 +65,9 @@ const MUTANTS = [
   ['M53', 'report omits skips recorded during execution', 'src/application/verify.ts', 'skipped: [...plan.skipped, ...execution.skipped],', 'skipped: [...plan.skipped],'],
   ['M54', 'report omits skips recorded during planning', 'src/application/verify.ts', 'skipped: [...plan.skipped, ...execution.skipped],', 'skipped: [...execution.skipped],'],
   ['M55', 'evidence records absolute input paths', 'src/application/environment.ts', "return relative(root, resolve(root, path)).split(sep).join('/');", "return resolve(root, path);"],
+  ['M56', 'non-independent held-out run labelled as independent', 'src/application/benchmark.ts', 'if (!heldout.authorIndependent || !suite.authorship.independent) {', 'if (!suite.authorship.independent) {'],
+  ['M57', 'seal accepts a non-independent author without the explicit flag', 'src/application/heldout.ts', 'else if (!suite.authorship.independent && !policy.allowNonIndependent) {', 'else if (false) {'],
+  ['M58', '--allow-non-independent relaxes the held-out-target rule', 'src/application/heldout.ts', 'if (!allowPublic) problems.push(`${d.target} is not a held-out target', 'if (!allowPublic && !policy.allowNonIndependent) problems.push(`${d.target} is not a held-out target'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

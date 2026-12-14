@@ -56,8 +56,19 @@ export interface SealInputs {
   readonly problems: string[];
 }
 
+/**
+ * What a held-out suite may deviate from the strict protocol, each explicit and labelled in results:
+ * allowPublic = rehearse on public targets (dry run); allowNonIndependent = the defect author declares
+ * they are NOT independent of the engine author (e.g. an LLM of the same family; ADR-0013).
+ */
+export interface HeldoutPolicy {
+  readonly allowPublic?: boolean;
+  readonly allowNonIndependent?: boolean;
+}
+
 /** Resolves a suite's sealed file set and lints every held-out variant source. */
-export async function sealInputs(root: string, suitePath: string, allowPublic = false, targets: (ref: string) => TargetEntry = resolveTarget): Promise<SealInputs> {
+export async function sealInputs(root: string, suitePath: string, policy: HeldoutPolicy = {}, targets: (ref: string) => TargetEntry = resolveTarget): Promise<SealInputs> {
+  const allowPublic = policy.allowPublic ?? false;
   const suiteRel = relative(root, resolve(root, suitePath));
   const raw = await readJsonFile(join(root, suiteRel)).catch(() => {
     throw new ConfigError(`cannot read suite ${suiteRel}`);
@@ -76,7 +87,14 @@ export async function sealInputs(root: string, suitePath: string, allowPublic = 
     files.push(file);
     findings.push(...lintVariantSource(file, await readFile(resolve(root, file), 'utf8')));
   }
-  if (!suite.authorship?.independent && !allowPublic) problems.push('suite.authorship.independent is not true: results would not be held-out');
+  if (!allowPublic) {
+    if (!suite.authorship) problems.push('suite.authorship is missing: results would not be held-out');
+    else if (!suite.authorship.independent && !policy.allowNonIndependent) {
+      problems.push('suite.authorship.independent is not true: results would not be held-out (use --allow-non-independent to run as a labelled non-independent held-out)');
+    } else if (suite.authorship.independent && policy.allowNonIndependent) {
+      problems.push('--allow-non-independent given but suite.authorship.independent is true: declare one or the other');
+    }
+  }
   return { suite, suiteHash: canonicalHash(raw), suitePath: suiteRel, files, findings, problems };
 }
 
@@ -95,7 +113,7 @@ export async function createSeal(root: string, inputs: SealInputs): Promise<Seal
 /** Re-derives the seal and compares engine/spec/fixtures with the freeze. Never throws on mismatch: every check is reported. */
 export async function verifyHeldout(
   root: string,
-  args: { suitePath: string; sealPath: string; freezePath: string; allowPublic?: boolean; targets?: (ref: string) => TargetEntry },
+  args: { suitePath: string; sealPath: string; freezePath: string; allowPublic?: boolean; allowNonIndependent?: boolean; targets?: (ref: string) => TargetEntry },
 ): Promise<{ ok: boolean; checks: HeldoutCheck[]; seal: Seal; freeze: Freeze; suite: Suite }> {
   const seal = sealSchema.parse(await readJsonFile(resolve(root, args.sealPath)).catch((e: unknown) => {
     throw new ConfigError(`cannot read seal: ${String(e)}`);
@@ -103,7 +121,8 @@ export async function verifyHeldout(
   const freeze = freezeSchema.parse(await readJsonFile(resolve(root, args.freezePath)).catch((e: unknown) => {
     throw new ConfigError(`cannot read freeze: ${String(e)}`);
   }));
-  const inputs = await sealInputs(root, args.suitePath, args.allowPublic ?? false, args.targets);
+  const policy: HeldoutPolicy = { allowPublic: args.allowPublic ?? false, allowNonIndependent: args.allowNonIndependent ?? false };
+  const inputs = await sealInputs(root, args.suitePath, policy, args.targets);
   const checks: HeldoutCheck[] = [];
   const add = (id: string, ok: boolean, detail: string) => checks.push({ id, ok, detail });
 
@@ -131,6 +150,11 @@ export async function verifyHeldout(
   add('freeze.fixtures', changed.length === 0, changed.length === 0 ? 'frozen fixture files unchanged' : `changed since freeze: ${changed.join(', ')}`);
 
   add('safety.lint', inputs.findings.length === 0, inputs.findings.length === 0 ? 'no findings (lint only; human review still required)' : inputs.findings.map((f) => `${f.file}:${f.line} ${f.rule}`).join('; '));
-  add('suite.heldout', inputs.problems.length === 0, inputs.problems.length === 0 ? (args.allowPublic ? 'public targets allowed (dry run)' : 'all defects are held-out targets; author attests independence') : inputs.problems.join('; '));
+  const accepted = args.allowPublic
+    ? 'public targets allowed (dry run)'
+    : args.allowNonIndependent
+      ? 'all defects are held-out targets; author declares they are NOT independent of the engine author'
+      : 'all defects are held-out targets; author attests independence';
+  add('suite.heldout', inputs.problems.length === 0, inputs.problems.length === 0 ? accepted : inputs.problems.join('; '));
   return { ok: checks.every((c) => c.ok), checks, seal, freeze, suite: inputs.suite };
 }

@@ -5,6 +5,7 @@ import { main } from '../../src/cli/main.js';
 import { auditRun } from '../../src/evidence/integrity.js';
 import { SPEC_PATH, tempOut } from '../helpers/fixtures.js';
 import suite from '../../benchmarks/suites/public.json' with { type: 'json' };
+import { HELDOUT_VARIANTS } from '../../fixtures/rewards/heldout/index.js';
 
 async function cli(args: string[]) {
   let stdout = '';
@@ -89,7 +90,9 @@ describe('CLI verify (G12)', () => {
     expect(JSON.parse(r.stdout)).toMatchObject({ ref: 'fixture:rewards:duplicate-credit', execution: 'in-process-trusted-fixture', domain: { id: 'rewards' } });
     const list = await cli(['inspect', '--json']);
     const refs = (JSON.parse(list.stdout) as { targets: { ref: string }[] }).targets.map((t) => t.ref).sort();
-    expect(refs).toEqual([...suite.controls, ...suite.defects.map((d) => d.target)].sort()); // correct + 13 suite defects
+    // correct + 13 public suite defects + every registered held-out variant (fixtures/rewards/heldout/index.ts)
+    const heldout = Object.keys(HELDOUT_VARIANTS).map((name) => `fixture:rewards:heldout-${name}`);
+    expect(refs).toEqual([...suite.controls, ...suite.defects.map((d) => d.target), ...heldout].sort());
     expect((await cli(['--help'])).code).toBe(0);
     expect((await cli(['--version'])).stdout.trim()).toBe('0.1.0');
     expect((await cli(['audit', '--run', '/nonexistent-banrye-run'])).code).toBe(1);

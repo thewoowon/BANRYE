@@ -52,7 +52,7 @@ async function submission(opts: { variantSource?: string; suite?: Record<string,
 
 async function sealed(opts: Parameters<typeof submission>[0] = {}) {
   const s = await submission(opts);
-  const inputs = await sealInputs(root, s.suitePath, false, s.targets);
+  const inputs = await sealInputs(root, s.suitePath, {}, s.targets);
   expect(inputs.findings).toEqual([]);
   expect(inputs.problems).toEqual([]);
   const seal = await createSeal(root, inputs);
@@ -94,16 +94,24 @@ describe('held-out registration', () => {
 describe('seal inputs', () => {
   it('lints each held-out variant and refuses non-independent or public suites', async () => {
     const bad = await submission({ variantSource: `${CLEAN_VARIANT}const t = Date.now();\n` });
-    const inputs = await sealInputs(root, bad.suitePath, false, bad.targets);
+    const inputs = await sealInputs(root, bad.suitePath, {}, bad.targets);
     expect(inputs.findings.map((f) => f.rule)).toEqual(['nondeterminism']);
     expect(inputs.files).toContain(bad.variantFile);
 
     const notIndependent = await submission({ suite: { authorship: { ...authorship, independent: false } } });
-    expect((await sealInputs(root, notIndependent.suitePath, false, notIndependent.targets)).problems.join()).toMatch(/independent is not true/);
+    expect((await sealInputs(root, notIndependent.suitePath, {}, notIndependent.targets)).problems.join()).toMatch(/independent is not true/);
+    expect((await sealInputs(root, notIndependent.suitePath, { allowNonIndependent: true }, notIndependent.targets)).problems).toEqual([]);
+    // The flag never relaxes the held-out-target rule, and cannot be combined with a claim of independence.
+    const pubNonIndependent = await submission({ suite: { authorship: { ...authorship, independent: false }, defects: publicSuite.defects.slice(0, 1) } });
+    expect((await sealInputs(root, pubNonIndependent.suitePath, { allowNonIndependent: true }, pubNonIndependent.targets)).problems.join()).toMatch(/not a held-out target/);
+    const independent = await submission();
+    expect((await sealInputs(root, independent.suitePath, { allowNonIndependent: true }, independent.targets)).problems.join()).toMatch(/declare one or the other/);
+    const noAuthorship = await submission({ suite: { authorship: undefined } });
+    expect((await sealInputs(root, noAuthorship.suitePath, { allowNonIndependent: true }, noAuthorship.targets)).problems.join()).toMatch(/authorship is missing/);
 
     const pub = await submission({ suite: { defects: publicSuite.defects.slice(0, 1) } });
-    expect((await sealInputs(root, pub.suitePath, false, pub.targets)).problems.join()).toMatch(/not a held-out target/);
-    expect((await sealInputs(root, pub.suitePath, true, pub.targets)).problems).toEqual([]);
+    expect((await sealInputs(root, pub.suitePath, {}, pub.targets)).problems.join()).toMatch(/not a held-out target/);
+    expect((await sealInputs(root, pub.suitePath, { allowPublic: true }, pub.targets)).problems).toEqual([]);
   });
 });
 
@@ -165,7 +173,7 @@ describe('evaluation statement', () => {
   it('labels a sealed independent run "first run", then every later run with the same seal "re-run (post-hoc)"', async () => {
     const raw = { ...JSON.parse(JSON.stringify(publicSuite)), authorship, defects: publicSuite.defects.slice(0, 1) };
     const out = await tempOut();
-    const heldout = { sealHash: `sha256:${'a'.repeat(64)}`, freezeCodeHash: `sha256:${'b'.repeat(64)}`, checks: [], dryRun: false };
+    const heldout = { sealHash: `sha256:${'a'.repeat(64)}`, freezeCodeHash: `sha256:${'b'.repeat(64)}`, checks: [], dryRun: false, authorIndependent: true };
     const run = () => runBenchmark({ suite: parseSuite(raw), suiteHash: canonicalHash(raw), suitePath: '(test)', spec: loadedSpec(), domain: rewardsDomain, seeds: [1], budget, comparators: ['A-targeted'], outputRoot: out, heldout });
     const first = await run();
     expect(first.evaluation.kind).toBe('held-out, sealed, first run');
@@ -183,6 +191,25 @@ describe('evaluation statement', () => {
     // A dry run stays a dry run even if the suite claims independent authorship.
     const dry = await runBenchmark({ suite: parseSuite(raw), suiteHash: canonicalHash(raw), suitePath: '(test)', spec: loadedSpec(), domain: rewardsDomain, seeds: [1], budget, comparators: ['A-targeted'], outputRoot: out, heldout: { ...heldout, sealHash: `sha256:${'d'.repeat(64)}`, dryRun: true } });
     expect(dry.evaluation.kind).toBe('held-out procedure dry run, not blind');
+  });
+
+  it('labels a non-independent author explicitly and never as an independent held-out run (ADR-0013)', async () => {
+    const llm = { author: 'LLM subagent', independent: false, materialsRead: ['docs/rewards-domain.md'], attestation: 'same model family as the engine author' };
+    const raw = { ...JSON.parse(JSON.stringify(publicSuite)), authorship: llm, defects: publicSuite.defects.slice(0, 1) };
+    const out = await tempOut();
+    const heldout = { sealHash: `sha256:${'e'.repeat(64)}`, freezeCodeHash: `sha256:${'b'.repeat(64)}`, checks: [], dryRun: false, authorIndependent: false };
+    const run = () => runBenchmark({ suite: parseSuite(raw), suiteHash: canonicalHash(raw), suitePath: '(test)', spec: loadedSpec(), domain: rewardsDomain, seeds: [1], budget, comparators: ['A-targeted'], outputRoot: out, heldout });
+    const first = await run();
+    expect(first.evaluation.kind).toBe('held-out, sealed, non-independent author, first run');
+    expect(first.evaluation.note).toMatch(/NOT independent/);
+    const report = await readFile(join(first.dir, 'report.md'), 'utf8');
+    expect(report).toMatch(/not by an independent party/);
+    expect(report).not.toMatch(/Only the defects were written independently/);
+    expect((await run()).evaluation.kind).toBe('held-out, sealed, non-independent author, re-run #1 (post-hoc)');
+    // A suite that claims independence but was verified as non-independent is still labelled non-independent.
+    const claimed = { ...raw, authorship: { ...llm, independent: true } };
+    const mixed = await runBenchmark({ suite: parseSuite(claimed), suiteHash: canonicalHash(claimed), suitePath: '(test)', spec: loadedSpec(), domain: rewardsDomain, seeds: [1], budget, comparators: ['A-targeted'], outputRoot: out, heldout: { ...heldout, sealHash: `sha256:${'f'.repeat(64)}` } });
+    expect(mixed.evaluation.kind).toMatch(/non-independent author/);
   });
 });
 

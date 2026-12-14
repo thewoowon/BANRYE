@@ -37,8 +37,8 @@ Usage:
   banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [--out DIR] [--json]
   banrye audit   --run <run-dir> [--json]
   banrye heldout freeze --spec <path> --out <file>
-  banrye heldout seal   --suite <path> --out <file> [--allow-public]
-  banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public] [--json]
+  banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
+  banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
   banrye --help | --version
 
@@ -72,6 +72,8 @@ benchmark (exploratory comparison on a repository-owned defect suite):
   --comparators LIST       subset of ${COMPARATORS.map((c) => c.id).join(', ')}
   --trials/--steps/--timeout-ms/--shrink-attempts apply per cell (verify defaults)
   --seal FILE --freeze FILE  held-out run: verify seal/freeze first; refuse to run if any check fails (exit 1)
+  --allow-public           held-out procedure dry run on public targets (labelled not blind)
+  --allow-non-independent  suite author declares they are not independent of the engine author (labelled)
 heldout (independent, sealed defect suites; see docs/heldout/README.md):
   freeze  record engine code hash, spec and frozen fixture files before a submission is opened
   seal    lint submitted variants and write the seal (hash commitment) to publish before any run
@@ -103,6 +105,7 @@ const OPTIONS = {
   seal: { type: 'string' },
   freeze: { type: 'string' },
   'allow-public': { type: 'boolean' },
+  'allow-non-independent': { type: 'boolean' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -361,6 +364,7 @@ async function benchmarkCommand(
       sealPath: resolve(io.cwd, values.seal),
       freezePath: resolve(io.cwd, values.freeze),
       allowPublic: values['allow-public'] === true,
+      allowNonIndependent: values['allow-non-independent'] === true,
     });
     // The suite and spec this run actually loaded must be the sealed / frozen ones (no re-read in between).
     verification.checks.push(
@@ -373,7 +377,7 @@ async function benchmarkCommand(
       else for (const c of failed) io.stderr(`held-out check failed: ${c.id}: ${c.detail}\n`);
       return 1;
     }
-    heldout = { sealHash: verification.seal.sealHash, freezeCodeHash: verification.freeze.engine.codeHash, checks: verification.checks, dryRun: values['allow-public'] === true };
+    heldout = { sealHash: verification.seal.sealHash, freezeCodeHash: verification.freeze.engine.codeHash, checks: verification.checks, dryRun: values['allow-public'] === true, authorIndependent: verification.suite.authorship?.independent === true };
   }
   const outcome = await runBenchmark({
     suite,
@@ -425,7 +429,7 @@ async function heldoutCommand(sub: string | undefined, values: Values, io: CliIO
       return 0;
     }
     case 'seal': {
-      const inputs = await sealInputs(root, userPath('suite'), values['allow-public'] === true);
+      const inputs = await sealInputs(root, userPath('suite'), { allowPublic: values['allow-public'] === true, allowNonIndependent: values['allow-non-independent'] === true });
       if (inputs.findings.length > 0 || inputs.problems.length > 0) {
         if (json) emitJson({ exitCode: 1, sealed: false, findings: inputs.findings, problems: inputs.problems });
         else {
@@ -443,7 +447,7 @@ async function heldoutCommand(sub: string | undefined, values: Values, io: CliIO
       return 0;
     }
     case 'verify': {
-      const v = await verifyHeldout(root, { suitePath: userPath('suite'), sealPath: userPath('seal'), freezePath: userPath('freeze'), allowPublic: values['allow-public'] === true });
+      const v = await verifyHeldout(root, { suitePath: userPath('suite'), sealPath: userPath('seal'), freezePath: userPath('freeze'), allowPublic: values['allow-public'] === true, allowNonIndependent: values['allow-non-independent'] === true });
       const code = v.ok ? 0 : 1;
       if (json) emitJson({ exitCode: code, ok: v.ok, sealHash: v.seal.sealHash, checks: v.checks });
       else for (const c of v.checks) io.stdout(`${c.ok ? 'ok  ' : 'FAIL'} ${c.id.padEnd(22)} ${c.detail}\n`);

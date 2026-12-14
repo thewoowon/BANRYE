@@ -10,10 +10,10 @@ banrye replay  --finding <path> [--trace minimized|original] [--timeout-ms N] [-
 banrye audit   --run <run-dir> [--json]
 banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...]
                  [--trials N] [--steps N] [--timeout-ms N] [--shrink-attempts N] [--out DIR] [--json]
-                 [--seal <seal.json> --freeze <freeze.json> [--allow-public]]
+                 [--seal <seal.json> --freeze <freeze.json> [--allow-public | --allow-non-independent]]
 banrye heldout freeze --spec <path> --out <freeze.json> [--json]
-banrye heldout seal   --suite <path> --out <seal.json> [--allow-public] [--json]
-banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public] [--json]
+banrye heldout seal   --suite <path> --out <seal.json> [--allow-public | --allow-non-independent] [--json]
+banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public | --allow-non-independent] [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -50,7 +50,9 @@ benchmark with `--seal`/`--freeze` (both required together): `heldout verify` ru
 suite and spec this run loaded equal the sealed/frozen ones; any failure exits 1 before a single cell runs.
 The manifest then records `heldout` and an `evaluation.kind` (first run / re-run #N (post-hoc) / dry run).
 `--allow-public` permits non-held-out targets and suites without independent authorship, for procedure dry
-runs only; such runs are labelled `held-out procedure dry run, not blind`. Path options are relative to the
+runs only; such runs are labelled `held-out procedure dry run, not blind`. `--allow-non-independent` (ADR-0013)
+still requires held-out targets but accepts `authorship.independent: false` (and refuses `true`); such runs
+are labelled `held-out, sealed, non-independent author, first run` (or `re-run #N (post-hoc)`). Path options are relative to the
 current directory; fixture paths and a suite's `spec` field are relative to the package root. Procedure:
 `docs/heldout/README.md`.
 

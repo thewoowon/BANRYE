@@ -27,7 +27,10 @@ seal hash in the output directory, so always use the same `--out` and publish ev
 
 Paths given on the command line are relative to the current directory; paths inside the suite (`spec`) and
 the registry (`file`) are relative to the repository root. Rehearse the whole procedure on public targets
-with `--allow-public` (labelled `held-out procedure dry run, not blind`).
+with `--allow-public` (labelled `held-out procedure dry run, not blind`). A suite whose author is not
+independent of the engine author (for example an LLM of the same family, ADR-0013) sets
+`authorship.independent: false` and is sealed, verified and run with `--allow-non-independent`; results are
+labelled `held-out, sealed, non-independent author, …` and cannot support a superiority claim.
 
 What the tooling checks: the seal (every byte of the suite, the held-out index and each variant), that the
 engine code, spec and frozen fixture files equal the freeze, the safety lint, and that all defects are
