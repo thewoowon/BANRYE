@@ -1,0 +1,62 @@
+{
+  "schemaVersion": "banrye.heldout-seal/v1",
+  "createdAt": "2026-12-14T07:32:17.690Z",
+  "suite": {
+    "path": "heldout/rewards-heldout-llm-pilot2.json",
+    "id": "rewards-heldout-llm-pilot2-20261214",
+    "version": "1.0.0",
+    "hash": "sha256:0244cb41d72bbce15ad02b87c50cc10beb2c410f325b438ff8bc639f4e15ef13"
+  },
+  "files": [
+    {
+      "path": "fixtures/rewards/heldout/index.ts",
+      "sha256": "sha256:25bfa959d07cd1be118b92c04764ff5a0c5adb47d954da1bc0722d122b065e58"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-cancel-failure-audit.ts",
+      "sha256": "sha256:46c8f63ef56a0dfb1aac3176c0860105424676a2cde5236826627ce5664ba1c5"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-cancel-partial-reversal.ts",
+      "sha256": "sha256:ea4adf074dfba557da41bb7dcccfefb07e58f4de66afc2819a64adc886d83568"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-cancel-releases-earn-key.ts",
+      "sha256": "sha256:210452c27f12f1d8117ae38b8b06dd10fbe35b9c2c5c4045e7a5f0ee8e103657"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-entry-ids-per-store.ts",
+      "sha256": "sha256:2c198ca26cecb6564bcd8a514c14bfc6483634b199663da1d156adb72644208d"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-idempotency-cache-limit.ts",
+      "sha256": "sha256:254bf7aa0415b0e584db11663c2c12ed69fd85cd2023a1db7e3a8c720286d1ee"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-ledger-dedupe-consecutive.ts",
+      "sha256": "sha256:fb4d88fdaffeb16e996d3c5bc420a2e86b0996b88b2d33f1d6ad2485b84a0609"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-redeem-balance-cache.ts",
+      "sha256": "sha256:402a3746227ae43ff2048ba8e296adf727218bc6c9662e76f3cfa60aa8709f60"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-redeem-dust-sweep.ts",
+      "sha256": "sha256:a8974412b025dfd2301de9ec3a6b82f4475329ce234d8a0da3bd070a7f4b6686"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-token-catalog-cache.ts",
+      "sha256": "sha256:37ade45e650a81b01f16675bf320894962a39144953771148c7c2eaae2143137"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p2-token-usage-per-account.ts",
+      "sha256": "sha256:c6070daf5a7c5e8ac31f8e1c62374b4c2ec3b70eefd8dc791edefc9c5bfc1559"
+    },
+    {
+      "path": "heldout/rewards-heldout-llm-pilot2.json",
+      "sha256": "sha256:db7c8e7042ceb3f7976754c44b6e1f8dcaf4bb534d01cd9f260568b54c70f027"
+    }
+  ],
+  "sealHash": "sha256:7f86d83a3faabbaf2af37227168034ff20ca6ba546253b607730a0f7b388645c",
+  "note": "Publish sealHash before anyone runs the engine on this suite. Any byte change to the suite, the held-out index or a variant changes it."
+}
