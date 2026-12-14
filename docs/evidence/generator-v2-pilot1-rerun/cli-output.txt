@@ -1,0 +1,139 @@
+[banrye] benchmark bench-20261214T063824310Z-c62ab7c2: 10 targets x 11 comparators x 20 seeds
+[banrye] fixture:rewards A-targeted: detected 0/20 (10 ms)
+[banrye] fixture:rewards B-fastcheck: detected 0/20 (837 ms)
+[banrye] fixture:rewards B2-fc-model: detected 0/20 (616 ms)
+[banrye] fixture:rewards C-banrye: detected 0/20 (770 ms)
+[banrye] fixture:rewards C-no-retry: detected 0/20 (750 ms)
+[banrye] fixture:rewards C-seeded-only: detected 0/20 (808 ms)
+[banrye] fixture:rewards C-no-shrink: detected 0/20 (777 ms)
+[banrye] fixture:rewards C-gen-v1: detected 0/20 (770 ms)
+[banrye] fixture:rewards C-seeded-v1: detected 0/20 (888 ms)
+[banrye] fixture:rewards C-model: detected 0/20 (623 ms)
+[banrye] fixture:rewards C-model-only: detected 0/20 (646 ms)
+[banrye] fixture:rewards:heldout-cancel-a A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-cancel-a B-fastcheck: detected 5/20 (798 ms)
+[banrye] fixture:rewards:heldout-cancel-a B2-fc-model: detected 8/20 (647 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-banrye: detected 6/20 (821 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-no-retry: detected 10/20 (816 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-seeded-only: detected 7/20 (857 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-no-shrink: detected 6/20 (840 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-gen-v1: detected 5/20 (826 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-seeded-v1: detected 5/20 (916 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-model: detected 7/20 (697 ms)
+[banrye] fixture:rewards:heldout-cancel-a C-model-only: detected 8/20 (707 ms)
+[banrye] fixture:rewards:heldout-cancel-b A-targeted: detected 20/20 (18 ms)
+[banrye] fixture:rewards:heldout-cancel-b B-fastcheck: detected 0/20 (774 ms)
+[banrye] fixture:rewards:heldout-cancel-b B2-fc-model: detected 1/20 (661 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-banrye: detected 20/20 (989 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-no-retry: detected 20/20 (929 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-seeded-only: detected 1/20 (849 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-no-shrink: detected 20/20 (837 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-gen-v1: detected 20/20 (957 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-seeded-v1: detected 0/20 (851 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-model: detected 20/20 (808 ms)
+[banrye] fixture:rewards:heldout-cancel-b C-model-only: detected 1/20 (651 ms)
+[banrye] fixture:rewards:heldout-cancel-c A-targeted: detected 20/20 (13 ms)
+[banrye] fixture:rewards:heldout-cancel-c B-fastcheck: detected 4/20 (790 ms)
+[banrye] fixture:rewards:heldout-cancel-c B2-fc-model: detected 19/20 (332 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-banrye: detected 20/20 (861 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-no-retry: detected 20/20 (839 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-seeded-only: detected 5/20 (880 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-no-shrink: detected 20/20 (828 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-gen-v1: detected 20/20 (883 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-seeded-v1: detected 3/20 (892 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-model: detected 20/20 (716 ms)
+[banrye] fixture:rewards:heldout-cancel-c C-model-only: detected 19/20 (842 ms)
+[banrye] fixture:rewards:heldout-earn-a A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-earn-a B-fastcheck: detected 4/20 (736 ms)
+[banrye] fixture:rewards:heldout-earn-a B2-fc-model: detected 18/20 (525 ms)
+[banrye] fixture:rewards:heldout-earn-a C-banrye: detected 13/20 (882 ms)
+[banrye] fixture:rewards:heldout-earn-a C-no-retry: detected 11/20 (869 ms)
+[banrye] fixture:rewards:heldout-earn-a C-seeded-only: detected 15/20 (994 ms)
+[banrye] fixture:rewards:heldout-earn-a C-no-shrink: detected 13/20 (833 ms)
+[banrye] fixture:rewards:heldout-earn-a C-gen-v1: detected 11/20 (930 ms)
+[banrye] fixture:rewards:heldout-earn-a C-seeded-v1: detected 11/20 (1072 ms)
+[banrye] fixture:rewards:heldout-earn-a C-model: detected 18/20 (1000 ms)
+[banrye] fixture:rewards:heldout-earn-a C-model-only: detected 18/20 (909 ms)
+[banrye] fixture:rewards:heldout-idem-a A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-idem-a B-fastcheck: detected 8/20 (1222 ms)
+[banrye] fixture:rewards:heldout-idem-a B2-fc-model: detected 1/20 (951 ms)
+[banrye] fixture:rewards:heldout-idem-a C-banrye: detected 2/20 (793 ms)
+[banrye] fixture:rewards:heldout-idem-a C-no-retry: detected 2/20 (826 ms)
+[banrye] fixture:rewards:heldout-idem-a C-seeded-only: detected 3/20 (902 ms)
+[banrye] fixture:rewards:heldout-idem-a C-no-shrink: detected 2/20 (767 ms)
+[banrye] fixture:rewards:heldout-idem-a C-gen-v1: detected 6/20 (917 ms)
+[banrye] fixture:rewards:heldout-idem-a C-seeded-v1: detected 6/20 (1002 ms)
+[banrye] fixture:rewards:heldout-idem-a C-model: detected 0/20 (604 ms)
+[banrye] fixture:rewards:heldout-idem-a C-model-only: detected 1/20 (678 ms)
+[banrye] fixture:rewards:heldout-ledger-a A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-ledger-a B-fastcheck: detected 20/20 (224 ms)
+[banrye] fixture:rewards:heldout-ledger-a B2-fc-model: detected 15/20 (326 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-banrye: detected 18/20 (864 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-no-retry: detected 20/20 (932 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-seeded-only: detected 19/20 (858 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-no-shrink: detected 18/20 (823 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-gen-v1: detected 20/20 (782 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-seeded-v1: detected 20/20 (862 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-model: detected 14/20 (617 ms)
+[banrye] fixture:rewards:heldout-ledger-a C-model-only: detected 15/20 (640 ms)
+[banrye] fixture:rewards:heldout-redeem-a A-targeted: detected 20/20 (11 ms)
+[banrye] fixture:rewards:heldout-redeem-a B-fastcheck: detected 18/20 (664 ms)
+[banrye] fixture:rewards:heldout-redeem-a B2-fc-model: detected 0/20 (603 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-banrye: detected 20/20 (820 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-no-retry: detected 20/20 (813 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-seeded-only: detected 8/20 (871 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-no-shrink: detected 20/20 (756 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-gen-v1: detected 20/20 (831 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-seeded-v1: detected 15/20 (1054 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-model: detected 20/20 (744 ms)
+[banrye] fixture:rewards:heldout-redeem-a C-model-only: detected 0/20 (622 ms)
+[banrye] fixture:rewards:heldout-redeem-b A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-redeem-b B-fastcheck: detected 2/20 (737 ms)
+[banrye] fixture:rewards:heldout-redeem-b B2-fc-model: detected 2/20 (642 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-banrye: detected 3/20 (790 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-no-retry: detected 5/20 (784 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-seeded-only: detected 4/20 (901 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-no-shrink: detected 3/20 (784 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-gen-v1: detected 0/20 (814 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-seeded-v1: detected 0/20 (873 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-model: detected 2/20 (597 ms)
+[banrye] fixture:rewards:heldout-redeem-b C-model-only: detected 2/20 (674 ms)
+[banrye] fixture:rewards:heldout-redeem-c A-targeted: detected 20/20 (15 ms)
+[banrye] fixture:rewards:heldout-redeem-c B-fastcheck: detected 20/20 (379 ms)
+[banrye] fixture:rewards:heldout-redeem-c B2-fc-model: detected 9/20 (510 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-banrye: detected 20/20 (889 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-no-retry: detected 20/20 (858 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-seeded-only: detected 20/20 (955 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-no-shrink: detected 20/20 (771 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-gen-v1: detected 20/20 (901 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-seeded-v1: detected 18/20 (975 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-model: detected 20/20 (756 ms)
+[banrye] fixture:rewards:heldout-redeem-c C-model-only: detected 9/20 (688 ms)
+BANRYE benchmark bench-20261214T063824310Z-c62ab7c2 (held-out, sealed, non-independent author, re-run #1 (post-hoc))
+  A-targeted     detected   80/180 cells, 4 defects (any seed), control FP 0
+  B-fastcheck    detected   81/180 cells, 8 defects (any seed), control FP 0
+  B2-fc-model    detected   73/180 cells, 8 defects (any seed), control FP 0
+  C-banrye       detected  122/180 cells, 9 defects (any seed), control FP 0
+  C-no-retry     detected  128/180 cells, 9 defects (any seed), control FP 0
+  C-seeded-only  detected   82/180 cells, 9 defects (any seed), control FP 0
+  C-no-shrink    detected  122/180 cells, 9 defects (any seed), control FP 0
+  C-gen-v1       detected  122/180 cells, 8 defects (any seed), control FP 0
+  C-seeded-v1    detected   78/180 cells, 7 defects (any seed), control FP 0
+  C-model        detected  121/180 cells, 8 defects (any seed), control FP 0
+  C-model-only   detected   73/180 cells, 8 defects (any seed), control FP 0
+  C-banrye vs A-targeted: reference-only 42, other-only 0, p=4.55e-13
+  C-banrye vs B-fastcheck: reference-only 54, other-only 13, p=4.47e-7
+  C-banrye vs B2-fc-model: reference-only 63, other-only 14, p=1.41e-8
+  C-banrye vs C-no-retry: reference-only 12, other-only 18, p=0.362
+  C-banrye vs C-seeded-only: reference-only 46, other-only 6, p=1.03e-8
+  C-banrye vs C-no-shrink: reference-only 0, other-only 0, p=1.00
+  C-banrye vs C-gen-v1: reference-only 14, other-only 14, p=1.00
+  C-banrye vs C-seeded-v1: reference-only 58, other-only 14, p=1.65e-7
+  C-banrye vs C-model: reference-only 13, other-only 12, p=1.00
+  C-banrye vs C-model-only: reference-only 63, other-only 14, p=1.41e-8
+  C-seeded-only vs B-fastcheck: reference-only 28, other-only 27, p=1.00
+  C-seeded-only vs B2-fc-model: reference-only 35, other-only 26, p=0.306
+  C-model-only vs B2-fc-model: reference-only 0, other-only 0, p=1.00
+  C-model-only vs C-seeded-only: reference-only 26, other-only 35, p=0.306
+  C-seeded-only vs C-seeded-v1: reference-only 28, other-only 24, p=0.678
+report: <repo>/.banrye/benchmarks/bench-20261214T063824310Z-c62ab7c2/report.md

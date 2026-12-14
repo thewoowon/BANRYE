@@ -13,16 +13,19 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
 export const FRESH_WEIGHT = 4;
 export const RETRY_WEIGHT = 1;
 
-/** Generator profile (ADR-0014): v2 = one focus per trial passed to the domain generator; v1 = independent steps. */
+/**
+ * Generator profile (ADR-0014): v2 = one focus per trial passed to the domain generator; v1 = independent steps.
+ * The default is v1 again: on the sealed pilot #2, v2 did not improve on v1 (report §20), as ADR-0014 required.
+ */
 export type GeneratorProfile = 'v1' | 'v2';
-export const DEFAULT_PROFILE: GeneratorProfile = 'v2';
+export const DEFAULT_PROFILE: GeneratorProfile = 'v1';
 /** Upper bound of the per-trial focus value; the domain maps it onto its entities. */
 export const FOCUS_RANGE = 1024;
 
 export interface SeededOptions {
   /** Retry weight out of (retryWeight + FRESH_WEIGHT); 0 disables verbatim retries (ablation). Default RETRY_WEIGHT. */
   readonly retryWeight?: number;
-  /** Generator profile. Default DEFAULT_PROFILE ('v2'); 'v1' reproduces the generator used before ADR-0014 exactly. */
+  /** Generator profile. Default DEFAULT_PROFILE ('v1', the generator used before ADR-0014, bit for bit); 'v2' is the ADR-0014 ablation. */
   readonly profile?: GeneratorProfile;
 }
 

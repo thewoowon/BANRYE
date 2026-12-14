@@ -1,6 +1,6 @@
 # ADR-0014 — Seeded generator v2: entity locality, long-tail keys, interleaved observations
 
-- Status: accepted (default changed; effect to be judged on a fresh held-out) · Date: 2026-12-14 · Extends ADR-0002, ADR-0006
+- Status: **default reverted to v1** after the sealed pilot #2 (see Outcome) · Date: 2026-12-14 · Extends ADR-0002, ADR-0006
 
 ## Context
 The non-independent held-out pilot (report §19.2) showed the v1 seeded generator rarely reaches conditions
@@ -29,3 +29,20 @@ diagnostic, and judged on defects written afterwards.
 - Seeded streams change for every seed; findings remain replayable because they store explicit actions.
 - If the fresh pilot does not show an improvement over `C-seeded-v1`, the default reverts to v1.
 - Mutants M59–M61 guard the default, the per-trial focus and the long-tail keys.
+
+## Outcome (2026-12-14, report §20)
+The deciding measurement was pilot #2: sealed, first run, non-independent author, 10 defects × 20 seeds,
+engine `sha256:157d588f…`. Its comparisons, with two-sided exact sign tests:
+
+| Comparison | Detections | Discordant pairs | p |
+|---|---|---|---|
+| C-seeded-only (v2) vs C-seeded-v1 | 67 vs 75 | 32 vs 40 | 0.41 |
+| C (v2) vs C-gen-v1 | 80 vs 90 | 17 vs 27 | 0.17 |
+| C (v2) vs C-gen-v1, the 4 defects that do not overlap pilot #1 | 18 vs 31 | 6 vs 19 | 0.015 |
+
+v2 did not improve on v1. On the novel defects it was worse, and most of the gap is one defect that needs
+two stores (`p2-entry-ids-per-store`: 9 vs 19 seeds). Entity locality reduces the cross-entity breadth that
+defect needs.
+
+Per the rule above, the default is v1 again. v2 stays available as the profile behind the ablations
+`C-gen-v2` and `C-seeded-v2`. The pilot #1 post-hoc re-run showed no effect either (122 vs 122).

@@ -16,8 +16,12 @@ the author did not write.
 | C-no-shrink | C with 0 shrink attempts | shrinking cost/benefit (detection identical by construction) |
 | C-model | targeted + the **model explorer** (B2's commands, sampled lazily and run by the engine) + same-rule shrinking + replay | explorer swap behind the same verdict/evidence layer (ADR-0012); not the default |
 | C-model-only | C-model without targeted scenarios | the model explorer alone; vs B2 isolates BANRYE's runner/shrinker from fast-check's (same command stream observed) |
-| C-gen-v1 | C with the v1 generator (before ADR-0014) | effect of the v2 generator (entity locality, long-tail keys, interleaved observations) with targeted scenarios |
-| C-seeded-v1 | C-seeded-only with the v1 generator | effect of the v2 generator on search alone (paired with C-seeded-only) |
+| C-gen-v2 | C with the v2 generator (ADR-0014; default until pilot #2, then reverted) | effect of the v2 generator (entity locality, long-tail keys, interleaved observations) with targeted scenarios |
+| C-seeded-v2 | C-seeded-only with the v2 generator | effect of the v2 generator on search alone (paired with C-seeded-only) |
+
+Evidence produced while v2 was the default (`generator-v2-public`, `generator-v2-pilot1-rerun`,
+`heldout-llm-pilot2`) has the mirror-image comparators `C-gen-v1`/`C-seeded-v1`, and there C/C-seeded-only
+ran v2.
 | D, E | LLM agent with tools; LLM agent + BANRYE | **not run** — no model access or budget approval in scope |
 
 Fairness rules: every comparator gets the same specification and oracles, the same initial fixture, the same

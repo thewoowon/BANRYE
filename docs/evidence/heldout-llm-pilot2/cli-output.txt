@@ -1,0 +1,681 @@
+$ banrye benchmark --suite heldout/rewards-heldout-llm-pilot2.json --seal heldout/rewards-heldout-llm-pilot2.seal.json --freeze heldout/freeze-v2.json --allow-non-independent --seeds 20 --out .banrye --json
+# stderr (progress):
+[banrye] benchmark bench-20261214T073224076Z-218e5ced: 11 targets x 11 comparators x 20 seeds
+[banrye] fixture:rewards A-targeted: detected 0/20 (9 ms)
+[banrye] fixture:rewards B-fastcheck: detected 0/20 (756 ms)
+[banrye] fixture:rewards B2-fc-model: detected 0/20 (576 ms)
+[banrye] fixture:rewards C-banrye: detected 0/20 (708 ms)
+[banrye] fixture:rewards C-no-retry: detected 0/20 (648 ms)
+[banrye] fixture:rewards C-seeded-only: detected 0/20 (790 ms)
+[banrye] fixture:rewards C-no-shrink: detected 0/20 (769 ms)
+[banrye] fixture:rewards C-gen-v1: detected 0/20 (749 ms)
+[banrye] fixture:rewards C-seeded-v1: detected 0/20 (806 ms)
+[banrye] fixture:rewards C-model: detected 0/20 (621 ms)
+[banrye] fixture:rewards C-model-only: detected 0/20 (630 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache B-fastcheck: detected 4/20 (735 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache B2-fc-model: detected 7/20 (726 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-banrye: detected 3/20 (737 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-no-retry: detected 5/20 (780 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-seeded-only: detected 4/20 (840 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-no-shrink: detected 3/20 (738 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-gen-v1: detected 2/20 (776 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-seeded-v1: detected 3/20 (860 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-model: detected 5/20 (651 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-balance-cache C-model-only: detected 7/20 (663 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account A-targeted: detected 20/20 (11 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account B-fastcheck: detected 18/20 (653 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account B2-fc-model: detected 0/20 (573 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-banrye: detected 20/20 (803 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-no-retry: detected 20/20 (773 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-seeded-only: detected 8/20 (787 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-no-shrink: detected 20/20 (748 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-gen-v1: detected 20/20 (783 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-seeded-v1: detected 15/20 (868 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-model: detected 20/20 (655 ms)
+[banrye] fixture:rewards:heldout-p2-token-usage-per-account C-model-only: detected 0/20 (611 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache B-fastcheck: detected 5/20 (636 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache B2-fc-model: detected 1/20 (550 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-banrye: detected 1/20 (719 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-no-retry: detected 0/20 (689 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-seeded-only: detected 3/20 (785 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-no-shrink: detected 1/20 (703 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-gen-v1: detected 5/20 (748 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-seeded-v1: detected 7/20 (843 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-model: detected 1/20 (589 ms)
+[banrye] fixture:rewards:heldout-p2-token-catalog-cache C-model-only: detected 1/20 (626 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key B-fastcheck: detected 4/20 (689 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key B2-fc-model: detected 18/20 (510 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-banrye: detected 13/20 (829 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-no-retry: detected 11/20 (829 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-seeded-only: detected 15/20 (935 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-no-shrink: detected 13/20 (758 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-gen-v1: detected 11/20 (823 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-seeded-v1: detected 11/20 (897 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-model: detected 18/20 (814 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-releases-earn-key C-model-only: detected 18/20 (876 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit B-fastcheck: detected 1/20 (830 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit B2-fc-model: detected 0/20 (563 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-banrye: detected 0/20 (701 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-no-retry: detected 0/20 (710 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-seeded-only: detected 0/20 (755 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-no-shrink: detected 0/20 (698 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-gen-v1: detected 1/20 (790 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-seeded-v1: detected 1/20 (871 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-model: detected 0/20 (630 ms)
+[banrye] fixture:rewards:heldout-p2-idempotency-cache-limit C-model-only: detected 0/20 (647 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal B-fastcheck: detected 5/20 (766 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal B2-fc-model: detected 8/20 (641 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-banrye: detected 6/20 (798 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-no-retry: detected 10/20 (783 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-seeded-only: detected 7/20 (820 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-no-shrink: detected 6/20 (745 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-gen-v1: detected 5/20 (767 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-seeded-v1: detected 5/20 (859 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-model: detected 7/20 (639 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-partial-reversal C-model-only: detected 8/20 (674 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit A-targeted: detected 20/20 (15 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit B-fastcheck: detected 6/20 (743 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit B2-fc-model: detected 8/20 (610 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-banrye: detected 20/20 (882 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-no-retry: detected 20/20 (874 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-seeded-only: detected 7/20 (881 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-no-shrink: detected 20/20 (807 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-gen-v1: detected 20/20 (890 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-seeded-v1: detected 5/20 (906 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-model: detected 20/20 (757 ms)
+[banrye] fixture:rewards:heldout-p2-cancel-failure-audit C-model-only: detected 8/20 (705 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive B-fastcheck: detected 7/20 (713 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive B2-fc-model: detected 1/20 (561 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-banrye: detected 3/20 (748 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-no-retry: detected 7/20 (727 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-seeded-only: detected 5/20 (769 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-no-shrink: detected 3/20 (731 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-gen-v1: detected 4/20 (767 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-seeded-v1: detected 5/20 (831 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-model: detected 1/20 (590 ms)
+[banrye] fixture:rewards:heldout-p2-ledger-dedupe-consecutive C-model-only: detected 1/20 (646 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep B-fastcheck: detected 5/20 (661 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep B2-fc-model: detected 2/20 (573 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-banrye: detected 5/20 (733 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-no-retry: detected 4/20 (727 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-seeded-only: detected 6/20 (792 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-no-shrink: detected 5/20 (725 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-gen-v1: detected 3/20 (767 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-seeded-v1: detected 4/20 (831 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-model: detected 2/20 (603 ms)
+[banrye] fixture:rewards:heldout-p2-redeem-dust-sweep C-model-only: detected 2/20 (629 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store B-fastcheck: detected 19/20 (631 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store B2-fc-model: detected 20/20 (487 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-banrye: detected 9/20 (800 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-no-retry: detected 14/20 (832 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-seeded-only: detected 12/20 (833 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-no-shrink: detected 9/20 (754 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-gen-v1: detected 19/20 (829 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-seeded-v1: detected 19/20 (937 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-model: detected 19/20 (714 ms)
+[banrye] fixture:rewards:heldout-p2-entry-ids-per-store C-model-only: detected 20/20 (745 ms)
+# stdout (--json):
+{
+  "benchmarkId": "bench-20261214T073224076Z-218e5ced",
+  "dir": ".banrye/benchmarks/bench-20261214T073224076Z-218e5ced",
+  "exitCode": 0,
+  "aggregates": [
+    {
+      "comparator": "A-targeted",
+      "defectCells": 200,
+      "detectedCells": 40,
+      "detectionRate": 0.2,
+      "ci95": {
+        "low": 0.15045200926098115,
+        "high": 0.2608551865653788
+      },
+      "defectsDetectedAnySeed": 2,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 11,
+      "medianMsToDetection": 3,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 40,
+        "detected": 40
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 40,
+        "withCounterexample": 40,
+        "deterministic": 40,
+        "reproducesExpected": 40,
+        "keepsOriginalRule": 40,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 40,
+        "cleanOnControls": 40,
+        "oneMinimal": 40,
+        "oneMinimalExecutedPrefix": 40
+      }
+    },
+    {
+      "comparator": "B-fastcheck",
+      "defectCells": 200,
+      "detectedCells": 74,
+      "detectionRate": 0.37,
+      "ci95": {
+        "low": 0.30612608409859116,
+        "high": 0.4387737007594981
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 0,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 30,
+      "medianMsToDetection": 10.5,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 74,
+        "detected": 74
+      },
+      "ruleSwitches": 1,
+      "reliability": {
+        "detected": 74,
+        "withCounterexample": 74,
+        "deterministic": 74,
+        "reproducesExpected": 74,
+        "keepsOriginalRule": 73,
+        "withUnexecutedTail": 44,
+        "onlyExpectedRules": 74,
+        "cleanOnControls": 74,
+        "oneMinimal": 30,
+        "oneMinimalExecutedPrefix": 74
+      }
+    },
+    {
+      "comparator": "B2-fc-model",
+      "defectCells": 200,
+      "detectedCells": 65,
+      "detectionRate": 0.325,
+      "ci95": {
+        "low": 0.2639157153923429,
+        "high": 0.3926801488397004
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 30,
+      "medianMsToDetection": 9,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 65,
+        "detected": 65
+      },
+      "ruleSwitches": 1,
+      "reliability": {
+        "detected": 65,
+        "withCounterexample": 65,
+        "deterministic": 65,
+        "reproducesExpected": 65,
+        "keepsOriginalRule": 64,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 65,
+        "cleanOnControls": 65,
+        "oneMinimal": 65,
+        "oneMinimalExecutedPrefix": 65
+      }
+    },
+    {
+      "comparator": "C-banrye",
+      "defectCells": 200,
+      "detectedCells": 80,
+      "detectionRate": 0.4,
+      "ci95": {
+        "low": 0.33460578566807336,
+        "high": 0.46916327960737997
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 20.5,
+      "medianMsToDetection": 6,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 80,
+        "detected": 80
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 80,
+        "withCounterexample": 80,
+        "deterministic": 80,
+        "reproducesExpected": 80,
+        "keepsOriginalRule": 80,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 80,
+        "cleanOnControls": 80,
+        "oneMinimal": 80,
+        "oneMinimalExecutedPrefix": 80
+      }
+    },
+    {
+      "comparator": "C-no-retry",
+      "defectCells": 200,
+      "detectedCells": 91,
+      "detectionRate": 0.455,
+      "ci95": {
+        "low": 0.387482193098835,
+        "high": 0.524213886275119
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 25,
+      "medianMsToDetection": 6,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 91,
+        "detected": 91
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 91,
+        "withCounterexample": 91,
+        "deterministic": 91,
+        "reproducesExpected": 91,
+        "keepsOriginalRule": 91,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 91,
+        "cleanOnControls": 91,
+        "oneMinimal": 91,
+        "oneMinimalExecutedPrefix": 91
+      }
+    },
+    {
+      "comparator": "C-seeded-only",
+      "defectCells": 200,
+      "detectedCells": 67,
+      "detectionRate": 0.335,
+      "ci95": {
+        "low": 0.2732408697841632,
+        "high": 0.40297808792033485
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 0,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 45,
+      "medianMsToDetection": 19,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 67,
+        "detected": 67
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 67,
+        "withCounterexample": 67,
+        "deterministic": 67,
+        "reproducesExpected": 67,
+        "keepsOriginalRule": 67,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 67,
+        "cleanOnControls": 67,
+        "oneMinimal": 67,
+        "oneMinimalExecutedPrefix": 67
+      }
+    },
+    {
+      "comparator": "C-no-shrink",
+      "defectCells": 200,
+      "detectedCells": 80,
+      "detectionRate": 0.4,
+      "ci95": {
+        "low": 0.33460578566807336,
+        "high": 0.46916327960737997
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 20.5,
+      "medianMsToDetection": 6,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 80,
+        "detected": 80
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 80,
+        "withCounterexample": 80,
+        "deterministic": 80,
+        "reproducesExpected": 80,
+        "keepsOriginalRule": 80,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 80,
+        "cleanOnControls": 80,
+        "oneMinimal": 42,
+        "oneMinimalExecutedPrefix": 42
+      }
+    },
+    {
+      "comparator": "C-gen-v1",
+      "defectCells": 200,
+      "detectedCells": 90,
+      "detectionRate": 0.45,
+      "ci95": {
+        "low": 0.3826406840224836,
+        "high": 0.5192438486152432
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 28.5,
+      "medianMsToDetection": 8.5,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 90,
+        "detected": 90
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 90,
+        "withCounterexample": 90,
+        "deterministic": 90,
+        "reproducesExpected": 90,
+        "keepsOriginalRule": 90,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 90,
+        "cleanOnControls": 90,
+        "oneMinimal": 90,
+        "oneMinimalExecutedPrefix": 90
+      }
+    },
+    {
+      "comparator": "C-seeded-v1",
+      "defectCells": 200,
+      "detectedCells": 75,
+      "detectionRate": 0.375,
+      "ci95": {
+        "low": 0.31085436858409826,
+        "high": 0.44385696301021843
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 0,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 39,
+      "medianMsToDetection": 14,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 75,
+        "detected": 75
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 75,
+        "withCounterexample": 75,
+        "deterministic": 75,
+        "reproducesExpected": 75,
+        "keepsOriginalRule": 75,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 75,
+        "cleanOnControls": 75,
+        "oneMinimal": 75,
+        "oneMinimalExecutedPrefix": 75
+      }
+    },
+    {
+      "comparator": "C-model",
+      "defectCells": 200,
+      "detectedCells": 93,
+      "detectionRate": 0.465,
+      "ci95": {
+        "low": 0.3971856415700402,
+        "high": 0.5341335312763685
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 27,
+      "medianMsToDetection": 7,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 93,
+        "detected": 93
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 93,
+        "withCounterexample": 93,
+        "deterministic": 93,
+        "reproducesExpected": 93,
+        "keepsOriginalRule": 93,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 93,
+        "cleanOnControls": 93,
+        "oneMinimal": 93,
+        "oneMinimalExecutedPrefix": 93
+      }
+    },
+    {
+      "comparator": "C-model-only",
+      "defectCells": 200,
+      "detectedCells": 65,
+      "detectionRate": 0.325,
+      "ci95": {
+        "low": 0.2639157153923429,
+        "high": 0.3926801488397004
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 30,
+      "medianMsToDetection": 9,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 65,
+        "detected": 65
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 65,
+        "withCounterexample": 65,
+        "deterministic": 65,
+        "reproducesExpected": 65,
+        "keepsOriginalRule": 65,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 65,
+        "cleanOnControls": 65,
+        "oneMinimal": 65,
+        "oneMinimalExecutedPrefix": 65
+      }
+    }
+  ],
+  "paired": [
+    {
+      "reference": "C-banrye",
+      "other": "A-targeted",
+      "pairs": 200,
+      "both": 40,
+      "referenceOnly": 40,
+      "otherOnly": 0,
+      "neither": 120,
+      "exactSignTestP": 1.8189894035458565e-12
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B-fastcheck",
+      "pairs": 200,
+      "both": 42,
+      "referenceOnly": 38,
+      "otherOnly": 32,
+      "neither": 88,
+      "exactSignTestP": 0.5504125118224734
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B2-fc-model",
+      "pairs": 200,
+      "both": 36,
+      "referenceOnly": 44,
+      "otherOnly": 29,
+      "neither": 91,
+      "exactSignTestP": 0.10064367752023626
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-retry",
+      "pairs": 200,
+      "both": 59,
+      "referenceOnly": 21,
+      "otherOnly": 32,
+      "neither": 88,
+      "exactSignTestP": 0.16897782228771935
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-only",
+      "pairs": 200,
+      "both": 55,
+      "referenceOnly": 25,
+      "otherOnly": 12,
+      "neither": 108,
+      "exactSignTestP": 0.04703102743951616
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-shrink",
+      "pairs": 200,
+      "both": 80,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 120,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-gen-v1",
+      "pairs": 200,
+      "both": 63,
+      "referenceOnly": 17,
+      "otherOnly": 27,
+      "neither": 93,
+      "exactSignTestP": 0.17417114727072652
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-v1",
+      "pairs": 200,
+      "both": 43,
+      "referenceOnly": 37,
+      "otherOnly": 32,
+      "neither": 88,
+      "exactSignTestP": 0.6304564917867969
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model",
+      "pairs": 200,
+      "both": 66,
+      "referenceOnly": 14,
+      "otherOnly": 27,
+      "neither": 93,
+      "exactSignTestP": 0.059583888018096456
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model-only",
+      "pairs": 200,
+      "both": 36,
+      "referenceOnly": 44,
+      "otherOnly": 29,
+      "neither": 91,
+      "exactSignTestP": 0.10064367752023626
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B-fastcheck",
+      "pairs": 200,
+      "both": 32,
+      "referenceOnly": 35,
+      "otherOnly": 42,
+      "neither": 91,
+      "exactSignTestP": 0.4943822736954997
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B2-fc-model",
+      "pairs": 200,
+      "both": 37,
+      "referenceOnly": 30,
+      "otherOnly": 28,
+      "neither": 105,
+      "exactSignTestP": 0.8956832138895884
+    },
+    {
+      "reference": "C-model-only",
+      "other": "B2-fc-model",
+      "pairs": 200,
+      "both": 65,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 135,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-model-only",
+      "other": "C-seeded-only",
+      "pairs": 200,
+      "both": 37,
+      "referenceOnly": 28,
+      "otherOnly": 30,
+      "neither": 105,
+      "exactSignTestP": 0.8956832138895884
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "C-seeded-v1",
+      "pairs": 200,
+      "both": 35,
+      "referenceOnly": 32,
+      "otherOnly": 40,
+      "neither": 93,
+      "exactSignTestP": 0.40957939592707
+    }
+  ],
+  "validityProblems": []
+}

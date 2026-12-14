@@ -37,8 +37,11 @@ describe('lazy seeded generation', () => {
     [42, 100, 20, 'sha256:dfe468468685ba1794a10658a9bcdb99e2f97df8c2c0d5ee2c88d803469ba4b2'],
     [42, 130, 12, 'sha256:bbaa650beeb365df00c94c3baa053b1a2e9989374b9e2839becf29140a664962'],
     [1337, 200, 20, 'sha256:fc5c337408af3c46315f174f17d14b5b1faf19a3e836e697b11693fdbd5a340a'],
-  ])('seed %i, %i trials, %i steps matches the pinned contract-v2 stream', (seed, count, steps, golden) => {
+  ])('seed %i, %i trials, %i steps matches the pinned contract-v2 stream (v1 profile, also the default)', (seed, count, steps, golden) => {
     expect(canonicalHash(generateSeededSequences(rewardsDomain, initial, seed, count, steps, { profile: 'v1' }).sequences)).toBe(golden);
+    const byDefault = generateSeededSequences(rewardsDomain, initial, seed, count, steps);
+    expect(canonicalHash(byDefault.sequences)).toBe(golden);
+    expect(byDefault.generator).not.toHaveProperty('profile');
   });
 
   /** Eager reference for the v2 profile (ADR-0014): one focus per trial. */
@@ -53,11 +56,10 @@ describe('lazy seeded generation', () => {
   it.each([
     [42, 100, 20],
     [1337, 200, 20],
-  ])('v2 (default): seed %i, %i trials, %i steps: lazy batches equal the eager stream', (seed, count, steps) => {
-    const lazy = generateSeededSequences(rewardsDomain, initial, seed, count, steps);
+  ])('v2: seed %i, %i trials, %i steps: lazy batches equal the eager stream', (seed, count, steps) => {
+    const lazy = generateSeededSequences(rewardsDomain, initial, seed, count, steps, { profile: 'v2' });
     expect(lazy.generator.profile).toBe('v2');
     expect(canonicalEquals(lazy.sequences, eagerReferenceV2(seed, count, steps))).toBe(true);
-    expect(canonicalEquals(lazy.sequences, generateSeededSequences(rewardsDomain, initial, seed, count, steps, { profile: 'v2' }).sequences)).toBe(true);
   });
 
   it('v1 descriptors carry no profile field (older evidence stays schema-identical)', () => {

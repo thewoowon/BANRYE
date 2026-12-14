@@ -1,0 +1,12 @@
+aed71f36594e0e13ae516cbe0926186bb81c4e9470190085aee46fd58942229f  fixtures/rewards/heldout/index.ts
+46c8f63ef56a0dfb1aac3176c0860105424676a2cde5236826627ce5664ba1c5  fixtures/rewards/heldout/variants/p2-cancel-failure-audit.ts
+ea4adf074dfba557da41bb7dcccfefb07e58f4de66afc2819a64adc886d83568  fixtures/rewards/heldout/variants/p2-cancel-partial-reversal.ts
+210452c27f12f1d8117ae38b8b06dd10fbe35b9c2c5c4045e7a5f0ee8e103657  fixtures/rewards/heldout/variants/p2-cancel-releases-earn-key.ts
+2c198ca26cecb6564bcd8a514c14bfc6483634b199663da1d156adb72644208d  fixtures/rewards/heldout/variants/p2-entry-ids-per-store.ts
+254bf7aa0415b0e584db11663c2c12ed69fd85cd2023a1db7e3a8c720286d1ee  fixtures/rewards/heldout/variants/p2-idempotency-cache-limit.ts
+fb4d88fdaffeb16e996d3c5bc420a2e86b0996b88b2d33f1d6ad2485b84a0609  fixtures/rewards/heldout/variants/p2-ledger-dedupe-consecutive.ts
+402a3746227ae43ff2048ba8e296adf727218bc6c9662e76f3cfa60aa8709f60  fixtures/rewards/heldout/variants/p2-redeem-balance-cache.ts
+a8974412b025dfd2301de9ec3a6b82f4475329ce234d8a0da3bd070a7f4b6686  fixtures/rewards/heldout/variants/p2-redeem-dust-sweep.ts
+37ade45e650a81b01f16675bf320894962a39144953771148c7c2eaae2143137  fixtures/rewards/heldout/variants/p2-token-catalog-cache.ts
+c6070daf5a7c5e8ac31f8e1c62374b4c2ec3b70eefd8dc791edefc9c5bfc1559  fixtures/rewards/heldout/variants/p2-token-usage-per-account.ts
+db7c8e7042ceb3f7976754c44b6e1f8dcaf4bb534d01cd9f260568b54c70f027  heldout/rewards-heldout-llm-pilot2.json
