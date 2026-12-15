@@ -42,6 +42,22 @@ export function newLedgerEntries(before: RewardsState, after: RewardsState): Led
   return after.ledger.filter((e) => !known.has(e.entryId));
 }
 
+/**
+ * Rows of `a` not matched by an identical row of `b` (multiset difference over whole-row content).
+ * Order-insensitive: the contract does not define ledger order, so reordering is not a change.
+ */
+function ledgerRowsMissingFrom(a: readonly LedgerEntry[], b: readonly LedgerEntry[]): LedgerEntry[] {
+  const remaining = new Map<string, number>();
+  for (const row of b) remaining.set(canonicalJson(row), (remaining.get(canonicalJson(row)) ?? 0) + 1);
+  return a.filter((row) => {
+    const key = canonicalJson(row);
+    const left = remaining.get(key) ?? 0;
+    if (left === 0) return true;
+    remaining.set(key, left - 1);
+    return false;
+  });
+}
+
 function removedLedgerEntries(before: RewardsState, after: RewardsState): LedgerEntry[] {
   const present = new Set(after.ledger.map((e) => e.entryId));
   return before.ledger.filter((e) => !present.has(e.entryId));
@@ -302,19 +318,26 @@ export const idempotencyConflict: RewardsOracle<z.infer<typeof idempotencyParams
 export const storeIsolation: RewardsOracle<Record<string, never>> = {
   id: 'rewards.store-isolation@1',
   description:
-    'An action addressed to store S must not change accounts, tokens or ledger entries of any other store. Exercised by cross-store attempts: an account or token of another store presented under S.',
+    'An action addressed to store S must not change accounts, tokens or ledger entries of any other store (ledger rows compared by whole content, order-insensitive). Exercised by cross-store attempts: an account or token of another store presented under S.',
   paramsSchema: noParams as z.ZodType<Record<string, never>>,
   evaluate({ initial, step }) {
     const action = asAction(step);
     const storeId = action.input.storeId;
     const diff = diffState(step.before, step.after);
+    // Whole-row comparison of other stores' ledger rows (an edit that keeps the entryId is a change too);
+    // order-insensitive, and the evidence holds only the rows that differ.
+    const foreignBefore = step.before.ledger.filter((entry) => entry.storeId !== storeId);
+    const foreignAfter = step.after.ledger.filter((entry) => entry.storeId !== storeId);
+    const ledgerDiff = { before: ledgerRowsMissingFrom(foreignBefore, foreignAfter), after: ledgerRowsMissingFrom(foreignAfter, foreignBefore) };
+    const ledgerChanged = ledgerDiff.before.length + ledgerDiff.after.length > 0;
     const foreign = {
+      ...(ledgerChanged ? { ledger: ledgerDiff } : {}),
       accounts: diff.accounts.filter((a) => a.storeId !== storeId),
       tokens: diff.tokens.filter((t) => t.storeId !== storeId),
       ledgerAdded: diff.ledgerAdded.filter((e) => e.storeId !== storeId),
       ledgerRemoved: diff.ledgerRemoved.filter((e) => e.storeId !== storeId),
     };
-    if (foreign.accounts.length + foreign.tokens.length + foreign.ledgerAdded.length + foreign.ledgerRemoved.length > 0) {
+    if (foreign.accounts.length > 0 || foreign.tokens.length > 0 || ledgerChanged) {
       return {
         kind: 'violated',
         expected: { addressedStore: storeId, foreignChanges: 'none' },
@@ -341,7 +364,7 @@ export const storeIsolation: RewardsOracle<Record<string, never>> = {
 export const cancellationPolicy: RewardsOracle<Record<string, never>> = {
   id: 'rewards.cancellation@1',
   description:
-    'An earn may be cancelled at most once; a cancellation that would overdraw is rejected without effect; a committed cancellation reverses exactly the referenced earn amount (from the engine action record). Ledger-level: every cancel entry reverses an existing earn of the same account by its exact amount, at most once.',
+    'An earn may be cancelled at most once; a cancellation that would overdraw is rejected without effect; a committed cancellation reverses exactly the referenced earn: its amount (from the engine action record) and its ledger entry (the earn row observed at the earn step; inconclusive if not unique). An ok answer without effect is accepted only as a replay of the same committed cancellation request. Ledger-level: every cancel entry reverses an existing earn of the same account by its exact amount, at most once.',
   paramsSchema: noParams as z.ZodType<Record<string, never>>,
   evaluate({ history, step }) {
     // State-level checks over the reported ledger.
@@ -402,8 +425,10 @@ export const cancellationPolicy: RewardsOracle<Record<string, never>> = {
     }
     const before = balanceOf(step.before, storeId, accountId) ?? 0;
     const after = balanceOf(step.after, storeId, accountId) ?? 0;
+    // An ok answer without any state change is only legitimate as a replay of this committed request.
+    const repeatedCancellation = priorCancels.some((h) => idempotencyScope(asAction(h)) === idempotencyScope(action));
     if (before < earnAmount) {
-      if (!committed && after === before) return satisfied;
+      if (!stateChanged(step) && (step.result.status === 'rejected' || repeatedCancellation)) return satisfied;
       return {
         kind: 'violated',
         expected: { result: 'rejected (would_overdraw)', balance: before, earnAmount },
@@ -411,15 +436,30 @@ export const cancellationPolicy: RewardsOracle<Record<string, never>> = {
         message: `cancellation of ${earnAmount} with balance ${before} was not rejected without effect (balance now ${after})`,
       };
     }
+    if (step.result.status === 'ok' && !stateChanged(step) && !repeatedCancellation) {
+      return {
+        kind: 'violated',
+        expected: { reversal: -earnAmount, balance: before - earnAmount, or: 'rejected / replay of a committed cancellation' },
+        actual: { result: step.result, stateDiff: 'none' },
+        message: `cancellation of earn key ${earnRequestKey} (amount ${earnAmount}) answered ok but reversed nothing and is not a replay of a committed cancellation`,
+      };
+    }
     if (!committed) return satisfied;
     const added = newLedgerEntries(step.before, step.after).filter((e) => e.storeId === storeId && e.accountId === accountId);
+    const sourceEntries = newLedgerEntries(earnStep.before, earnStep.after).filter(
+      (entry) => entry.kind === 'earn' && entry.storeId === storeId && entry.accountId === accountId,
+    );
+    const sourceId = sourceEntries.length === 1 ? sourceEntries[0]?.entryId : undefined;
     const exact = added.length === 1 && added[0]?.kind === 'cancel' && added[0].amount === -earnAmount && after === before - earnAmount;
-    if (exact) return satisfied;
+    if (exact && sourceId === undefined) {
+      return { kind: 'inconclusive', reason: `cannot identify a unique ledger entry for earn key ${earnRequestKey} at step ${earnStep.index}` };
+    }
+    if (exact && added[0]?.reverses === sourceId) return satisfied;
     return {
       kind: 'violated',
-      expected: { reversal: -earnAmount, balance: before - earnAmount, newEntries: 1 },
+      expected: { reverses: sourceId ?? null, reversal: -earnAmount, balance: before - earnAmount, newEntries: 1 },
       actual: { newEntries: added, balance: after },
-      message: `cancellation of earn key ${earnRequestKey} (amount ${earnAmount}) reversed ${added.map((e) => e.amount).join(', ') || 'nothing'} (balance ${before} -> ${after})`,
+      message: `cancellation of earn key ${earnRequestKey} (amount ${earnAmount}) expected to reverse ${sourceId ?? 'an unidentified earn'}; observed ${added.map((e) => `${e.reverses}: ${e.amount}`).join(', ') || 'no reversal'} (balance ${before} -> ${after})`,
     };
   },
 };

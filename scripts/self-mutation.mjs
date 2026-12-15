@@ -87,6 +87,11 @@ const MUTANTS = [
   ['M75', 'runner: channel timeout never fires', 'src/runner/protocol.ts', 'const timer = setTimeout(() => this.fail(new ProtocolError(`no response to ${op} within ${timeoutMs} ms`)), timeoutMs);', 'const timer = setTimeout(() => undefined, timeoutMs);'],
   // Needs dist/: the CLI signal test runs the built CLI as a child process.
   ['M76', 'runner: no container cleanup when the CLI is interrupted', 'src/runner/docker.ts', 'for (const signal of TERMINATING_SIGNALS) {', 'for (const signal of [] as typeof TERMINATING_SIGNALS[number][]) {', { build: true }],
+  ['M77', 'INV-007 accepts a reversal of the wrong earn entry', 'src/domains/rewards/oracles.ts', 'if (exact && added[0]?.reverses === sourceId) return satisfied;', 'if (exact) return satisfied;'],
+  ['M78', 'INV-006 ignores in-place edits of foreign ledger rows', 'src/domains/rewards/oracles.ts', 'if (foreign.accounts.length > 0 || foreign.tokens.length > 0 || ledgerChanged) {', 'if (foreign.accounts.length > 0 || foreign.tokens.length > 0 || foreign.ledgerAdded.length > 0 || foreign.ledgerRemoved.length > 0) {'],
+  ['M79', 'INV-007 overdraw: ok without effect accepted for any request', 'src/domains/rewards/oracles.ts', "(step.result.status === 'rejected' || repeatedCancellation)", "(step.result.status === 'rejected' || true)"],
+  ['M80', 'INV-006 compares foreign ledger rows by position (order-sensitive)', 'src/domains/rewards/oracles.ts', 'const ledgerChanged = ledgerDiff.before.length + ledgerDiff.after.length > 0;', 'const ledgerChanged = !canonicalEquals(foreignBefore, foreignAfter);'],
+  ['M81', 'INV-007 accepts a first cancellation answered ok without effect', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'ok' && !stateChanged(step) && !repeatedCancellation) {", 'if (false) {'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

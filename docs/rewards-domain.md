@@ -19,13 +19,17 @@ contract of the repository-owned fixture.
 - Projection: `accounts[{storeId, accountId, balance}]`,
   `ledger[{entryId, storeId, accountId, kind: earn|redeem|cancel, amount(signed), tokenId, reverses}]`,
   `tokens[{storeId, tokenId, cost, status}]`. Request logs, counters and idempotency caches are excluded.
+  Ledger order is not part of the contract; oracles never judge by row position.
 - Rules (spec v0.2.0): INV-001 … INV-008 (oracles in `src/domains/rewards/oracles.ts`).
   - INV-003 idempotency conflict: a different payload in a bound scope must be rejected without change.
   - INV-006 store isolation: an action addressed to store S must not change another store's state. Checked
-    on every step; counted as *exercised* only for cross-store account/token references.
+    on every step; counted as *exercised* only for cross-store account/token references. Other stores'
+    ledger rows are compared by whole content (an edit that keeps the entryId is a change), ignoring order.
   - INV-007 cancellation: at most once; would-overdraw rejected without effect; a committed cancel reverses
-    exactly the referenced earn amount (taken from the engine's action record). Ledger-level: every cancel
-    entry exactly reverses an earn of the same account, at most once.
+    exactly the referenced earn: its amount (taken from the engine's action record) and its ledger entry
+    (`reverses` = the earn row observed at the earn step; inconclusive if that row is not unique). An `ok`
+    answer without effect is accepted only as a replay of the same committed cancellation request.
+    Ledger-level: every cancel entry exactly reverses an earn of the same account, at most once.
 - Targeted scenarios T01–T22. T12–T22 were written from the policy and committed (with hand-calculated
   expectations checked against the reference model) before any contract-v2 defect variant existed.
 - Seeded defects: 13, declared in `benchmarks/suites/public.json` (defect class, primary rule, expected

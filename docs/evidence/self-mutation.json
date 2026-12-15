@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-14T07:27:27.250Z",
+  "date": "2026-12-15T11:49:01.773Z",
   "results": [
     {
       "id": "M01",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "30 tests failed"
+      "detail": "29 tests failed"
     },
     {
       "id": "M19",
@@ -342,7 +342,7 @@
       "description": "verify ignores the requested explorer",
       "file": "src/application/verify.ts",
       "status": "killed",
-      "detail": "2 tests failed"
+      "detail": "3 tests failed"
     },
     {
       "id": "M51",
@@ -402,10 +402,10 @@
     },
     {
       "id": "M59",
-      "description": "default generator silently falls back to v1",
+      "description": "default generator silently switches to v2",
       "file": "src/strategies/seeded.ts",
       "status": "killed",
-      "detail": "2 tests failed"
+      "detail": "3 tests failed"
     },
     {
       "id": "M60",
@@ -523,6 +523,41 @@
       "id": "M76",
       "description": "runner: no container cleanup when the CLI is interrupted",
       "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M77",
+      "description": "INV-007 accepts a reversal of the wrong earn entry",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M78",
+      "description": "INV-006 ignores in-place edits of foreign ledger rows",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M79",
+      "description": "INV-007 overdraw: ok without effect accepted for any request",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M80",
+      "description": "INV-006 compares foreign ledger rows by position (order-sensitive)",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M81",
+      "description": "INV-007 accepts a first cancellation answered ok without effect",
+      "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
       "detail": "2 tests failed"
     },
