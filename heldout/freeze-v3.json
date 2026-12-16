@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "banrye.heldout-freeze/v1",
+  "createdAt": "2026-12-16T08:47:29.952Z",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "codeRoot": "dist/src"
+  },
+  "gitHead": "a51278052496bff1e498f3d1b89e55aed55ee845",
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "fixtureFiles": [
+    {
+      "path": "fixtures/rewards/adapter.ts",
+      "sha256": "sha256:08f3fe72cb15fc013623931b3e5d4633037e9fe3fc5f81722d45b3ba106333ed"
+    },
+    {
+      "path": "fixtures/rewards/reference-model.ts",
+      "sha256": "sha256:7066834ed88993a597042aa7afda8c4de6d798f1601d9409f9195cef8f77dc0d"
+    },
+    {
+      "path": "fixtures/rewards/service.ts",
+      "sha256": "sha256:9eddab431b94911b8e4746aed466ab9f7a1e80713d4781b6c7be4d3ef762b699"
+    }
+  ],
+  "note": "Recorded before the held-out submission is opened. Any later change to the engine, the spec or these fixture files invalidates a held-out run (banrye heldout verify)."
+}
