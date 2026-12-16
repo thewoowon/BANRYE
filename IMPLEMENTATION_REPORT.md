@@ -1051,7 +1051,7 @@ M3 범위에 있지만 아직 하지 않은 것:
 | C-seeded-only | 96 |
 | A-targeted | 80 |
 
-결함별(C-banrye / B / C-seeded-only / C-guided-only / C-guided / C-model):
+결함별 탐지 시드 수(A = A-targeted, B = B-fastcheck, C = C-banrye):
 
 | 결함 | A | B | C | seeded | guided-only | C-guided | C-model |
 |---|---|---|---|---|---|---|---|
