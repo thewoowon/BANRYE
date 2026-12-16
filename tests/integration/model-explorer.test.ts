@@ -79,7 +79,7 @@ describe('model explorer (replaceable explorer behind the same harness and evide
     let stderr = '';
     const code = await main(['verify', '--target', 'fixture:rewards', '--spec', 'fixtures/rewards/spec.json', '--explorer', 'magic'], { stdout: () => undefined, stderr: (t) => (stderr += t), cwd: process.cwd() });
     expect(code).toBe(3);
-    expect(stderr).toMatch(/--explorer must be sequence or model/);
+    expect(stderr).toMatch(/--explorer must be sequence, model or guided/);
   });
 
   it('benchmark: C-model comparators run through the same audit and are paired with B2 and C-seeded-only', async () => {

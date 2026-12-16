@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Observation, OracleVerdict } from '../../src/core/types.js';
-import { standardInitialState, expectedInitialProjection, type RewardsResult, type RewardsState } from '../../src/domains/rewards/contract.js';
+import { canonicalizeState, standardInitialState, expectedInitialProjection, type RewardsResult, type RewardsState } from '../../src/domains/rewards/contract.js';
 import {
   cancellationPolicy,
   idempotencyConflict,
@@ -166,6 +166,15 @@ describe('INV-005 no overdraft', () => {
 
 describe('INV-008 rejection leaves state unchanged', () => {
   const r = redeem('s1', 'a2', 't2', 'k1');
+  it('ignores reordered ledger rows on rejection while preserving duplicate rows', () => {
+    const first = e('e1', 'a1', 's1', 10);
+    const second = { ...first, amount: 20 };
+    const before = canonicalizeState(withLedger(S0, first, second, first));
+    const after = canonicalizeState(withLedger(S0, second, first, first));
+    expect(after.ledger).toHaveLength(3);
+    expect(kind(rejectionNoMutation.evaluate(ctx({}, [], step(0, r, before, rejected('insufficient_points'), after)))))
+      .toBe('satisfied_on_trace');
+  });
   it('satisfied for an unchanged rejected request', () => {
     expect(kind(rejectionNoMutation.evaluate(ctx({}, [], step(0, r, S0, rejected('insufficient_points'), S0))))).toBe('satisfied_on_trace');
   });
@@ -357,6 +366,10 @@ describe('INV-007 earn cancellation', () => {
   it('flags a cancellation that commits without any committed earn', () => {
     const wrong = withLedger(withBalance(S0, 'a1', 200), c('e1', 'a1', 's1', -100, null));
     expect(kind(cancellationPolicy.evaluate(ctx({}, [], step(0, cancelK1, S0, ok('e1'), wrong))))).toBe('violated');
+  });
+  it('flags success without effect when the referenced earn never committed', () => {
+    expect(cancellationPolicy.evaluate(ctx({}, [], step(0, cancelK1, S0, ok('e9'), S0))))
+      .toMatchObject({ kind: 'violated', actual: { result: { status: 'ok' } } });
   });
   it('not applicable to non-cancellations and to rejected cancellations without an earn', () => {
     expect(kind(cancellationPolicy.evaluate(ctx({}, [], step0)))).toBe('not_applicable');

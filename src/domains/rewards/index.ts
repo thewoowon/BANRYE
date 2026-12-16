@@ -17,6 +17,7 @@ import {
 } from './contract.js';
 import { rewardsActionArbitrary, simplifyRewardsAction } from './generators.js';
 import { rewardsModelCommands } from './model-commands.js';
+import { rewardsCoverageFeatures, rewardsNeighbourActions } from './guidance.js';
 import { rewardsOracles } from './oracles.js';
 import { rewardsScenarios } from './scenarios.js';
 
@@ -37,4 +38,6 @@ export const rewardsDomain: DomainPack<RewardsState, RewardsResult, RewardsIniti
   actionArbitrary: rewardsActionArbitrary,
   simplifyAction: (action: Action, initial: RewardsInitial) => simplifyRewardsAction(action, initial),
   modelCommands: rewardsModelCommands,
+  coverageFeatures: rewardsCoverageFeatures,
+  neighbourActions: rewardsNeighbourActions,
 };

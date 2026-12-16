@@ -1,0 +1,109 @@
+{
+  "schemaVersion": "banrye.benchmark/v1",
+  "benchmarkId": "bench-20261216T064253361Z-35242dad",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "codeRoot": "dist/src"
+  },
+  "startedAt": "2026-12-16T06:42:53.361Z",
+  "finishedAt": "2026-12-16T06:46:35.070Z",
+  "durationMs": 221709,
+  "suite": {
+    "path": "benchmarks/suites/public.json",
+    "id": "rewards-public",
+    "version": "0.1.0",
+    "hash": "sha256:93fc0736ebf33ffc9f69c999dee6f67897a645434ee055a250ff28b13b708e22"
+  },
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "id": "rewards-synthetic",
+    "version": "0.2.0",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "domain": {
+    "id": "rewards",
+    "contractVersion": "2"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "budget": {
+    "maxTrials": 1000,
+    "maxSteps": 20,
+    "maxDurationMs": 600000,
+    "maxShrinkAttempts": 200
+  },
+  "comparators": [
+    {
+      "id": "B-fastcheck",
+      "description": "fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking",
+      "kind": "fast-check",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-seeded-only",
+      "description": "ablation: C without targeted scenarios",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-guided-only",
+      "description": "ablation: C-guided without targeted scenarios (guided explorer alone)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "guided"
+    }
+  ],
+  "referenceComparator": "C-banrye",
+  "initialStateHash": "sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940",
+  "runtime": {
+    "node": "v22.17.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "evaluation": {
+    "kind": "exploratory, public suite, not blind",
+    "note": "Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects."
+  },
+  "heldout": null,
+  "authorship": null,
+  "notRun": [
+    "D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope."
+  ],
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "results.json",
+      "sha256": "sha256:9411ebddb4522c183a11dbad63d79b711eeb0eed030ea95fcba8b6bd0f9498f3",
+      "hashMethod": "canonical-json"
+    },
+    {
+      "path": "report.md",
+      "sha256": "sha256:578878f9484c24597ef5fca01da0ea56f2a6af13ae3b26f255415319ce8336d5",
+      "hashMethod": "raw-bytes"
+    }
+  ]
+}

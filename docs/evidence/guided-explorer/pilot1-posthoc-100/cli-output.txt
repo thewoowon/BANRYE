@@ -1,0 +1,679 @@
+$ banrye benchmark --suite heldout/rewards-heldout-llm-pilot.json --seeds 20 --out .banrye/guided-evidence --json
+{
+  "benchmarkId": "bench-20261216T064635228Z-8614c9e4",
+  "dir": ".banrye/guided-evidence/benchmarks/bench-20261216T064635228Z-8614c9e4",
+  "exitCode": 0,
+  "aggregates": [
+    {
+      "comparator": "A-targeted",
+      "defectCells": 180,
+      "detectedCells": 80,
+      "detectionRate": 0.4444444444444444,
+      "ci95": {
+        "low": 0.37376708579957624,
+        "high": 0.5174435250806028
+      },
+      "defectsDetectedAnySeed": 4,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 10,
+      "medianMsToDetection": 2.5,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 80,
+        "detected": 80
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 80,
+        "withCounterexample": 80,
+        "deterministic": 80,
+        "reproducesExpected": 80,
+        "keepsOriginalRule": 80,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 80,
+        "cleanOnControls": 80,
+        "oneMinimal": 80,
+        "oneMinimalExecutedPrefix": 80
+      }
+    },
+    {
+      "comparator": "B-fastcheck",
+      "defectCells": 180,
+      "detectedCells": 81,
+      "detectionRate": 0.45,
+      "ci95": {
+        "low": 0.37912310020629947,
+        "high": 0.5229664495858618
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 20,
+      "medianMsToDetection": 9,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 81,
+        "detected": 81
+      },
+      "ruleSwitches": 3,
+      "reliability": {
+        "detected": 81,
+        "withCounterexample": 81,
+        "deterministic": 81,
+        "reproducesExpected": 81,
+        "keepsOriginalRule": 78,
+        "withUnexecutedTail": 53,
+        "onlyExpectedRules": 81,
+        "cleanOnControls": 81,
+        "oneMinimal": 28,
+        "oneMinimalExecutedPrefix": 81
+      }
+    },
+    {
+      "comparator": "B2-fc-model",
+      "defectCells": 180,
+      "detectedCells": 73,
+      "detectionRate": 0.40555555555555556,
+      "ci95": {
+        "low": 0.33652629847443355,
+        "high": 0.4785317400218711
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 0,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 28,
+      "medianMsToDetection": 9,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 73,
+        "detected": 73
+      },
+      "ruleSwitches": 1,
+      "reliability": {
+        "detected": 73,
+        "withCounterexample": 73,
+        "deterministic": 73,
+        "reproducesExpected": 73,
+        "keepsOriginalRule": 72,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 73,
+        "cleanOnControls": 73,
+        "oneMinimal": 73,
+        "oneMinimalExecutedPrefix": 73
+      }
+    },
+    {
+      "comparator": "C-banrye",
+      "defectCells": 180,
+      "detectedCells": 122,
+      "detectionRate": 0.6777777777777778,
+      "ci95": {
+        "low": 0.6064074761485085,
+        "high": 0.741718569034918
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 5,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 122,
+        "detected": 122
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 122,
+        "withCounterexample": 122,
+        "deterministic": 122,
+        "reproducesExpected": 122,
+        "keepsOriginalRule": 122,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 122,
+        "cleanOnControls": 122,
+        "oneMinimal": 122,
+        "oneMinimalExecutedPrefix": 122
+      }
+    },
+    {
+      "comparator": "C-no-retry",
+      "defectCells": 180,
+      "detectedCells": 112,
+      "detectionRate": 0.6222222222222222,
+      "ci95": {
+        "low": 0.5495380618647218,
+        "high": 0.6897985941988839
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 16,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 112,
+        "detected": 112
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 112,
+        "withCounterexample": 112,
+        "deterministic": 112,
+        "reproducesExpected": 112,
+        "keepsOriginalRule": 112,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 112,
+        "cleanOnControls": 112,
+        "oneMinimal": 112,
+        "oneMinimalExecutedPrefix": 112
+      }
+    },
+    {
+      "comparator": "C-seeded-only",
+      "defectCells": 180,
+      "detectedCells": 78,
+      "detectionRate": 0.43333333333333335,
+      "ci95": {
+        "low": 0.36308178444241596,
+        "high": 0.506370948613799
+      },
+      "defectsDetectedAnySeed": 7,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 22,
+      "medianMsToDetection": 12,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 78,
+        "detected": 78
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 78,
+        "withCounterexample": 78,
+        "deterministic": 78,
+        "reproducesExpected": 78,
+        "keepsOriginalRule": 78,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 78,
+        "cleanOnControls": 78,
+        "oneMinimal": 78,
+        "oneMinimalExecutedPrefix": 78
+      }
+    },
+    {
+      "comparator": "C-no-shrink",
+      "defectCells": 180,
+      "detectedCells": 122,
+      "detectionRate": 0.6777777777777778,
+      "ci95": {
+        "low": 0.6064074761485085,
+        "high": 0.741718569034918
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 5,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 122,
+        "detected": 122
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 122,
+        "withCounterexample": 122,
+        "deterministic": 122,
+        "reproducesExpected": 122,
+        "keepsOriginalRule": 122,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 122,
+        "cleanOnControls": 122,
+        "oneMinimal": 69,
+        "oneMinimalExecutedPrefix": 69
+      }
+    },
+    {
+      "comparator": "C-gen-v2",
+      "defectCells": 180,
+      "detectedCells": 122,
+      "detectionRate": 0.6777777777777778,
+      "ci95": {
+        "low": 0.6064074761485085,
+        "high": 0.741718569034918
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 122,
+        "detected": 122
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 122,
+        "withCounterexample": 122,
+        "deterministic": 122,
+        "reproducesExpected": 122,
+        "keepsOriginalRule": 122,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 122,
+        "cleanOnControls": 122,
+        "oneMinimal": 122,
+        "oneMinimalExecutedPrefix": 122
+      }
+    },
+    {
+      "comparator": "C-seeded-v2",
+      "defectCells": 180,
+      "detectedCells": 82,
+      "detectionRate": 0.45555555555555555,
+      "ci95": {
+        "low": 0.3844879813541834,
+        "high": 0.5284805073499599
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 31,
+      "medianMsToDetection": 14,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 82,
+        "detected": 82
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 82,
+        "withCounterexample": 82,
+        "deterministic": 82,
+        "reproducesExpected": 82,
+        "keepsOriginalRule": 82,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 82,
+        "cleanOnControls": 82,
+        "oneMinimal": 82,
+        "oneMinimalExecutedPrefix": 82
+      }
+    },
+    {
+      "comparator": "C-model",
+      "defectCells": 180,
+      "detectedCells": 121,
+      "detectionRate": 0.6722222222222223,
+      "ci95": {
+        "low": 0.6006746450320746,
+        "high": 0.7365724612393698
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 121,
+        "detected": 121
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 121,
+        "withCounterexample": 121,
+        "deterministic": 121,
+        "reproducesExpected": 121,
+        "keepsOriginalRule": 121,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 121,
+        "cleanOnControls": 121,
+        "oneMinimal": 121,
+        "oneMinimalExecutedPrefix": 121
+      }
+    },
+    {
+      "comparator": "C-guided",
+      "defectCells": 180,
+      "detectedCells": 125,
+      "detectionRate": 0.6944444444444444,
+      "ci95": {
+        "low": 0.6236704711467251,
+        "high": 0.7570923907726474
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 125,
+        "detected": 125
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 125,
+        "withCounterexample": 125,
+        "deterministic": 125,
+        "reproducesExpected": 125,
+        "keepsOriginalRule": 125,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 125,
+        "cleanOnControls": 125,
+        "oneMinimal": 125,
+        "oneMinimalExecutedPrefix": 125
+      }
+    },
+    {
+      "comparator": "C-guided-only",
+      "defectCells": 180,
+      "detectedCells": 95,
+      "detectionRate": 0.5277777777777778,
+      "ci95": {
+        "low": 0.4550302612186342,
+        "high": 0.5993644333412761
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 36,
+      "medianMsToDetection": 24,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 95,
+        "detected": 95
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 95,
+        "withCounterexample": 95,
+        "deterministic": 95,
+        "reproducesExpected": 95,
+        "keepsOriginalRule": 95,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 95,
+        "cleanOnControls": 95,
+        "oneMinimal": 95,
+        "oneMinimalExecutedPrefix": 95
+      }
+    },
+    {
+      "comparator": "C-model-only",
+      "defectCells": 180,
+      "detectedCells": 73,
+      "detectionRate": 0.40555555555555556,
+      "ci95": {
+        "low": 0.33652629847443355,
+        "high": 0.4785317400218711
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 0,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 28,
+      "medianMsToDetection": 10,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 73,
+        "detected": 73
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 73,
+        "withCounterexample": 73,
+        "deterministic": 73,
+        "reproducesExpected": 73,
+        "keepsOriginalRule": 73,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 73,
+        "cleanOnControls": 73,
+        "oneMinimal": 73,
+        "oneMinimalExecutedPrefix": 73
+      }
+    }
+  ],
+  "paired": [
+    {
+      "reference": "C-banrye",
+      "other": "A-targeted",
+      "pairs": 180,
+      "both": 80,
+      "referenceOnly": 42,
+      "otherOnly": 0,
+      "neither": 58,
+      "exactSignTestP": 4.5474735088646407e-13
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 70,
+      "referenceOnly": 52,
+      "otherOnly": 11,
+      "neither": 47,
+      "exactSignTestP": 1.6734991187261683e-7
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 57,
+      "referenceOnly": 65,
+      "otherOnly": 16,
+      "neither": 42,
+      "exactSignTestP": 3.641398627788819e-8
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-retry",
+      "pairs": 180,
+      "both": 106,
+      "referenceOnly": 16,
+      "otherOnly": 6,
+      "neither": 52,
+      "exactSignTestP": 0.05247879028320314
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 78,
+      "referenceOnly": 44,
+      "otherOnly": 0,
+      "neither": 58,
+      "exactSignTestP": 1.1368683772161599e-13
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-shrink",
+      "pairs": 180,
+      "both": 122,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 58,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-gen-v2",
+      "pairs": 180,
+      "both": 108,
+      "referenceOnly": 14,
+      "otherOnly": 14,
+      "neither": 44,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-v2",
+      "pairs": 180,
+      "both": 65,
+      "referenceOnly": 57,
+      "otherOnly": 17,
+      "neither": 41,
+      "exactSignTestP": 0.000003397166816991531
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model",
+      "pairs": 180,
+      "both": 106,
+      "referenceOnly": 16,
+      "otherOnly": 15,
+      "neither": 43,
+      "exactSignTestP": 0.9999999999999976
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-guided",
+      "pairs": 180,
+      "both": 113,
+      "referenceOnly": 9,
+      "otherOnly": 12,
+      "neither": 46,
+      "exactSignTestP": 0.6636238098144529
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-guided-only",
+      "pairs": 180,
+      "both": 79,
+      "referenceOnly": 43,
+      "otherOnly": 16,
+      "neither": 42,
+      "exactSignTestP": 0.0005843646280443473
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model-only",
+      "pairs": 180,
+      "both": 57,
+      "referenceOnly": 65,
+      "otherOnly": 16,
+      "neither": 42,
+      "exactSignTestP": 3.641398627788819e-8
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 60,
+      "referenceOnly": 18,
+      "otherOnly": 21,
+      "neither": 81,
+      "exactSignTestP": 0.7492586247608433
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 40,
+      "referenceOnly": 38,
+      "otherOnly": 33,
+      "neither": 69,
+      "exactSignTestP": 0.6353076420876671
+    },
+    {
+      "reference": "C-model-only",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 73,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 107,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-model-only",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 40,
+      "referenceOnly": 33,
+      "otherOnly": 38,
+      "neither": 69,
+      "exactSignTestP": 0.6353076420876671
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "C-seeded-v2",
+      "pairs": 180,
+      "both": 54,
+      "referenceOnly": 24,
+      "otherOnly": 28,
+      "neither": 74,
+      "exactSignTestP": 0.6778086391424609
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 62,
+      "referenceOnly": 33,
+      "otherOnly": 16,
+      "neither": 69,
+      "exactSignTestP": 0.02129411414138717
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 63,
+      "referenceOnly": 32,
+      "otherOnly": 18,
+      "neither": 67,
+      "exactSignTestP": 0.06490864707227217
+    },
+    {
+      "reference": "C-guided",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 68,
+      "referenceOnly": 57,
+      "otherOnly": 13,
+      "neither": 42,
+      "exactSignTestP": 1.0289941458812893e-7
+    }
+  ],
+  "validityProblems": []
+}

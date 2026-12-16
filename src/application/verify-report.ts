@@ -150,7 +150,7 @@ export function buildReport(args: {
       statement:
         `Bounded exploration of ${target.ref} against ${spec.pack.id}@${spec.pack.version}: ` +
         `${executed.length} trial(s) executed (${executedTargeted} targeted, ` +
-        `${executedSeeded} seeded${args.explorerKind === 'model' ? ' via the model explorer' : ''}, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
+        `${executedSeeded} seeded${args.explorerKind === 'model' ? ' via the model explorer' : args.explorerKind === 'guided' ? ' via the coverage-guided explorer' : ''}, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
         'No observed violation means none was observed within these bounds; it is not evidence that the target is free of defects.',
       limitations: [
         'Synthetic, repository-owned fixture executed in-process; this is not a security sandbox.',

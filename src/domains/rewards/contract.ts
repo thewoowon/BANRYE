@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { canonicalJson } from '../../core/canonical-json.js';
 
 /**
  * Observation contract for the SYNTHETIC loyalty-rewards domain (contract v2).
@@ -123,8 +124,13 @@ export function canonicalizeState(state: RewardsState): RewardsState {
   const byKey = <T>(key: (t: T) => string) => (a: T, b: T) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
   return {
     accounts: [...state.accounts].sort(byKey((a) => `${a.storeId}\u0000${a.accountId}`)),
-    // Ledger order is preserved: it is the commit order reported by the target.
-    ledger: [...state.ledger],
+    // The contract defines no ledger order, so observations are canonicalized: rows sorted by store, then
+    // entryId, then full content (a total order over content, so duplicate rows are kept and order-only
+    // differences never count as a state change). Evidence therefore shows this order, not commit order.
+    ledger: state.ledger
+      .map((entry) => ({ entry, key: `${entry.storeId}\u0000${entry.entryId}\u0000${canonicalJson(entry)}` }))
+      .sort(byKey((row) => row.key))
+      .map((row) => row.entry),
     tokens: [...state.tokens].sort(byKey((t) => `${t.storeId}\u0000${t.tokenId}`)),
   };
 }

@@ -6,6 +6,7 @@ import { runTrial, type TrialRecord } from '../harness/trial-runner.js';
 import { seededSource, type GeneratorDescriptor, type SeededOptions } from '../strategies/seeded.js';
 import { sequenceExplorer, type Explorer, type ExplorerKind } from '../strategies/explorer.js';
 import { modelExplorer } from '../strategies/model.js';
+import { guidedExplorer } from '../strategies/guided.js';
 import type { TargetEntry } from '../targets/registry.js';
 
 /** Trial statuses that make a run `partial` (they are reported as errors, not verdicts). */
@@ -92,7 +93,9 @@ export function planTrials(args: {
     explorer =
       args.explorerKind === 'model'
         ? modelExplorer(domain, initial, budget.seed, count, budget.maxSteps)
-        : sequenceExplorer(seededSource(domain, initial, budget.seed, count, budget.maxSteps, args.seededOptions));
+        : args.explorerKind === 'guided'
+          ? guidedExplorer(domain, initial, budget.seed, count, budget.maxSteps)
+          : sequenceExplorer(seededSource(domain, initial, budget.seed, count, budget.maxSteps, args.seededOptions));
     for (let i = 0; i < count; i++) {
       planned.push({ trialId: trialId(planned.length), strategy: 'seeded', scenarioId: null, intent: null, seedTrialIndex: i, actions: null });
     }

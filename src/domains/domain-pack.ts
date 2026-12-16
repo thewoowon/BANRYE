@@ -1,6 +1,6 @@
 import type { Arbitrary } from 'fast-check';
 import type { z } from 'zod';
-import type { Action } from '../core/types.js';
+import type { Action, Observation } from '../core/types.js';
 import type { OracleRegistry } from '../oracle/registry.js';
 
 /**
@@ -77,6 +77,23 @@ export interface DomainPack<S = unknown, R = unknown, I = unknown> {
    * Baseline material only: BANRYE's own strategies do not use it.
    */
   modelCommands?(initial: I): readonly Arbitrary<ModelCommand<S>>[];
+  /**
+   * Optional search guidance for the guided explorer (ADR-0017). Never used to judge.
+   * `coverageFeatures`: abstract, specification-derived features of an executed trial (validated
+   * observations in order). The explorer keeps trials that produce features it has not seen.
+   */
+  coverageFeatures?(initial: I, steps: readonly Observation<S, R>[]): readonly string[];
+  /**
+   * `neighbourActions`: structured edits around step `index` of an executed trial, computed from the
+   * observed state at that step (e.g. an amount at a guard boundary of the observed balance, a fresh
+   * request key, an observation of the same entity). Positions refer to the executed action list.
+   */
+  neighbourActions?(initial: I, steps: readonly Observation<S, R>[], index: number): readonly NeighbourEdit[];
 }
+
+/** A structured edit proposed by a domain for the guided explorer. */
+export type NeighbourEdit =
+  | { readonly kind: 'replace'; readonly index: number; readonly action: Action }
+  | { readonly kind: 'insert'; readonly index: number; readonly action: Action };
 
 export type AnyDomainPack = DomainPack<any, any, any>;

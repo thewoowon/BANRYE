@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "banrye.benchmark/v1",
+  "benchmarkId": "bench-20261216T064834471Z-a003ee68",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "codeRoot": "dist/src"
+  },
+  "startedAt": "2026-12-16T06:48:34.471Z",
+  "finishedAt": "2026-12-16T06:51:17.562Z",
+  "durationMs": 163091,
+  "suite": {
+    "path": "heldout/rewards-heldout-llm-pilot.json",
+    "id": "rewards-heldout-llm-pilot-20261214",
+    "version": "1.0.0",
+    "hash": "sha256:44bad02d9e3cd7afa4532bd92cda66d9650cecceaaf792b70a98f852d949ccc2"
+  },
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "id": "rewards-synthetic",
+    "version": "0.2.0",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "domain": {
+    "id": "rewards",
+    "contractVersion": "2"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "budget": {
+    "maxTrials": 1000,
+    "maxSteps": 20,
+    "maxDurationMs": 600000,
+    "maxShrinkAttempts": 200
+  },
+  "comparators": [
+    {
+      "id": "B-fastcheck",
+      "description": "fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking",
+      "kind": "fast-check",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-seeded-only",
+      "description": "ablation: C without targeted scenarios",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-guided-only",
+      "description": "ablation: C-guided without targeted scenarios (guided explorer alone)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "guided"
+    }
+  ],
+  "referenceComparator": "C-banrye",
+  "initialStateHash": "sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940",
+  "runtime": {
+    "node": "v22.17.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "evaluation": {
+    "kind": "exploratory, public suite, not blind",
+    "note": "Spec, oracles, scenarios, generator and defects were written by the same author; see docs/benchmark-protocol.md. Cells are not independent across defects."
+  },
+  "heldout": null,
+  "authorship": {
+    "author": "Claude subagent (fresh context, same model family as the engine author)",
+    "independent": false,
+    "materialsRead": [
+      "docs/heldout/README.md",
+      "docs/heldout/variant-template.ts.txt",
+      "docs/heldout/suite-template.json",
+      "docs/rewards-domain.md",
+      "fixtures/rewards/spec.json",
+      "fixtures/rewards/service.ts",
+      "fixtures/rewards/heldout/index.ts"
+    ],
+    "attestation": "I read only the seven files listed in materialsRead inside an isolated workspace, wrote these defects and witnesses by hand-tracing them against those files, and ran no code (no engine, compiler, test runner or interpreter) before sealing."
+  },
+  "notRun": [
+    "D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope."
+  ],
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "results.json",
+      "sha256": "sha256:c7dc6b12f52ef0ec96a8040c8c03d4be77e3bce902209658f7a1c176ef3c842a",
+      "hashMethod": "canonical-json"
+    },
+    {
+      "path": "report.md",
+      "sha256": "sha256:c1659049627cbaa8f54d9201cd4129ded8b1b71c431d28aa111745c893874382",
+      "hashMethod": "raw-bytes"
+    }
+  ]
+}

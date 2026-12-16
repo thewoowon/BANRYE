@@ -92,6 +92,14 @@ const MUTANTS = [
   ['M79', 'INV-007 overdraw: ok without effect accepted for any request', 'src/domains/rewards/oracles.ts', "(step.result.status === 'rejected' || repeatedCancellation)", "(step.result.status === 'rejected' || true)"],
   ['M80', 'INV-006 compares foreign ledger rows by position (order-sensitive)', 'src/domains/rewards/oracles.ts', 'const ledgerChanged = ledgerDiff.before.length + ledgerDiff.after.length > 0;', 'const ledgerChanged = !canonicalEquals(foreignBefore, foreignAfter);'],
   ['M81', 'INV-007 accepts a first cancellation answered ok without effect', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'ok' && !stateChanged(step) && !repeatedCancellation) {", 'if (false) {'],
+  ['M82', 'observations keep the reported ledger order', 'src/domains/rewards/contract.ts', '      .sort(byKey((row) => row.key))\n', ''],
+  ['M83', 'INV-007 ignores ok without effect when the earn never committed', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'rejected') return na('no committed earn with this key in the trace');", "if (!committedEffect(step)) return na('no committed earn with this key in the trace');"],
+  ['M84', 'guided: corpus never mutated (fresh sequences only)', 'src/strategies/guided.ts', 'const useFresh = produced < warmup || corpus.length === 0 || random() < GUIDED_FRESH_PROBABILITY;', 'const useFresh = true;'],
+  ['M85', 'guided: coverage feedback ignored (corpus never grows)', 'src/strategies/guided.ts', 'if (steps.length > 0 && (novel.length > 0 || shorter.length > 0)) {', 'if (false) {'],
+  ['M86', 'guided: domain neighbour edits never applied', 'src/strategies/guided.ts', 'if (domain.neighbourActions && parent.steps.length > 0 && random() < GUIDED_NEIGHBOUR_PROBABILITY) {', 'if (false) {'],
+  ['M87', 'rewards guidance: no repeat with a fresh request key', 'src/domains/rewards/guidance.ts', "      edits.push({ kind: 'insert', index: index + 1, action: withInput(a, { requestKey: fresh }) });\n", ''],
+  ['M88', 'rewards guidance: key-count feature dropped', 'src/domains/rewards/guidance.ts', "      features.add(`k:${a.kind}:${idem}:${bucket(familyKeys.get(family) ?? 0)}`);\n", ''],
+  ['M89', 'rewards guidance: no guard-boundary amounts', 'src/domains/rewards/guidance.ts', 'for (const d of [-1, 0, 1]) if (t.cost - balance + d >= 1) amounts.add(t.cost - balance + d);', 'for (const d of [] as number[]) if (t.cost - balance + d >= 1) amounts.add(t.cost - balance + d);'],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

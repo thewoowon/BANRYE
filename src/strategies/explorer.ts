@@ -16,7 +16,7 @@ export interface Explorer {
   next(harness: TrialSetup): Promise<{ readonly actions: readonly Action[]; readonly record: TrialRecord }>;
 }
 
-export type ExplorerKind = 'sequence' | 'model';
+export type ExplorerKind = 'sequence' | 'model' | 'guided';
 
 /** Pre-generated sequences (the default seeded generator), executed with `runTrial`. */
 export function sequenceExplorer(source: SeededSource): Explorer {
