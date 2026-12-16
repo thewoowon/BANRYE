@@ -92,6 +92,8 @@ const MUTANTS = [
   ['M79', 'INV-007 overdraw: ok without effect accepted for any request', 'src/domains/rewards/oracles.ts', "(step.result.status === 'rejected' || repeatedCancellation)", "(step.result.status === 'rejected' || true)"],
   ['M80', 'INV-006 compares foreign ledger rows by position (order-sensitive)', 'src/domains/rewards/oracles.ts', 'const ledgerChanged = ledgerDiff.before.length + ledgerDiff.after.length > 0;', 'const ledgerChanged = !canonicalEquals(foreignBefore, foreignAfter);'],
   ['M81', 'INV-007 accepts a first cancellation answered ok without effect', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'ok' && !stateChanged(step) && !repeatedCancellation) {", 'if (false) {'],
+  ['M82', 'observations keep the reported ledger order', 'src/domains/rewards/contract.ts', '      .sort(byKey((row) => row.key))\n', ''],
+  ['M83', 'INV-007 ignores ok without effect when the earn never committed', 'src/domains/rewards/oracles.ts', "if (step.result.status === 'rejected') return na('no committed earn with this key in the trace');", "if (!committedEffect(step)) return na('no committed earn with this key in the trace');"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

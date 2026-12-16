@@ -405,12 +405,12 @@ export const cancellationPolicy: RewardsOracle<Record<string, never>> = {
     });
     const committed = committedEffect(step);
     if (!earnStep) {
-      if (!committed) return na('no committed earn with this key in the trace');
+      if (step.result.status === 'rejected') return na('no committed earn with this key in the trace');
       return {
         kind: 'violated',
-        expected: { effect: 'none (nothing to cancel)' },
-        actual: { stateDiff: diffState(step.before, step.after) },
-        message: `cancellation of ${storeId}/${accountId} earn key ${earnRequestKey} committed although no such earn was committed`,
+        expected: { result: 'rejected', effect: 'none (nothing to cancel)' },
+        actual: { result: step.result, stateDiff: diffState(step.before, step.after) },
+        message: `cancellation of ${storeId}/${accountId} earn key ${earnRequestKey} returned ok although no such earn was committed`,
       };
     }
     const earnAmount = (asAction(earnStep).input as { amount: number }).amount;
