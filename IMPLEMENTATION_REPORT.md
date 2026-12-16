@@ -1017,3 +1017,82 @@ M3 범위에 있지만 아직 하지 않은 것:
 - 전체 캠페인 **89/89 제거**. 증거: `docs/evidence/self-mutation.json`.
 - M76 실행이 일부러 남긴 컨테이너 2개는 지웠다.
 - 엔진 해시는 `sha256:8322b3e8…`다. `docs/evidence/guided-explorer/`의 모든 매니페스트가 같은 해시를 기록하고 있다. 따라서 증거는 이 커밋의 코드로 만든 것이다.
+
+## 24. LLM 작성 held-out 예비 시험 3차와 기본 탐색기 결정 (브랜치 `m3/pilot-3`)
+
+### 24.1 절차
+1. `1033eed`: 엔진을 동결했다(`heldout/freeze-v3.json`, 엔진 `sha256:8322b3e8…`, guided 포함).
+2. `addc1ed`: 작성자에게 줄 기존 결함 목록을 커밋했다(`heldout/pilot3-prior-defects.md`). 공개 13개와 1·2차 19개를 행동 단위로 묶어 25항목이다. 엔진 결과는 넣지 않았다.
+3. 작성자 작업: 새 서브에이전트(같은 모델 계열, 비독립)가 격리 작업공간에서 허용 자료 8개만 읽고 결함 9개를 작성했다. 코드는 실행하지 않았다.
+4. `c14179f`: 받은 그대로 커밋했다. 해시 11개가 모두 일치했고, 작성자가 자료를 바꾸지 않았음을 확인했다. 안전 린트와 타입 검사는 깨끗했다.
+5. 소유자가 검토하고 실행을 승인했다.
+6. `229b889`: 봉인했다(`sha256:9db4939b…`). 검증 8항목은 모두 ok였다.
+7. 20시드, 시행 100개로 1회 실행했다.
+
+라벨은 `held-out, sealed, non-independent author, first run`이다. 증거: `docs/evidence/heldout-llm-pilot3/`.
+
+**타당성**: witness 9/9 유효, 대조군 오탐 0, 선언되지 않은 규칙 위반 0.
+
+**결함 분포**: 9개 중 6개가 취소 경로를 건드린다. INV-002가 주 규칙인 결함은 없다(작성자는 목록과 겹쳐서 뺐다고 밝혔다). 효과 수준에서 기존 결함과 닮은 것이 2개 있다: `p3-token-pool-recycle`(소비된 토큰 재사용, #13과 같은 효과), `p3-cancel-entry-amount`(원장과 잔액 불일치, #8과 같은 효과).
+
+### 24.2 결과 (첫 실행, 100시행 × 20시드, 결함 셀 180개)
+
+| 비교군 | 탐지 |
+|---|---|
+| C-model | 116 |
+| C-model-only / B2-fc-model | 115 |
+| C-no-retry | 114 |
+| C-guided | 113 |
+| B-fastcheck | 112 |
+| C-guided-only | 111 |
+| C-gen-v2 | 111 |
+| C-seeded-v2 | 110 |
+| C-banrye (현재 기본) | 102 |
+| C-seeded-only | 96 |
+| A-targeted | 80 |
+
+결함별(C-banrye / B / C-seeded-only / C-guided-only / C-guided / C-model):
+
+| 결함 | A | B | C | seeded | guided-only | C-guided | C-model |
+|---|---|---|---|---|---|---|---|
+| p3-cancel-balance-rebuild | 20 | 14 | 20 | 9 | 18 | 20 | 20 |
+| p3-cancel-declined-retry | 0 | 0 | 0 | 0 | 2 | 2 | 3 |
+| p3-cancel-entry-amount | 20 | 20 | 20 | 20 | 20 | 20 | 20 |
+| p3-cancel-global-earn-index | 20 | 20 | 20 | 20 | 20 | 20 | 20 |
+| p3-cancel-request-lookup | 0 | 19 | 17 | 19 | 16 | 16 | 17 |
+| p3-earn-amount-cap | 0 | 8 | 2 | 2 | 3 | 3 | 10 |
+| p3-redeem-conflict-release | 20 | 20 | 20 | 19 | 18 | 20 | 20 |
+| p3-redeem-pending-reversals | 0 | 5 | 2 | 3 | 8 | 4 | 5 |
+| p3-token-pool-recycle | 0 | 6 | 1 | 4 | 6 | 8 | 1 |
+
+### 24.3 사전 등록 기준 판정 (ADR-0017)
+
+| 조건 | 결과 | 충족 |
+|---|---|---|
+| C-guided-only > C-seeded-only, 짝 부호 검정 p < 0.05 | 111 vs 96, 불일치 쌍 26 vs 11, p = 0.020 | 예 |
+| C-guided-only ≥ B-fastcheck | 111 vs 112 (짝 22 vs 23, p = 1.0) | **아니오 (1셀 차)** |
+
+**결정: 기본 탐색기는 `sequence`로 유지한다.** `guided`는 선택지로 남는다. 1셀 차이는 통계적으로 동률이지만, 기준은 실행 전에 정한 그대로 적용한다. 이 결과를 보고 기준을 고치지 않는다.
+
+### 24.4 보조 측정 (사전 등록, 1000시행 × 10시드)
+같은 봉인의 두 번째 실행이라 도구가 자동으로 `re-run #1 (post-hoc)`로 표시했다. 증거: `docs/evidence/heldout-llm-pilot3-1000/`.
+
+| 비교군 | 탐지(90) | 1-최소 | 실행 안 된 꼬리 |
+|---|---|---|---|
+| C-guided-only | **85** | 85 | 0 |
+| C-seeded-only | 81 | 81 | 0 |
+| B-fastcheck | 77 | 29 | 48 |
+
+- guided-only vs B: 10 vs 2, p = 0.039. guided-only vs seeded-only: 6 vs 2, p = 0.29.
+- 차이는 대부분 `p3-cancel-declined-retry`(guided 7/10, seeded 3/10, B 1/10)에서 나왔다. 거부된 취소 뒤에 잔액을 채우고 같은 요청을 다시 보내는 5단계 순서가 필요한 결함이다.
+
+### 24.5 해석
+1. **guided는 이 스위트에서 기존 탐색보다 유의하게 낫고, fast-check와는 100시행에서 동률이다.** 1000시행에서는 셋 중 가장 많이 잡았다. 공개·1·2차의 사후 진단과 방향이 같고, 이번에는 엔진이 결함보다 먼저 동결된 상태에서 나온 결과다.
+2. **현재 기본 구성(C-banrye)이 이 스위트에서 약하다.** C-banrye 102는 C-model(116, 짝 5 vs 19, p = 0.0066), C-no-retry(114, p = 0.012), C-guided(113, p = 0.027)보다 유의하게 낮다. 시행 5개 중 1개를 그대로 재시도에 쓰는 가중치(retry 1/5)가, 재시도와 관계없는 결함에서 예산을 깎는 것으로 보인다. 2차에서도 C-banrye는 새 결함에서 B보다 낮았다(§20.3). 이것은 사전 등록하지 않은 탐색적 관찰이다. 기본 구성을 바꾸려면 기준을 먼저 적고 새 held-out으로 확인해야 한다.
+3. **어려운 결함**: `p3-cancel-declined-retry`(100시행 최대 3/20), `p3-redeem-pending-reversals`(최대 8/20), `p3-token-pool-recycle`(최대 8/20), `p3-earn-amount-cap`(C-model 10, 나머지 ≤8). 마지막 것은 정책 범위 밖 금액(100,000 초과)이 필요하다. model 탐색기와 fast-check가 그런 값을 더 자주 만든다.
+4. **판정 품질 차이는 그대로다.** BANRYE 비교군의 모든 반례는 결정적이고, 재현되고, 1-최소이고, 실행되지 않은 꼬리가 없다. B는 1-최소 43/112, 꼬리 69건(100시행), 29/77과 48건(1000시행)이다.
+5. **한계**: 작성자는 비독립(같은 모델 계열)이다. 결함 9개는 서로 독립 표본이 아니며 취소 경로에 몰려 있다. 결과는 이 스위트와 이 예산에 대한 것이다. 우월성 주장의 근거가 되지 않는다.
+
+### 24.6 검증
+- `pnpm check`: 373개 통과. held-out 등록 추가로 바뀐 테스트 기대값은 없었다.
+- 엔진 코드는 바뀌지 않았다(동결 해시 `8322b3e8…`, `heldout verify` ok).
