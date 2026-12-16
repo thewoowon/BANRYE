@@ -153,7 +153,9 @@ export function buildReport(args: {
         `${executedSeeded} seeded${args.explorerKind === 'model' ? ' via the model explorer' : args.explorerKind === 'guided' ? ' via the coverage-guided explorer' : ''}, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
         'No observed violation means none was observed within these bounds; it is not evidence that the target is free of defects.',
       limitations: [
-        'Synthetic, repository-owned fixture executed in-process; this is not a security sandbox.',
+        target.execution === 'container-isolated'
+          ? 'Approved external target executed in the isolated container runner (no network, non-root, read-only root, resource limits); isolation reduces risk and does not certify the code as safe; only the data the adapter seeds is used.'
+          : 'Synthetic, repository-owned fixture executed in-process; this is not a security sandbox.',
         'Sequential execution only; concurrency and race conditions are not covered.',
         'Only approved rules in this specification pack are judged; unapproved rules are listed but not evaluated.',
         'Minimized traces are locally minimal (single-deletion / listed simplifications), not globally minimal.',
