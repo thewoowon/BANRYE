@@ -226,6 +226,31 @@ describe('INV-006 store isolation', () => {
     const v = storeIsolation.evaluate(ctx({}, [], step(0, redeem('s2', 'a4', 't1', 'k1'), S0, ok('e1'), wrong)));
     expect(v).toMatchObject({ kind: 'violated', actual: { foreignChanges: { tokens: [{ storeId: 's1', tokenId: 't1' }] } } });
   });
+  it('records an edit to a foreign ledger row whose ID is unchanged', () => {
+    const before = e('e1', 'a4', 's2', -100, 't3');
+    const after = { ...before, tokenId: 't4' };
+    const observation = step(1, query('s1', 'a1'), withLedger(S0, before),
+      { status: 'ok', balance: 300 }, withLedger(S0, after));
+    expect(storeIsolation.evaluate(ctx({}, [], observation))).toMatchObject({
+      kind: 'violated', actual: { foreignChanges: { ledger: { before: [before], after: [after] } } },
+    });
+  });
+  it('ignores a reordering of foreign ledger rows (the contract defines no ledger order)', () => {
+    const two = withLedger(S0, e('e1', 'a4', 's2', 10), e('e2', 'a3', 's2', 20));
+    const reordered = { ...two, ledger: [two.ledger[1]!, two.ledger[0]!] };
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(1, query('s1', 'a1'), two, { status: 'ok', balance: 300 }, reordered))))).toBe('not_applicable');
+  });
+  it('records only the differing foreign rows when rows are reordered and one is edited', () => {
+    const r1 = e('e1', 'a4', 's2', 10);
+    const r2 = e('e2', 'a3', 's2', 20);
+    const edited = { ...r2, amount: 25 };
+    const v = storeIsolation.evaluate(ctx({}, [], step(1, query('s1', 'a1'), withLedger(S0, r1, r2), { status: 'ok', balance: 300 }, withLedger(S0, edited, r1))));
+    expect(v).toMatchObject({ kind: 'violated', actual: { foreignChanges: { ledger: { before: [r2], after: [edited] } } } });
+  });
+  it('flags a duplicated foreign row (same content twice)', () => {
+    const r1 = e('e1', 'a4', 's2', 10);
+    expect(kind(storeIsolation.evaluate(ctx({}, [], step(1, query('s1', 'a1'), withLedger(S0, r1), { status: 'ok', balance: 300 }, withLedger(S0, r1, r1)))))).toBe('violated');
+  });
   it('checks foreign changes on every step, even without a cross-store reference', () => {
     expect(kind(storeIsolation.evaluate(ctx({}, [], step(0, earnK1, S0, ok('e1'), withBalance(S1, 'a4', 1001)))))).toBe('violated');
   });
@@ -256,6 +281,41 @@ describe('INV-007 earn cancellation', () => {
     const wrong = withLedger(withBalance(C1, 'a1', 200), c('e3', 'a1', 's1', -100, null));
     expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelEarn('s1', 'a1', 'k1', 'c2'), C1, ok('e3'), wrong))))).toBe('violated');
   });
+  it.each([['e1', 'satisfied_on_trace'], ['e2', 'violated']])(
+    'compares source ID %s for two equally sized earns', (sourceId, expected) => {
+      const twoEarns = withLedger(withBalance(S1, 'a1', 500), e('e2', 'a1', 's1', 100));
+      const second = step(1, earn('s1', 'a1', 100, 'k2'), S1, ok('e2'), twoEarns);
+      const after = withLedger(withBalance(twoEarns, 'a1', 400), c('e3', 'a1', 's1', -100, sourceId));
+      expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, second],
+        step(2, cancelK1, twoEarns, ok('e3'), after))))).toBe(expected);
+    });
+  it('reports ambiguous source evidence when the earn step added two candidate rows', () => {
+    const ambiguous = withLedger(withBalance(S0, 'a1', 500),
+      e('e1', 'a1', 's1', 100), e('e2', 'a1', 's1', 100));
+    const first = step(0, earnK1, S0, ok('e1'), ambiguous);
+    const after = withLedger(withBalance(ambiguous, 'a1', 400), c('e3', 'a1', 's1', -100, 'e1'));
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [first],
+      step(1, cancelK1, ambiguous, ok('e3'), after))))).toBe('inconclusive');
+  });
+  it('allows an unchanged replay after the original cancellation emptied the account', () => {
+    const earned = withLedger(withBalance(S0, 'a2', 100), e('e1', 'a2', 's1', 100));
+    const first = step(0, earn('s1', 'a2', 100, 'k1'), S0, ok('e1'), earned);
+    const action = cancelEarn('s1', 'a2', 'k1', 'c1');
+    const empty = withLedger(withBalance(earned, 'a2', 0), c('e2', 'a2', 's1', -100, 'e1'));
+    const original = step(1, action, earned, ok('e2'), empty);
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [first, original],
+      step(2, action, empty, ok('e2', true), empty))))).toBe('satisfied_on_trace');
+  });
+  it('flags a first cancellation answered ok without any effect (sufficient balance)', () => {
+    const v = cancellationPolicy.evaluate(ctx({}, [step0], step(1, cancelK1, S1, ok('e2'), S1)));
+    expect(v).toMatchObject({ kind: 'violated', actual: { stateDiff: 'none' } });
+  });
+  it('flags ok without effect for a different cancel request after the earn was cancelled', () => {
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0, cancelStep], step(2, cancelEarn('s1', 'a1', 'k1', 'c2'), C1, ok('e2', true), C1))))).toBe('violated');
+  });
+  it('accepts a rejected first cancellation without effect (sufficient balance)', () => {
+    expect(kind(cancellationPolicy.evaluate(ctx({}, [step0], step(1, cancelK1, S1, rejected('unknown_earn'), S1))))).toBe('satisfied_on_trace');
+  });
   it('flags a reversal of the wrong amount (earn 100 reversed by -30)', () => {
     const wrong = withLedger(withBalance(S1, 'a1', 370), c('e2', 'a1', 's1', -30, 'e1'));
     expect(kind(cancellationPolicy.evaluate(ctx({}, [step0], step(1, cancelK1, S1, ok('e2'), wrong))))).toBe('violated');
@@ -274,6 +334,7 @@ describe('INV-007 earn cancellation', () => {
     const R2 = withLedger(withToken(withBalance(R1, 'a1', 50), 't1', 'consumed'), e('e3', 'a1', 's1', -100, 't1'));
     const history = [step0, step(1, redeem('s1', 'a1', 't2', 'k1'), S1, ok('e2'), R1), step(2, redeem('s1', 'a1', 't1', 'k2'), R1, ok('e3'), R2)];
     expect(kind(cancellationPolicy.evaluate(ctx({}, history, step(3, cancelK1, R2, rejected('would_overdraw'), R2))))).toBe('satisfied_on_trace');
+    expect(kind(cancellationPolicy.evaluate(ctx({}, history, step(3, cancelK1, R2, ok('e4'), R2))))).toBe('violated');
     const overdraw = withLedger(withBalance(R2, 'a1', -50), c('e4', 'a1', 's1', -100, 'e1'));
     const v = cancellationPolicy.evaluate(ctx({}, history, step(3, cancelK1, R2, ok('e4'), overdraw)));
     expect(v).toMatchObject({ kind: 'violated', expected: { balance: 50, earnAmount: 100 } });
