@@ -75,8 +75,8 @@ const generatorSchema = z.strictObject({
   minLength: z.number().int(),
   maxLength: z.number().int(),
   retryWeight: z.string(),
-  /** Absent = sequence explorer (default; all evidence before ADR-0012). */
-  explorer: z.literal('model').optional(),
+  /** Absent = sequence explorer (default; all evidence before ADR-0012). 'guided' since ADR-0017. */
+  explorer: z.enum(['model', 'guided']).optional(),
   /** Absent = v1 generator (all evidence before ADR-0014). */
   profile: z.literal('v2').optional(),
 });

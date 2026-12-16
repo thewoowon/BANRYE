@@ -45,7 +45,7 @@ the default, and in all evidence before ADR-0014.
 
 ## Explorer (ADR-0012)
 `manifest.strategies.generator` and a seeded finding's `origin.generator` carry `explorer: "model"` when the
-model explorer produced the trials; the field is absent for the default sequence explorer (and in all
+model explorer produced the trials (`explorer: "guided"` for the coverage-guided explorer, ADR-0017); the field is absent for the default sequence explorer (and in all
 earlier evidence). Model-explorer trials have `plannedLength` = actions actually executed. Replay never uses
 the generator: findings store explicit action sequences.
 

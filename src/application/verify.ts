@@ -69,7 +69,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   if (!request.strategies.targeted && !request.strategies.seeded) throw new ConfigError('at least one strategy (targeted, seeded) must be enabled');
   const explorerKind: ExplorerKind = request.explorer ?? 'sequence';
   if (explorerKind === 'model' && !domain.modelCommands) throw new ConfigError(`domain ${domain.id} provides no model commands; the model explorer is unavailable`);
-  if (explorerKind === 'model' && request.seededOptions) throw new ConfigError('seeded generator options apply to the sequence explorer only');
+  if (explorerKind !== 'sequence' && request.seededOptions) throw new ConfigError('seeded generator options apply to the sequence explorer only');
   await target.preflight?.();
   const authority = resolveRuleAuthority(spec.pack.rules, domain.oracles);
   const initialParsed = domain.initialSchema.safeParse(domain.initialState());

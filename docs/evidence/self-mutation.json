@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-15T11:49:01.773Z",
+  "date": "2026-12-16T07:21:39.611Z",
   "results": [
     {
       "id": "M01",
@@ -76,7 +76,7 @@
       "description": "canonical JSON stops sorting keys",
       "file": "src/core/canonical-json.ts",
       "status": "killed",
-      "detail": "7 tests failed"
+      "detail": "8 tests failed"
     },
     {
       "id": "M12",
@@ -342,7 +342,7 @@
       "description": "verify ignores the requested explorer",
       "file": "src/application/verify.ts",
       "status": "killed",
-      "detail": "3 tests failed"
+      "detail": "4 tests failed"
     },
     {
       "id": "M51",
@@ -560,6 +560,62 @@
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
       "detail": "2 tests failed"
+    },
+    {
+      "id": "M82",
+      "description": "observations keep the reported ledger order",
+      "file": "src/domains/rewards/contract.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M83",
+      "description": "INV-007 ignores ok without effect when the earn never committed",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M84",
+      "description": "guided: corpus never mutated (fresh sequences only)",
+      "file": "src/strategies/guided.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M85",
+      "description": "guided: coverage feedback ignored (corpus never grows)",
+      "file": "src/strategies/guided.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M86",
+      "description": "guided: domain neighbour edits never applied",
+      "file": "src/strategies/guided.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M87",
+      "description": "rewards guidance: no repeat with a fresh request key",
+      "file": "src/domains/rewards/guidance.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M88",
+      "description": "rewards guidance: key-count feature dropped",
+      "file": "src/domains/rewards/guidance.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M89",
+      "description": "rewards guidance: no guard-boundary amounts",
+      "file": "src/domains/rewards/guidance.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
     },
     {
       "id": "M28",

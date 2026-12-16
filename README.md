@@ -21,9 +21,14 @@ pnpm banrye verify --target fixture:rewards --spec fixtures/rewards/spec.json --
 pnpm banrye verify --target fixture:rewards:duplicate-credit --spec fixtures/rewards/spec.json --seed 42
 pnpm banrye replay --finding .banrye/runs/<run-id>/findings/F01-INV-002.json
 pnpm banrye audit --run .banrye/runs/<run-id>
+pnpm banrye verify --target fixture:rewards:double-cancel --spec fixtures/rewards/spec.json --explorer guided --trials 500
 node scripts/self-mutation.mjs  # mutate the engine itself and check the suite kills each mutant
 pnpm banrye benchmark --seeds 20 # exploratory comparison on the public defect suite (minutes)
 ```
+
+`--explorer guided` (ADR-0017) is coverage-guided search: it keeps trials that reach behaviour not seen
+before and mutates them using the observed state. The default explorer stays `sequence` until a fresh
+held-out decides (criterion pre-registered in ADR-0017).
 
 Exit codes and options: `docs/cli.md`. Evidence format: `docs/evidence-format.md`.
 

@@ -39,7 +39,7 @@ export interface GeneratorDescriptor {
   readonly maxLength: number;
   readonly retryWeight: string;
   /** Absent = the default sequence explorer (older evidence has no such field). */
-  readonly explorer?: 'model';
+  readonly explorer?: 'model' | 'guided';
   /** 'v2' = per-trial focus generator (ADR-0014). Absent = v1 (all evidence before ADR-0014). */
   readonly profile?: 'v2';
 }

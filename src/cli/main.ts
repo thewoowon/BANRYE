@@ -56,7 +56,7 @@ verify options:
   --timeout-ms N           wall-clock budget for the run         (default ${DEFAULT_BUDGET.maxDurationMs})
   --shrink-attempts N      max shrink attempts per finding       (default ${DEFAULT_BUDGET.maxShrinkAttempts})
   --strategy S             all | targeted | seeded               (default all)
-  --explorer E             sequence | model: explorer for seeded trials (default sequence)
+  --explorer E             sequence | model | guided: explorer for seeded trials (default sequence)
   --stop-on-first-violation  stop launching trials after the first violating trial
   --out DIR                artifact root                         (default .banrye)
   --json                   machine-readable JSON on stdout (progress goes to stderr)
@@ -251,7 +251,7 @@ async function verifyCommand(
   const strategy = values.strategy ?? 'all';
   if (!['all', 'targeted', 'seeded'].includes(strategy)) throw new ConfigError(`--strategy must be all, targeted or seeded`);
   const explorer = values.explorer ?? 'sequence';
-  if (explorer !== 'sequence' && explorer !== 'model') throw new ConfigError('--explorer must be sequence or model');
+  if (explorer !== 'sequence' && explorer !== 'model' && explorer !== 'guided') throw new ConfigError('--explorer must be sequence, model or guided');
   const domain = DOMAINS.get(spec.pack.domain);
   if (!domain) throw new ConfigError(`unknown domain ${spec.pack.domain}`);
 

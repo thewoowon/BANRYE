@@ -1,0 +1,149 @@
+$ banrye benchmark --suite heldout/rewards-heldout-llm-pilot2.json --seeds 10 --trials 1000 --timeout-ms 600000 --comparators B-fastcheck,C-seeded-only,C-guided-only --out .banrye/guided-evidence --json
+{
+  "benchmarkId": "bench-20261216T065322725Z-c9cbb655",
+  "dir": ".banrye/guided-evidence/benchmarks/bench-20261216T065322725Z-c9cbb655",
+  "exitCode": 0,
+  "aggregates": [
+    {
+      "comparator": "B-fastcheck",
+      "defectCells": 100,
+      "detectedCells": 90,
+      "detectionRate": 0.9,
+      "ci95": {
+        "low": 0.8256343384950865,
+        "high": 0.9447708629393249
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 7,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 172.5,
+      "medianMsToDetection": 72.5,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 90,
+        "detected": 90
+      },
+      "ruleSwitches": 2,
+      "reliability": {
+        "detected": 90,
+        "withCounterexample": 90,
+        "deterministic": 90,
+        "reproducesExpected": 90,
+        "keepsOriginalRule": 88,
+        "withUnexecutedTail": 56,
+        "onlyExpectedRules": 90,
+        "cleanOnControls": 90,
+        "oneMinimal": 34,
+        "oneMinimalExecutedPrefix": 90
+      }
+    },
+    {
+      "comparator": "C-seeded-only",
+      "defectCells": 100,
+      "detectedCells": 81,
+      "detectionRate": 0.81,
+      "ci95": {
+        "low": 0.7222115462093562,
+        "high": 0.8748524849023126
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 116,
+      "medianMsToDetection": 54,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 81,
+        "detected": 81
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 81,
+        "withCounterexample": 81,
+        "deterministic": 81,
+        "reproducesExpected": 81,
+        "keepsOriginalRule": 81,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 81,
+        "cleanOnControls": 81,
+        "oneMinimal": 81,
+        "oneMinimalExecutedPrefix": 81
+      }
+    },
+    {
+      "comparator": "C-guided-only",
+      "defectCells": 100,
+      "detectedCells": 98,
+      "detectionRate": 0.98,
+      "ci95": {
+        "low": 0.929988209271456,
+        "high": 0.9944980324498376
+      },
+      "defectsDetectedAnySeed": 10,
+      "defectsDetectedAllSeeds": 9,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 204.5,
+      "medianMsToDetection": 113.5,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 98,
+        "detected": 98
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 98,
+        "withCounterexample": 98,
+        "deterministic": 98,
+        "reproducesExpected": 98,
+        "keepsOriginalRule": 98,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 98,
+        "cleanOnControls": 98,
+        "oneMinimal": 98,
+        "oneMinimalExecutedPrefix": 98
+      }
+    }
+  ],
+  "paired": [
+    {
+      "reference": "C-seeded-only",
+      "other": "B-fastcheck",
+      "pairs": 100,
+      "both": 78,
+      "referenceOnly": 3,
+      "otherOnly": 12,
+      "neither": 7,
+      "exactSignTestP": 0.035156250000000014
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "C-seeded-only",
+      "pairs": 100,
+      "both": 80,
+      "referenceOnly": 18,
+      "otherOnly": 1,
+      "neither": 1,
+      "exactSignTestP": 0.0000762939453125
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "B-fastcheck",
+      "pairs": 100,
+      "both": 88,
+      "referenceOnly": 10,
+      "otherOnly": 2,
+      "neither": 0,
+      "exactSignTestP": 0.038574218750000014
+    }
+  ],
+  "validityProblems": []
+}
