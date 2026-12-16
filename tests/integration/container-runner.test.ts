@@ -102,6 +102,8 @@ describe.skipIf(!DOCKER_READY)('isolated container runner (docker)', () => {
     expect(outcome.exitCode).toBe(0);
     expect(outcome.report.executionStatus).toBe('completed');
     expect(outcome.manifest.target.execution).toBe('container-isolated');
+    expect(outcome.report.scope.limitations[0]).toMatch(/isolated container runner/);
+    expect(outcome.report.scope.limitations.join(' ')).not.toMatch(/in-process/);
     expect(outcome.manifest.target.contentHash).toMatch(/^sha256:/);
     expect(outcome.manifest.target.sourceFiles.map((f) => f.path)).toEqual(
       expect.arrayContaining([`${workRel}/rewards-http/banrye-target.json`, `${workRel}/rewards-http/service/server.py`, 'runner/shim/http_shim.py']),

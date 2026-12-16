@@ -6,6 +6,7 @@ import { ContainerTargetAdapter } from '../runner/container-target.js';
 import { requireIsolation } from '../runner/docker.js';
 import { REWARDS_VARIANTS, createRewardsAdapter, createServiceAdapter, type RewardsVariant } from '../../fixtures/rewards/adapter.js';
 import { HELDOUT_VARIANTS, type HeldoutVariant } from '../../fixtures/rewards/heldout/index.js';
+import { POINTS_LEDGER_VARIANTS, createPointsLedgerAdapter, type PointsLedgerVariant } from '../../fixtures/points-ledger/adapter.js';
 
 /**
  * Static allowlist of executable targets for M1. Only repository-owned, reviewed
@@ -86,8 +87,35 @@ export function heldoutEntries(variants: Readonly<Record<string, HeldoutVariant>
   });
 }
 
+const POINTS_LEDGER_COMMON = ['fixtures/points-ledger/service.ts', 'fixtures/points-ledger/adapter.ts'];
+const POINTS_LEDGER_DESCRIPTIONS: Record<PointsLedgerVariant, string> = {
+  correct: 'Synthetic points-ledger service (reference-correct implementation of the synthetic policy).',
+  'lost-entry': 'Seeded defect: large earns update the balance without a ledger entry (PL-001, PL-002).',
+  'rate-round-up': 'Seeded defect: rate earns round up (PL-004).',
+  'stale-balance': 'Seeded defect: use checked against the opening balance (PL-003).',
+  'legacy-any-store': 'Seeded defect: legacy records found through any store (PL-007).',
+  'stamp-store-points': 'Seeded defect: point operations accepted on stamp-mode stores (PL-006).',
+  'recent-uncapped': 'Seeded defect: recent summary not capped (PL-008).',
+};
+
+function pointsLedgerEntry(variant: PointsLedgerVariant): TargetEntry {
+  return {
+    ref: variant === 'correct' ? 'fixture:points-ledger' : `fixture:points-ledger:${variant}`,
+    id: 'points-ledger',
+    domain: 'points-ledger',
+    variant,
+    description: POINTS_LEDGER_DESCRIPTIONS[variant],
+    sourceFiles: variant === 'correct' ? POINTS_LEDGER_COMMON : [...POINTS_LEDGER_COMMON, 'fixtures/points-ledger/variants.ts'],
+    createAdapter: () => createPointsLedgerAdapter(variant),
+  };
+}
+
 const TARGETS: ReadonlyMap<string, TargetEntry> = new Map(
-  [...(Object.keys(REWARDS_VARIANTS) as RewardsVariant[]).map((v) => rewardsEntry(v)), ...heldoutEntries(HELDOUT_VARIANTS)].map((entry) => [entry.ref, entry]),
+  [
+    ...(Object.keys(REWARDS_VARIANTS) as RewardsVariant[]).map((v) => rewardsEntry(v)),
+    ...heldoutEntries(HELDOUT_VARIANTS),
+    ...(Object.keys(POINTS_LEDGER_VARIANTS) as PointsLedgerVariant[]).map((v) => pointsLedgerEntry(v)),
+  ].map((entry) => [entry.ref, entry]),
 );
 
 const FIXTURE_REF = /^fixture:[a-z0-9-]+(:[a-z0-9-]+)?$/;

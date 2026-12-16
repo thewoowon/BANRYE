@@ -100,6 +100,15 @@ const MUTANTS = [
   ['M87', 'rewards guidance: no repeat with a fresh request key', 'src/domains/rewards/guidance.ts', "      edits.push({ kind: 'insert', index: index + 1, action: withInput(a, { requestKey: fresh }) });\n", ''],
   ['M88', 'rewards guidance: key-count feature dropped', 'src/domains/rewards/guidance.ts', "      features.add(`k:${a.kind}:${idem}:${bucket(familyKeys.get(family) ?? 0)}`);\n", ''],
   ['M89', 'rewards guidance: no guard-boundary amounts', 'src/domains/rewards/guidance.ts', 'for (const d of [-1, 0, 1]) if (t.cost - balance + d >= 1) amounts.add(t.cost - balance + d);', 'for (const d of [] as number[]) if (t.cost - balance + d >= 1) amounts.add(t.cost - balance + d);'],
+  ["M90", "PL-001 conservation check disabled", "src/domains/points-ledger/oracles.ts", "if (balanceOf(c) !== opening + sum) mismatches.push(", "if (false) mismatches.push("],
+  ["M91", "PL-002 extra ledger entries accepted", "src/domains/points-ledger/oracles.ts", "if (added.length !== 1 || matching.length !== 1) return violated(", "if (matching.length < 1) return violated("],
+  ["M92", "PL-003 lower bound dropped (use of 0 or less accepted)", "src/domains/points-ledger/oracles.ts", "if (a.input.entered < 1 || a.input.entered > balance) return violated(", "if (a.input.entered > balance) return violated("],
+  ["M93", "PL-004 rate earn rounds up", "src/domains/points-ledger/oracles.ts", "const points = Number((BigInt(entered) * BigInt(store.rateBps)) / 10_000n);", "const points = Math.ceil((entered * store.rateBps) / 10_000);"],
+  ["M94", "PL-004 zero-point earn treated as valid", "src/domains/points-ledger/oracles.ts", "return points >= 1 ? points : undefined;", "return points;"],
+  ["M95", "PL-005 rejected mutation ignored", "src/domains/points-ledger/oracles.ts", "if (canonicalEquals(step.before, step.after)) return satisfied;", "return satisfied;"],
+  ["M96", "PL-006 stamp-mode store acceptance ignored", "src/domains/points-ledger/oracles.ts", "storeOf(initial, a.input.storeId)?.mode === 'stamp' && step.result.status === 'ok'", "false && step.result.status === 'ok'"],
+  ["M97", "PL-007 foreign ledger entries ignored", "src/domains/points-ledger/oracles.ts", "const foreign = addedRows(step).filter((r) => keyOf(r.storeId, r.customerId) !== target);", "const foreign: LedgerEntry[] = [];"],
+  ["M98", "PL-008 summary cap ignored", "src/domains/points-ledger/oracles.ts", "...before.recent].slice(0, params.limit);", "...before.recent];"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
