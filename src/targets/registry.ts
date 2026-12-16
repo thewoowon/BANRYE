@@ -96,6 +96,8 @@ const POINTS_LEDGER_DESCRIPTIONS: Record<PointsLedgerVariant, string> = {
   'legacy-any-store': 'Seeded defect: legacy records found through any store (PL-007).',
   'stamp-store-points': 'Seeded defect: point operations accepted on stamp-mode stores (PL-006).',
   'recent-uncapped': 'Seeded defect: recent summary not capped (PL-008).',
+  'lost-update': 'Seeded defect: concurrent operations write over each other from a stale read (PL-009, PL-001).',
+  'batch-overdraft': 'Seeded defect: concurrent uses checked against the balance when the batch arrived (PL-003, PL-009).',
 };
 
 function pointsLedgerEntry(variant: PointsLedgerVariant): TargetEntry {

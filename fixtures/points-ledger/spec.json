@@ -1,10 +1,10 @@
 {
   "schemaVersion": "banrye.spec/v1",
   "id": "points-ledger-synthetic",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "title": "Synthetic points ledger — invariant pack",
   "domain": "points-ledger",
-  "domainContractVersion": "1",
+  "domainContractVersion": "2",
   "approvalScope": "Approved ONLY as the explicit test contract of the repository-owned synthetic points-ledger fixture. Not an approval of any real system's requirements.",
   "rules": [
     {
@@ -201,6 +201,35 @@
       "oracleId": "points-ledger.recent-history@1",
       "params": {
         "limit": 10
+      },
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-009",
+      "version": "1",
+      "title": "Concurrent operations are serializable",
+      "statement": "Operations submitted at the same moment behave as if applied one at a time in some order: every operation's result (accepted or rejected, points, reported balance), each record's balance and recent summary, and the appended ledger entries match that order under PL-003, PL-004, PL-006, PL-007 and PL-008. The synthetic fixture never reports an operation as failed.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-009"
+      },
+      "oracleId": "points-ledger.serializable@1",
+      "params": {
+        "maxPurchase": 10000000,
+        "maxRateBps": 10000,
+        "limit": 10,
+        "allowFailed": false
       },
       "assumptions": [],
       "requiredEvidence": [

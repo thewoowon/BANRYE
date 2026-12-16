@@ -42,6 +42,13 @@ export interface LedgerRow {
   rateBps: number | null;
 }
 export type ServiceResult = { status: 'ok'; balance: number; amount: number } | { status: 'rejected'; reason: string };
+export interface BatchOp {
+  kind: 'earn' | 'use';
+  storeId: string;
+  customerId: string;
+  entered: number;
+}
+export type BatchResult = { status: 'batch'; results: ServiceResult[] };
 
 export const MAX_PURCHASE = 10_000_000;
 export const MAX_RATE_BPS = 10_000;
@@ -128,6 +135,20 @@ export class PointsLedgerService {
     this.pushRecent(r, 'use', entered);
     this.appendLedger({ storeId, customerId, action: 'use', amount: entered, source: 'manual', purchaseAmount: null, rateBps: null });
     return { status: 'ok', balance: r.points, amount: entered };
+  }
+
+  /**
+   * Operations submitted together. The reference service is single-threaded, so it applies them one at a
+   * time — deliberately in reverse submission order, so that judges must accept any one-at-a-time order.
+   */
+  concurrent(ops: readonly BatchOp[]): BatchResult {
+    const results: ServiceResult[] = new Array<ServiceResult>(ops.length);
+    for (let i = ops.length - 1; i >= 0; i -= 1) results[i] = this.apply(ops[i]!);
+    return { status: 'batch', results };
+  }
+
+  protected apply(op: BatchOp): ServiceResult {
+    return op.kind === 'earn' ? this.earn(op.storeId, op.customerId, op.entered) : this.use(op.storeId, op.customerId, op.entered);
   }
 
   snapshot(): { customers: CustomerRecord[]; ledger: LedgerRow[] } {

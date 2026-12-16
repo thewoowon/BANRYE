@@ -22,8 +22,8 @@ import { pointsLedgerScenarios } from './scenarios.js';
 export const pointsLedgerDomain: DomainPack<LedgerState, LedgerResult, LedgerInitial> = {
   id: DOMAIN_ID,
   contractVersion: CONTRACT_VERSION,
-  description: 'Store-scoped customer point balances changed by earn / use, one ledger entry per operation (external systems via approved container targets).',
-  actionKinds: ['earn', 'use'],
+  description: 'Store-scoped customer point balances changed by earn / use (alone or concurrently), one ledger entry per operation (external systems via approved container targets).',
+  actionKinds: ['earn', 'use', 'concurrent'],
   actionSchema: actionSchema as unknown as DomainPack['actionSchema'],
   stateSchema,
   resultSchema,

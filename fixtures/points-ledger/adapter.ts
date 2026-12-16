@@ -1,7 +1,7 @@
 import type { Action, TargetAdapter, TargetSession } from '../../src/core/types.js';
 import { UnsupportedActionError } from '../../src/core/errors.js';
 import { PointsLedgerService, type SeedData } from './service.js';
-import { LegacyAnyStoreService, LostEntryService, RateRoundUpService, RecentUncappedService, StaleBalanceService, StampStorePointsService } from './variants.js';
+import { BatchOverdraftService, LegacyAnyStoreService, LostEntryService, LostUpdateService, RateRoundUpService, RecentUncappedService, StaleBalanceService, StampStorePointsService } from './variants.js';
 
 /**
  * Trusted in-process adapter for the repository-owned synthetic points-ledger fixture. Every session builds
@@ -15,6 +15,8 @@ export const POINTS_LEDGER_VARIANTS = {
   'legacy-any-store': LegacyAnyStoreService,
   'stamp-store-points': StampStorePointsService,
   'recent-uncapped': RecentUncappedService,
+  'lost-update': LostUpdateService,
+  'batch-overdraft': BatchOverdraftService,
 } as const;
 export type PointsLedgerVariant = keyof typeof POINTS_LEDGER_VARIANTS;
 
@@ -36,6 +38,10 @@ export function createPointsLedgerAdapter(variant: PointsLedgerVariant): TargetA
         async execute(action: Action) {
           ensureOpen();
           const i = action.input;
+          if (action.kind === 'concurrent') {
+            if (!Array.isArray(i['ops'])) throw new TypeError('expected ops');
+            return service.concurrent(i['ops'].map((o: Record<string, unknown>) => ({ kind: o['kind'] === 'use' ? 'use' : 'earn', storeId: str(o['storeId']), customerId: str(o['customerId']), entered: num(o['entered']) })));
+          }
           const args = [str(i['storeId']), str(i['customerId']), num(i['entered'])] as const;
           if (action.kind === 'earn') return service.earn(...args);
           if (action.kind === 'use') return service.use(...args);
