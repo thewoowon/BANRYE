@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "banrye.spec/v1",
+  "id": "points-ledger-synthetic",
+  "version": "0.1.0",
+  "title": "Synthetic points ledger — invariant pack",
+  "domain": "points-ledger",
+  "domainContractVersion": "1",
+  "approvalScope": "Approved ONLY as the explicit test contract of the repository-owned synthetic points-ledger fixture. Not an approval of any real system's requirements.",
+  "rules": [
+    {
+      "id": "PL-001",
+      "version": "1",
+      "title": "Balance conservation",
+      "statement": "Every point-store balance equals its opening balance plus its signed ledger entries (earn +, use −).",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-001"
+      },
+      "oracleId": "points-ledger.balance-conservation@1",
+      "params": {},
+      "assumptions": [
+        "Opening balances come from the engine-owned initial fixture.",
+        "A record without points holds its balance in stamps."
+      ],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-002",
+      "version": "1",
+      "title": "One operation, one entry",
+      "statement": "An accepted operation changes its record and appends exactly one matching ledger entry; entries are never removed; the reported balance is the recorded one.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-002"
+      },
+      "oracleId": "points-ledger.atomic-entry@1",
+      "params": {},
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-003",
+      "version": "1",
+      "title": "No overdraft",
+      "statement": "Point balances never go negative; a use is accepted only for 1 ≤ points ≤ current balance and deducts exactly that.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-003"
+      },
+      "oracleId": "points-ledger.no-overdraft@1",
+      "params": {},
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-004",
+      "version": "1",
+      "title": "Earn amount",
+      "statement": "On a point store a manual earn applies the entered points (≥1); a rate earn applies floor(purchase × rate / 10000) for purchases 1..10,000,000 and records purchase and rate; an earn yielding no points is rejected; a valid earn for an existing record is accepted.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-004"
+      },
+      "oracleId": "points-ledger.earn-amount@1",
+      "params": {
+        "maxPurchase": 10000000,
+        "maxRateBps": 10000,
+        "manualSource": "manual",
+        "rateSource": "rate"
+      },
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-005",
+      "version": "1",
+      "title": "Rejection has no effect",
+      "statement": "A rejected operation leaves every record and the ledger unchanged.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-005"
+      },
+      "oracleId": "points-ledger.rejection-no-effect@1",
+      "params": {},
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-006",
+      "version": "1",
+      "title": "Mode separation",
+      "statement": "Point operations never change stamps, level or coupons, and never apply on a stamp-mode store.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-006"
+      },
+      "oracleId": "points-ledger.mode-separation@1",
+      "params": {},
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-007",
+      "version": "1",
+      "title": "Store and customer isolation",
+      "statement": "An operation on (store, customer) changes no other record, appends entries only for them, creates or deletes no records, and is rejected when that store has no record for the customer.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-007"
+      },
+      "oracleId": "points-ledger.isolation@1",
+      "params": {},
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    },
+    {
+      "id": "PL-008",
+      "version": "1",
+      "title": "Recent summary",
+      "statement": "After an accepted operation the record's recent summary starts with it (points applied), followed by the previous summary, capped at 10.",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (synthetic fixture contract)",
+        "date": "2026-12-16",
+        "scope": "synthetic points-ledger fixture test contract only"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "docs/points-ledger-domain.md#PL-008"
+      },
+      "oracleId": "points-ledger.recent-history@1",
+      "params": {
+        "limit": 10
+      },
+      "assumptions": [],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    }
+  ]
+}
