@@ -1,0 +1,296 @@
+{
+  "schemaVersion": "banrye.benchmark/v1",
+  "benchmarkId": "bench-20261216T090346567Z-da6ba67b",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "codeRoot": "dist/src"
+  },
+  "startedAt": "2026-12-16T09:03:46.567Z",
+  "finishedAt": "2026-12-16T09:05:32.587Z",
+  "durationMs": 106020,
+  "suite": {
+    "path": "heldout/rewards-heldout-llm-pilot3.json",
+    "id": "rewards-heldout-llm-pilot3-20261216",
+    "version": "1.0.0",
+    "hash": "sha256:2989870e09c4e19fe09aa2ec7ecf6cc2ef0913430cba6dacbb4203448f543d7f"
+  },
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "id": "rewards-synthetic",
+    "version": "0.2.0",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "domain": {
+    "id": "rewards",
+    "contractVersion": "2"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ],
+  "budget": {
+    "maxTrials": 100,
+    "maxSteps": 20,
+    "maxDurationMs": 30000,
+    "maxShrinkAttempts": 200
+  },
+  "comparators": [
+    {
+      "id": "A-targeted",
+      "description": "BANRYE targeted scenarios only (spec-derived, no seeded search)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": false,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": true
+    },
+    {
+      "id": "B-fastcheck",
+      "description": "fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking",
+      "kind": "fast-check",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "B2-fc-model",
+      "description": "fast-check model-based: fc.commands over an observation model (fresh, replay, conflict, cancel-committed, redeem-available), same oracles/budget/seed; commands written after the suite existed",
+      "kind": "fast-check-model",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-banrye",
+      "description": "BANRYE full: targeted + seeded (retry 1/5) + same-rule shrinking + replay",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-no-retry",
+      "description": "ablation: C without verbatim-retry weighting",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-seeded-only",
+      "description": "ablation: C without targeted scenarios",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-no-shrink",
+      "description": "ablation: C without shrinking (detection identical to C by construction)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": false,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-gen-v2",
+      "description": "ablation: C with the v2 generator (per-trial focus account, long-tail keys, query weight 3; ADR-0014, not the default)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false,
+      "profile": "v2"
+    },
+    {
+      "id": "C-seeded-v2",
+      "description": "ablation: C-seeded-only with the v2 generator",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false,
+      "profile": "v2"
+    },
+    {
+      "id": "C-model",
+      "description": "BANRYE with the model explorer: targeted + B2's model commands sampled and run by the engine + same-rule shrinking + replay (explorer swap; commands written after the suite existed)",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "model"
+    },
+    {
+      "id": "C-guided",
+      "description": "BANRYE with the coverage-guided explorer (ADR-0017): targeted + feedback-driven mutation of a coverage corpus + same-rule shrinking + replay",
+      "kind": "banrye",
+      "targeted": true,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "guided"
+    },
+    {
+      "id": "C-guided-only",
+      "description": "ablation: C-guided without targeted scenarios (guided explorer alone)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "guided"
+    },
+    {
+      "id": "C-model-only",
+      "description": "ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "model"
+    }
+  ],
+  "referenceComparator": "C-banrye",
+  "initialStateHash": "sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940",
+  "runtime": {
+    "node": "v22.17.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "evaluation": {
+    "kind": "held-out, sealed, non-independent author, first run",
+    "note": "Defects by \"Claude subagent #3 (fresh context, same model family as the engine author)\", declared NOT independent of the engine author (I read only the eight files listed in materialsRead inside an isolated workspace, wrote these defects and hand-traced witnesses from them, and ran no code (no engine, compiler or tests) before handing the submission over for sealing.). Seal sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0 and engine freeze sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af verified before execution, so the engine was not tuned on these defects; but shared assumptions between author and engine may inflate detection. Not evidence of superiority or of blind generalization."
+  },
+  "heldout": {
+    "sealHash": "sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0",
+    "freezeCodeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "checks": [
+      {
+        "id": "seal.integrity",
+        "ok": true,
+        "detail": "seal file is internally consistent"
+      },
+      {
+        "id": "seal.matches",
+        "ok": true,
+        "detail": "sealHash sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0"
+      },
+      {
+        "id": "seal.covers-all-files",
+        "ok": true,
+        "detail": "11 files"
+      },
+      {
+        "id": "freeze.engine",
+        "ok": true,
+        "detail": "engine sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af"
+      },
+      {
+        "id": "freeze.spec",
+        "ok": true,
+        "detail": "spec fixtures/rewards/spec.json unchanged"
+      },
+      {
+        "id": "freeze.fixtures",
+        "ok": true,
+        "detail": "frozen fixture files unchanged"
+      },
+      {
+        "id": "safety.lint",
+        "ok": true,
+        "detail": "no findings (lint only; human review still required)"
+      },
+      {
+        "id": "suite.heldout",
+        "ok": true,
+        "detail": "all defects are held-out targets; author declares they are NOT independent of the engine author"
+      },
+      {
+        "id": "run.suite-is-sealed",
+        "ok": true,
+        "detail": "suite loaded for this run equals the sealed suite"
+      },
+      {
+        "id": "run.spec-is-frozen",
+        "ok": true,
+        "detail": "spec loaded for this run equals the frozen spec"
+      }
+    ],
+    "dryRun": false,
+    "authorIndependent": false,
+    "priorRunsWithSameSeal": 0
+  },
+  "authorship": {
+    "author": "Claude subagent #3 (fresh context, same model family as the engine author)",
+    "independent": false,
+    "materialsRead": [
+      "docs/heldout/README.md",
+      "docs/heldout/prior-defects.md",
+      "docs/heldout/variant-template.ts.txt",
+      "docs/heldout/suite-template.json",
+      "docs/rewards-domain.md",
+      "fixtures/rewards/spec.json",
+      "fixtures/rewards/service.ts",
+      "fixtures/rewards/heldout/index.ts"
+    ],
+    "attestation": "I read only the eight files listed in materialsRead inside an isolated workspace, wrote these defects and hand-traced witnesses from them, and ran no code (no engine, compiler or tests) before handing the submission over for sealing."
+  },
+  "notRun": [
+    "D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope."
+  ],
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "results.json",
+      "sha256": "sha256:8e8cbed06b7128d3fe98e05a7661a2348937e5ec72ba4839888baa5af79189cf",
+      "hashMethod": "canonical-json"
+    },
+    {
+      "path": "report.md",
+      "sha256": "sha256:f404ca2925836b5ba788c330c234714a4f22219ddf3655ed0dad216aeb77e56d",
+      "hashMethod": "raw-bytes"
+    }
+  ]
+}

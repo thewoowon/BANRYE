@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "banrye.benchmark/v1",
+  "benchmarkId": "bench-20261216T090558174Z-7ac98d5e",
+  "engine": {
+    "name": "banrye",
+    "version": "0.1.0",
+    "codeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "codeRoot": "dist/src"
+  },
+  "startedAt": "2026-12-16T09:05:58.174Z",
+  "finishedAt": "2026-12-16T09:08:33.472Z",
+  "durationMs": 155298,
+  "suite": {
+    "path": "heldout/rewards-heldout-llm-pilot3.json",
+    "id": "rewards-heldout-llm-pilot3-20261216",
+    "version": "1.0.0",
+    "hash": "sha256:2989870e09c4e19fe09aa2ec7ecf6cc2ef0913430cba6dacbb4203448f543d7f"
+  },
+  "spec": {
+    "path": "fixtures/rewards/spec.json",
+    "id": "rewards-synthetic",
+    "version": "0.2.0",
+    "hash": "sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97"
+  },
+  "domain": {
+    "id": "rewards",
+    "contractVersion": "2"
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "budget": {
+    "maxTrials": 1000,
+    "maxSteps": 20,
+    "maxDurationMs": 600000,
+    "maxShrinkAttempts": 200
+  },
+  "comparators": [
+    {
+      "id": "B-fastcheck",
+      "description": "fast-check alone: fc.check over fc.array(action), same oracles/budget/seed, fc shrinking",
+      "kind": "fast-check",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-seeded-only",
+      "description": "ablation: C without targeted scenarios",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 1,
+      "shrink": true,
+      "seedIndependent": false
+    },
+    {
+      "id": "C-guided-only",
+      "description": "ablation: C-guided without targeted scenarios (guided explorer alone)",
+      "kind": "banrye",
+      "targeted": false,
+      "seeded": true,
+      "retryWeight": 0,
+      "shrink": true,
+      "seedIndependent": false,
+      "explorer": "guided"
+    }
+  ],
+  "referenceComparator": "C-banrye",
+  "initialStateHash": "sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940",
+  "runtime": {
+    "node": "v22.17.1",
+    "platform": "darwin",
+    "arch": "arm64"
+  },
+  "evaluation": {
+    "kind": "held-out, sealed, non-independent author, re-run #1 (post-hoc)",
+    "note": "Defects by \"Claude subagent #3 (fresh context, same model family as the engine author)\", declared NOT independent of the engine author (I read only the eight files listed in materialsRead inside an isolated workspace, wrote these defects and hand-traced witnesses from them, and ran no code (no engine, compiler or tests) before handing the submission over for sealing.). Seal sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0 and engine freeze sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af verified before execution, so the engine was not tuned on these defects; but shared assumptions between author and engine may inflate detection. Not evidence of superiority or of blind generalization."
+  },
+  "heldout": {
+    "sealHash": "sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0",
+    "freezeCodeHash": "sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af",
+    "checks": [
+      {
+        "id": "seal.integrity",
+        "ok": true,
+        "detail": "seal file is internally consistent"
+      },
+      {
+        "id": "seal.matches",
+        "ok": true,
+        "detail": "sealHash sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0"
+      },
+      {
+        "id": "seal.covers-all-files",
+        "ok": true,
+        "detail": "11 files"
+      },
+      {
+        "id": "freeze.engine",
+        "ok": true,
+        "detail": "engine sha256:8322b3e8d7eb582772998177521e4cffac74c7826bdb20db992bff3db03509af"
+      },
+      {
+        "id": "freeze.spec",
+        "ok": true,
+        "detail": "spec fixtures/rewards/spec.json unchanged"
+      },
+      {
+        "id": "freeze.fixtures",
+        "ok": true,
+        "detail": "frozen fixture files unchanged"
+      },
+      {
+        "id": "safety.lint",
+        "ok": true,
+        "detail": "no findings (lint only; human review still required)"
+      },
+      {
+        "id": "suite.heldout",
+        "ok": true,
+        "detail": "all defects are held-out targets; author declares they are NOT independent of the engine author"
+      },
+      {
+        "id": "run.suite-is-sealed",
+        "ok": true,
+        "detail": "suite loaded for this run equals the sealed suite"
+      },
+      {
+        "id": "run.spec-is-frozen",
+        "ok": true,
+        "detail": "spec loaded for this run equals the frozen spec"
+      }
+    ],
+    "dryRun": false,
+    "authorIndependent": false,
+    "priorRunsWithSameSeal": 1
+  },
+  "authorship": {
+    "author": "Claude subagent #3 (fresh context, same model family as the engine author)",
+    "independent": false,
+    "materialsRead": [
+      "docs/heldout/README.md",
+      "docs/heldout/prior-defects.md",
+      "docs/heldout/variant-template.ts.txt",
+      "docs/heldout/suite-template.json",
+      "docs/rewards-domain.md",
+      "fixtures/rewards/spec.json",
+      "fixtures/rewards/service.ts",
+      "fixtures/rewards/heldout/index.ts"
+    ],
+    "attestation": "I read only the eight files listed in materialsRead inside an isolated workspace, wrote these defects and hand-traced witnesses from them, and ran no code (no engine, compiler or tests) before handing the submission over for sealing."
+  },
+  "notRun": [
+    "D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope."
+  ],
+  "exitCode": 0,
+  "artifacts": [
+    {
+      "path": "results.json",
+      "sha256": "sha256:98c436b24967306455f3e5fe877d41a832afab839219ec21457427a5cc17928e",
+      "hashMethod": "canonical-json"
+    },
+    {
+      "path": "report.md",
+      "sha256": "sha256:7708a140b3fd6051f4f2e1a7b6ae7e685fc4597e88869f62f8e42c25acdccda5",
+      "hashMethod": "raw-bytes"
+    }
+  ]
+}

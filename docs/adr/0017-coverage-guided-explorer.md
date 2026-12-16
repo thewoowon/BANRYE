@@ -91,3 +91,15 @@ first run: 20 seeds, default budget of 100 trials and ≤20 steps.
 - **Known limit.** The explorer needs observations of every step, which the harness already takes. With a
   nondeterministic target the corpus, and therefore later trials, can differ between runs of the same
   seed. Findings stay exactly replayable because they store explicit actions.
+
+## Outcome (pilot #3, 2026-12-16)
+Sealed suite `sha256:9db4939b…`, engine freeze `sha256:8322b3e8…`, first run, 20 seeds × 100 trials,
+9/9 witnesses valid, 0 control false positives (`docs/evidence/heldout-llm-pilot3/`).
+- C-guided-only 111 vs C-seeded-only 96: discordant 26 vs 11, p = 0.020 — **met**.
+- C-guided-only 111 vs B-fastcheck 112 — **not met** (by one cell; paired 22 vs 23, p = 1.0).
+
+**The default stays `sequence`.** The criterion is applied as written; it is not revised after the result.
+Secondary (re-run #1, post-hoc label, 10 seeds × 1000 trials, `docs/evidence/heldout-llm-pilot3-1000/`):
+C-guided-only 85, C-seeded-only 81, B-fastcheck 77 of 90 (guided vs B p = 0.039; guided vs seeded p = 0.29).
+An unregistered observation — the current default C-banrye (102) is below C-model, C-no-retry and C-guided on
+this suite — is recorded in IMPLEMENTATION_REPORT §24.5 and needs its own pre-registered test.

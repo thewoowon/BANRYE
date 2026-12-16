@@ -18,6 +18,15 @@ import { P2CancelFailureAuditService } from './variants/p2-cancel-failure-audit.
 import { P2LedgerDedupeConsecutiveService } from './variants/p2-ledger-dedupe-consecutive.js';
 import { P2RedeemDustSweepService } from './variants/p2-redeem-dust-sweep.js';
 import { P2EntryIdsPerStoreService } from './variants/p2-entry-ids-per-store.js';
+import { P3CancelBalanceRebuildService } from './variants/p3-cancel-balance-rebuild.js';
+import { P3CancelDeclinedRetryService } from './variants/p3-cancel-declined-retry.js';
+import { P3CancelEntryAmountService } from './variants/p3-cancel-entry-amount.js';
+import { P3CancelGlobalEarnIndexService } from './variants/p3-cancel-global-earn-index.js';
+import { P3CancelRequestLookupService } from './variants/p3-cancel-request-lookup.js';
+import { P3EarnAmountCapService } from './variants/p3-earn-amount-cap.js';
+import { P3RedeemConflictReleaseService } from './variants/p3-redeem-conflict-release.js';
+import { P3RedeemPendingReversalsService } from './variants/p3-redeem-pending-reversals.js';
+import { P3TokenPoolRecycleService } from './variants/p3-token-pool-recycle.js';
 
 /**
  * HELD-OUT VARIANT REGISTRATION POINT.
@@ -56,4 +65,13 @@ export const HELDOUT_VARIANTS: Readonly<Record<string, HeldoutVariant>> = {
   'p2-ledger-dedupe-consecutive': { service: P2LedgerDedupeConsecutiveService, file: 'fixtures/rewards/heldout/variants/p2-ledger-dedupe-consecutive.ts', description: 'Ledger: write de-duplication' },
   'p2-redeem-dust-sweep': { service: P2RedeemDustSweepService, file: 'fixtures/rewards/heldout/variants/p2-redeem-dust-sweep.ts', description: 'Redemption: residual balance handling' },
   'p2-entry-ids-per-store': { service: P2EntryIdsPerStoreService, file: 'fixtures/rewards/heldout/variants/p2-entry-ids-per-store.ts', description: 'Ledger: entry identifier allocation' },
+  'p3-earn-amount-cap': { service: P3EarnAmountCapService, file: 'fixtures/rewards/heldout/variants/p3-earn-amount-cap.ts', description: 'earn input normalization' },
+  'p3-cancel-global-earn-index': { service: P3CancelGlobalEarnIndexService, file: 'fixtures/rewards/heldout/variants/p3-cancel-global-earn-index.ts', description: 'earn lookup for cancellation through a request index' },
+  'p3-cancel-request-lookup': { service: P3CancelRequestLookupService, file: 'fixtures/rewards/heldout/variants/p3-cancel-request-lookup.ts', description: 'earn resolution for cancellation' },
+  'p3-cancel-declined-retry': { service: P3CancelDeclinedRetryService, file: 'fixtures/rewards/heldout/variants/p3-cancel-declined-retry.ts', description: 'cancellation retry handling' },
+  'p3-redeem-conflict-release': { service: P3RedeemConflictReleaseService, file: 'fixtures/rewards/heldout/variants/p3-redeem-conflict-release.ts', description: 'redemption conflict handling' },
+  'p3-redeem-pending-reversals': { service: P3RedeemPendingReversalsService, file: 'fixtures/rewards/heldout/variants/p3-redeem-pending-reversals.ts', description: 'redemption spendable balance' },
+  'p3-cancel-balance-rebuild': { service: P3CancelBalanceRebuildService, file: 'fixtures/rewards/heldout/variants/p3-cancel-balance-rebuild.ts', description: 'balance refresh after cancellation' },
+  'p3-cancel-entry-amount': { service: P3CancelEntryAmountService, file: 'fixtures/rewards/heldout/variants/p3-cancel-entry-amount.ts', description: 'cancellation ledger row construction' },
+  'p3-token-pool-recycle': { service: P3TokenPoolRecycleService, file: 'fixtures/rewards/heldout/variants/p3-token-pool-recycle.ts', description: 'token catalog maintenance after redemption' },
 };

@@ -1,0 +1,182 @@
+$ banrye benchmark --suite heldout/rewards-heldout-llm-pilot3.json --seal heldout/rewards-heldout-llm-pilot3.seal.json --freeze heldout/freeze-v3.json --allow-non-independent --seeds 10 --trials 1000 --timeout-ms 600000 --comparators B-fastcheck,C-seeded-only,C-guided-only --out .banrye --json
+# stderr (progress):
+[banrye] benchmark bench-20261216T090558174Z-7ac98d5e: 10 targets x 3 comparators x 10 seeds
+[banrye] fixture:rewards B-fastcheck: detected 0/10 (4283 ms)
+[banrye] fixture:rewards C-seeded-only: detected 0/10 (4502 ms)
+[banrye] fixture:rewards C-guided-only: detected 0/10 (9877 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap B-fastcheck: detected 8/10 (1717 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-seeded-only: detected 10/10 (4456 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-guided-only: detected 9/10 (9589 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index B-fastcheck: detected 10/10 (165 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-seeded-only: detected 10/10 (4143 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-guided-only: detected 10/10 (8986 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup B-fastcheck: detected 10/10 (230 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-seeded-only: detected 10/10 (4318 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-guided-only: detected 10/10 (9179 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry B-fastcheck: detected 1/10 (4353 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-seeded-only: detected 3/10 (4939 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-guided-only: detected 7/10 (10390 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release B-fastcheck: detected 10/10 (179 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-seeded-only: detected 10/10 (4447 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-guided-only: detected 10/10 (9509 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals B-fastcheck: detected 8/10 (2191 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-seeded-only: detected 8/10 (4618 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-guided-only: detected 9/10 (9953 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild B-fastcheck: detected 10/10 (513 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-seeded-only: detected 10/10 (4579 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-guided-only: detected 10/10 (9693 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount B-fastcheck: detected 10/10 (156 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-seeded-only: detected 10/10 (4285 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-guided-only: detected 10/10 (8375 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle B-fastcheck: detected 10/10 (986 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-seeded-only: detected 10/10 (4550 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-guided-only: detected 10/10 (10098 ms)
+# stdout:
+{
+  "benchmarkId": "bench-20261216T090558174Z-7ac98d5e",
+  "dir": ".banrye/benchmarks/bench-20261216T090558174Z-7ac98d5e",
+  "exitCode": 0,
+  "aggregates": [
+    {
+      "comparator": "B-fastcheck",
+      "defectCells": 90,
+      "detectedCells": 77,
+      "detectionRate": 0.8555555555555555,
+      "ci95": {
+        "low": 0.7684012207986421,
+        "high": 0.9136001121333921
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 6,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 33,
+      "medianMsToDetection": 14,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 77,
+        "detected": 77
+      },
+      "ruleSwitches": 0,
+      "reliability": {
+        "detected": 77,
+        "withCounterexample": 77,
+        "deterministic": 77,
+        "reproducesExpected": 77,
+        "keepsOriginalRule": 77,
+        "withUnexecutedTail": 48,
+        "onlyExpectedRules": 77,
+        "cleanOnControls": 77,
+        "oneMinimal": 29,
+        "oneMinimalExecutedPrefix": 77
+      }
+    },
+    {
+      "comparator": "C-seeded-only",
+      "defectCells": 90,
+      "detectedCells": 81,
+      "detectionRate": 0.9,
+      "ci95": {
+        "low": 0.8207582512456635,
+        "high": 0.9464932483028752
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 7,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 41,
+      "medianMsToDetection": 17,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 81,
+        "detected": 81
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 81,
+        "withCounterexample": 81,
+        "deterministic": 81,
+        "reproducesExpected": 81,
+        "keepsOriginalRule": 81,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 81,
+        "cleanOnControls": 81,
+        "oneMinimal": 81,
+        "oneMinimalExecutedPrefix": 81
+      }
+    },
+    {
+      "comparator": "C-guided-only",
+      "defectCells": 90,
+      "detectedCells": 85,
+      "detectionRate": 0.9444444444444444,
+      "ci95": {
+        "low": 0.8764626377820048,
+        "high": 0.976039028383038
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 6,
+      "controlCells": 10,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 46,
+      "medianMsToDetection": 23,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 85,
+        "detected": 85
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 85,
+        "withCounterexample": 85,
+        "deterministic": 85,
+        "reproducesExpected": 85,
+        "keepsOriginalRule": 85,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 85,
+        "cleanOnControls": 85,
+        "oneMinimal": 85,
+        "oneMinimalExecutedPrefix": 85
+      }
+    }
+  ],
+  "paired": [
+    {
+      "reference": "C-seeded-only",
+      "other": "B-fastcheck",
+      "pairs": 90,
+      "both": 75,
+      "referenceOnly": 6,
+      "otherOnly": 2,
+      "neither": 7,
+      "exactSignTestP": 0.2890624999999999
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "C-seeded-only",
+      "pairs": 90,
+      "both": 79,
+      "referenceOnly": 6,
+      "otherOnly": 2,
+      "neither": 3,
+      "exactSignTestP": 0.2890624999999999
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "B-fastcheck",
+      "pairs": 90,
+      "both": 75,
+      "referenceOnly": 10,
+      "otherOnly": 2,
+      "neither": 3,
+      "exactSignTestP": 0.038574218750000014
+    }
+  ],
+  "validityProblems": []
+}

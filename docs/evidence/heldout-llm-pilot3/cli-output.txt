@@ -1,0 +1,812 @@
+$ banrye benchmark --suite heldout/rewards-heldout-llm-pilot3.json --seal heldout/rewards-heldout-llm-pilot3.seal.json --freeze heldout/freeze-v3.json --allow-non-independent --seeds 20 --out .banrye --json
+# stderr (progress):
+[banrye] benchmark bench-20261216T090346567Z-da6ba67b: 10 targets x 13 comparators x 20 seeds
+[banrye] fixture:rewards A-targeted: detected 0/20 (10 ms)
+[banrye] fixture:rewards B-fastcheck: detected 0/20 (893 ms)
+[banrye] fixture:rewards B2-fc-model: detected 0/20 (621 ms)
+[banrye] fixture:rewards C-banrye: detected 0/20 (790 ms)
+[banrye] fixture:rewards C-no-retry: detected 0/20 (807 ms)
+[banrye] fixture:rewards C-seeded-only: detected 0/20 (893 ms)
+[banrye] fixture:rewards C-no-shrink: detected 0/20 (805 ms)
+[banrye] fixture:rewards C-gen-v2: detected 0/20 (767 ms)
+[banrye] fixture:rewards C-seeded-v2: detected 0/20 (830 ms)
+[banrye] fixture:rewards C-model: detected 0/20 (610 ms)
+[banrye] fixture:rewards C-guided: detected 0/20 (1494 ms)
+[banrye] fixture:rewards C-guided-only: detected 0/20 (1647 ms)
+[banrye] fixture:rewards C-model-only: detected 0/20 (636 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap B-fastcheck: detected 8/20 (717 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap B2-fc-model: detected 11/20 (432 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-banrye: detected 2/20 (819 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-no-retry: detected 4/20 (813 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-seeded-only: detected 2/20 (866 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-no-shrink: detected 2/20 (832 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-gen-v2: detected 4/20 (804 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-seeded-v2: detected 4/20 (872 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-model: detected 10/20 (704 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-guided: detected 3/20 (1440 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-guided-only: detected 3/20 (1657 ms)
+[banrye] fixture:rewards:heldout-p3-earn-amount-cap C-model-only: detected 11/20 (692 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index A-targeted: detected 20/20 (10 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index B-fastcheck: detected 20/20 (299 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index B2-fc-model: detected 18/20 (421 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-banrye: detected 20/20 (902 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-no-retry: detected 20/20 (824 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-seeded-only: detected 20/20 (964 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-no-shrink: detected 20/20 (847 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-gen-v2: detected 20/20 (836 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-seeded-v2: detected 19/20 (889 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-model: detected 20/20 (663 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-guided: detected 20/20 (1307 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-guided-only: detected 20/20 (1577 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-global-earn-index C-model-only: detected 18/20 (681 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup B-fastcheck: detected 19/20 (449 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup B2-fc-model: detected 17/20 (468 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-banrye: detected 17/20 (845 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-no-retry: detected 19/20 (831 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-seeded-only: detected 19/20 (899 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-no-shrink: detected 17/20 (859 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-gen-v2: detected 16/20 (791 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-seeded-v2: detected 18/20 (832 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-model: detected 17/20 (643 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-guided: detected 16/20 (1402 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-guided-only: detected 16/20 (1687 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-request-lookup C-model-only: detected 17/20 (662 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry A-targeted: detected 0/20 (6 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry B-fastcheck: detected 0/20 (789 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry B2-fc-model: detected 4/20 (569 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-banrye: detected 0/20 (810 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-no-retry: detected 0/20 (802 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-seeded-only: detected 0/20 (860 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-no-shrink: detected 0/20 (821 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-gen-v2: detected 1/20 (768 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-seeded-v2: detected 1/20 (821 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-model: detected 3/20 (626 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-guided: detected 2/20 (1417 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-guided-only: detected 2/20 (1707 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-declined-retry C-model-only: detected 4/20 (654 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release A-targeted: detected 20/20 (9 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release B-fastcheck: detected 20/20 (345 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release B2-fc-model: detected 20/20 (161 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-banrye: detected 20/20 (801 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-no-retry: detected 20/20 (787 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-seeded-only: detected 19/20 (995 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-no-shrink: detected 20/20 (823 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-gen-v2: detected 20/20 (757 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-seeded-v2: detected 18/20 (903 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-model: detected 20/20 (563 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-guided: detected 20/20 (1374 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-guided-only: detected 18/20 (1696 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-conflict-release C-model-only: detected 20/20 (635 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals B-fastcheck: detected 5/20 (820 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals B2-fc-model: detected 8/20 (782 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-banrye: detected 2/20 (819 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-no-retry: detected 6/20 (816 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-seeded-only: detected 3/20 (894 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-no-shrink: detected 2/20 (788 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-gen-v2: detected 8/20 (804 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-seeded-v2: detected 9/20 (846 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-model: detected 5/20 (631 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-guided: detected 4/20 (1377 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-guided-only: detected 8/20 (1750 ms)
+[banrye] fixture:rewards:heldout-p3-redeem-pending-reversals C-model-only: detected 8/20 (682 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild A-targeted: detected 20/20 (16 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild B-fastcheck: detected 14/20 (834 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild B2-fc-model: detected 16/20 (591 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-banrye: detected 20/20 (995 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-no-retry: detected 20/20 (995 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-seeded-only: detected 9/20 (1001 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-no-shrink: detected 20/20 (858 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-gen-v2: detected 20/20 (938 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-seeded-v2: detected 16/20 (997 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-model: detected 20/20 (775 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-guided: detected 20/20 (1529 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-guided-only: detected 18/20 (1994 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-balance-rebuild C-model-only: detected 16/20 (742 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount A-targeted: detected 20/20 (8 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount B-fastcheck: detected 20/20 (341 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount B2-fc-model: detected 20/20 (82 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-banrye: detected 20/20 (762 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-no-retry: detected 20/20 (749 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-seeded-only: detected 20/20 (927 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-no-shrink: detected 20/20 (754 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-gen-v2: detected 20/20 (717 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-seeded-v2: detected 20/20 (884 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-model: detected 20/20 (545 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-guided: detected 20/20 (1257 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-guided-only: detected 20/20 (1525 ms)
+[banrye] fixture:rewards:heldout-p3-cancel-entry-amount C-model-only: detected 20/20 (604 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle A-targeted: detected 0/20 (7 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle B-fastcheck: detected 6/20 (870 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle B2-fc-model: detected 1/20 (640 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-banrye: detected 1/20 (787 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-no-retry: detected 5/20 (860 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-seeded-only: detected 4/20 (902 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-no-shrink: detected 1/20 (807 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-gen-v2: detected 2/20 (760 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-seeded-v2: detected 5/20 (845 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-model: detected 1/20 (617 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-guided: detected 8/20 (1465 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-guided-only: detected 6/20 (1779 ms)
+[banrye] fixture:rewards:heldout-p3-token-pool-recycle C-model-only: detected 1/20 (638 ms)
+# stdout:
+{
+  "benchmarkId": "bench-20261216T090346567Z-da6ba67b",
+  "dir": ".banrye/benchmarks/bench-20261216T090346567Z-da6ba67b",
+  "exitCode": 0,
+  "aggregates": [
+    {
+      "comparator": "A-targeted",
+      "defectCells": 180,
+      "detectedCells": 80,
+      "detectionRate": 0.4444444444444444,
+      "ci95": {
+        "low": 0.37376708579957624,
+        "high": 0.5174435250806028
+      },
+      "defectsDetectedAnySeed": 4,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17.5,
+      "medianMsToDetection": 3.5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 80,
+        "detected": 80
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 80,
+        "withCounterexample": 80,
+        "deterministic": 80,
+        "reproducesExpected": 80,
+        "keepsOriginalRule": 80,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 80,
+        "cleanOnControls": 80,
+        "oneMinimal": 80,
+        "oneMinimalExecutedPrefix": 80
+      }
+    },
+    {
+      "comparator": "B-fastcheck",
+      "defectCells": 180,
+      "detectedCells": 112,
+      "detectionRate": 0.6222222222222222,
+      "ci95": {
+        "low": 0.5495380618647218,
+        "high": 0.6897985941988839
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 3,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 7,
+      "medianMinimizedLength": 3,
+      "replayReproducedOfDetected": {
+        "reproduced": 112,
+        "detected": 112
+      },
+      "ruleSwitches": 0,
+      "reliability": {
+        "detected": 112,
+        "withCounterexample": 112,
+        "deterministic": 112,
+        "reproducesExpected": 112,
+        "keepsOriginalRule": 112,
+        "withUnexecutedTail": 69,
+        "onlyExpectedRules": 112,
+        "cleanOnControls": 112,
+        "oneMinimal": 43,
+        "oneMinimalExecutedPrefix": 112
+      }
+    },
+    {
+      "comparator": "B2-fc-model",
+      "defectCells": 180,
+      "detectedCells": 115,
+      "detectionRate": 0.6388888888888888,
+      "ci95": {
+        "low": 0.566494145176867,
+        "high": 0.7054793276226847
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 115,
+        "detected": 115
+      },
+      "ruleSwitches": 1,
+      "reliability": {
+        "detected": 115,
+        "withCounterexample": 115,
+        "deterministic": 115,
+        "reproducesExpected": 115,
+        "keepsOriginalRule": 114,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 115,
+        "cleanOnControls": 115,
+        "oneMinimal": 108,
+        "oneMinimalExecutedPrefix": 108
+      }
+    },
+    {
+      "comparator": "C-banrye",
+      "defectCells": 180,
+      "detectedCells": 102,
+      "detectionRate": 0.5666666666666667,
+      "ci95": {
+        "low": 0.4936290513862009,
+        "high": 0.6369182155575839
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 102,
+        "detected": 102
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 102,
+        "withCounterexample": 102,
+        "deterministic": 102,
+        "reproducesExpected": 102,
+        "keepsOriginalRule": 102,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 102,
+        "cleanOnControls": 102,
+        "oneMinimal": 102,
+        "oneMinimalExecutedPrefix": 102
+      }
+    },
+    {
+      "comparator": "C-no-retry",
+      "defectCells": 180,
+      "detectedCells": 114,
+      "detectionRate": 0.6333333333333333,
+      "ci95": {
+        "low": 0.5608324110827578,
+        "high": 0.700262122804812
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 114,
+        "detected": 114
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 114,
+        "withCounterexample": 114,
+        "deterministic": 114,
+        "reproducesExpected": 114,
+        "keepsOriginalRule": 114,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 114,
+        "cleanOnControls": 114,
+        "oneMinimal": 114,
+        "oneMinimalExecutedPrefix": 114
+      }
+    },
+    {
+      "comparator": "C-seeded-only",
+      "defectCells": 180,
+      "detectedCells": 96,
+      "detectionRate": 0.5333333333333333,
+      "ci95": {
+        "low": 0.46051787057156585,
+        "high": 0.6047557629003266
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17,
+      "medianMsToDetection": 8,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 96,
+        "detected": 96
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 96,
+        "withCounterexample": 96,
+        "deterministic": 96,
+        "reproducesExpected": 96,
+        "keepsOriginalRule": 96,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 96,
+        "cleanOnControls": 96,
+        "oneMinimal": 96,
+        "oneMinimalExecutedPrefix": 96
+      }
+    },
+    {
+      "comparator": "C-no-shrink",
+      "defectCells": 180,
+      "detectedCells": 102,
+      "detectionRate": 0.5666666666666667,
+      "ci95": {
+        "low": 0.4936290513862009,
+        "high": 0.6369182155575839
+      },
+      "defectsDetectedAnySeed": 8,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 4,
+      "replayReproducedOfDetected": {
+        "reproduced": 102,
+        "detected": 102
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 102,
+        "withCounterexample": 102,
+        "deterministic": 102,
+        "reproducesExpected": 102,
+        "keepsOriginalRule": 102,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 102,
+        "cleanOnControls": 102,
+        "oneMinimal": 61,
+        "oneMinimalExecutedPrefix": 61
+      }
+    },
+    {
+      "comparator": "C-gen-v2",
+      "defectCells": 180,
+      "detectedCells": 111,
+      "detectionRate": 0.6166666666666667,
+      "ci95": {
+        "low": 0.5439052747311439,
+        "high": 0.6845524424204796
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 111,
+        "detected": 111
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 111,
+        "withCounterexample": 111,
+        "deterministic": 111,
+        "reproducesExpected": 111,
+        "keepsOriginalRule": 111,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 111,
+        "cleanOnControls": 111,
+        "oneMinimal": 111,
+        "oneMinimalExecutedPrefix": 111
+      }
+    },
+    {
+      "comparator": "C-seeded-v2",
+      "defectCells": 180,
+      "detectedCells": 110,
+      "detectionRate": 0.6111111111111112,
+      "ci95": {
+        "low": 0.5382819727491671,
+        "high": 0.6792968054904746
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 1,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 17.5,
+      "medianMsToDetection": 7.5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 110,
+        "detected": 110
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 110,
+        "withCounterexample": 110,
+        "deterministic": 110,
+        "reproducesExpected": 110,
+        "keepsOriginalRule": 110,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 110,
+        "cleanOnControls": 110,
+        "oneMinimal": 110,
+        "oneMinimalExecutedPrefix": 110
+      }
+    },
+    {
+      "comparator": "C-model",
+      "defectCells": 180,
+      "detectedCells": 116,
+      "detectionRate": 0.6444444444444445,
+      "ci95": {
+        "low": 0.5721657088286799,
+        "high": 0.7106867028828542
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 4.5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 116,
+        "detected": 116
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 116,
+        "withCounterexample": 116,
+        "deterministic": 116,
+        "reproducesExpected": 116,
+        "keepsOriginalRule": 116,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 116,
+        "cleanOnControls": 116,
+        "oneMinimal": 116,
+        "oneMinimalExecutedPrefix": 116
+      }
+    },
+    {
+      "comparator": "C-guided",
+      "defectCells": 180,
+      "detectedCells": 113,
+      "detectionRate": 0.6277777777777778,
+      "ci95": {
+        "low": 0.5551804128163538,
+        "high": 0.695035182159234
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 4,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 4,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 113,
+        "detected": 113
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 113,
+        "withCounterexample": 113,
+        "deterministic": 113,
+        "reproducesExpected": 113,
+        "keepsOriginalRule": 113,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 113,
+        "cleanOnControls": 113,
+        "oneMinimal": 113,
+        "oneMinimalExecutedPrefix": 113
+      }
+    },
+    {
+      "comparator": "C-guided-only",
+      "defectCells": 180,
+      "detectedCells": 111,
+      "detectionRate": 0.6166666666666667,
+      "ci95": {
+        "low": 0.5439052747311439,
+        "high": 0.6845524424204796
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 26,
+      "medianMsToDetection": 15,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 111,
+        "detected": 111
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 111,
+        "withCounterexample": 111,
+        "deterministic": 111,
+        "reproducesExpected": 111,
+        "keepsOriginalRule": 111,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 111,
+        "cleanOnControls": 111,
+        "oneMinimal": 111,
+        "oneMinimalExecutedPrefix": 111
+      }
+    },
+    {
+      "comparator": "C-model-only",
+      "defectCells": 180,
+      "detectedCells": 115,
+      "detectionRate": 0.6388888888888888,
+      "ci95": {
+        "low": 0.566494145176867,
+        "high": 0.7054793276226847
+      },
+      "defectsDetectedAnySeed": 9,
+      "defectsDetectedAllSeeds": 2,
+      "controlCells": 20,
+      "controlFalsePositiveCells": 0,
+      "unexpectedRuleCells": 0,
+      "nonCompletedCells": 0,
+      "medianTrialsToDetection": 19,
+      "medianMsToDetection": 5,
+      "medianMinimizedLength": 2,
+      "replayReproducedOfDetected": {
+        "reproduced": 115,
+        "detected": 115
+      },
+      "ruleSwitches": null,
+      "reliability": {
+        "detected": 115,
+        "withCounterexample": 115,
+        "deterministic": 115,
+        "reproducesExpected": 115,
+        "keepsOriginalRule": 115,
+        "withUnexecutedTail": 0,
+        "onlyExpectedRules": 115,
+        "cleanOnControls": 115,
+        "oneMinimal": 115,
+        "oneMinimalExecutedPrefix": 115
+      }
+    }
+  ],
+  "paired": [
+    {
+      "reference": "C-banrye",
+      "other": "A-targeted",
+      "pairs": 180,
+      "both": 80,
+      "referenceOnly": 22,
+      "otherOnly": 0,
+      "neither": 78,
+      "exactSignTestP": 4.7683715820312495e-7
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 93,
+      "referenceOnly": 9,
+      "otherOnly": 19,
+      "neither": 59,
+      "exactSignTestP": 0.08715855330228803
+    },
+    {
+      "reference": "C-banrye",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 91,
+      "referenceOnly": 11,
+      "otherOnly": 24,
+      "neither": 54,
+      "exactSignTestP": 0.04095959151163707
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-retry",
+      "pairs": 180,
+      "both": 98,
+      "referenceOnly": 4,
+      "otherOnly": 16,
+      "neither": 62,
+      "exactSignTestP": 0.011817932128906243
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 90,
+      "referenceOnly": 12,
+      "otherOnly": 6,
+      "neither": 72,
+      "exactSignTestP": 0.2378845214843751
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-no-shrink",
+      "pairs": 180,
+      "both": 102,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 78,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-gen-v2",
+      "pairs": 180,
+      "both": 95,
+      "referenceOnly": 7,
+      "otherOnly": 16,
+      "neither": 62,
+      "exactSignTestP": 0.09313964843750003
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-seeded-v2",
+      "pairs": 180,
+      "both": 90,
+      "referenceOnly": 12,
+      "otherOnly": 20,
+      "neither": 58,
+      "exactSignTestP": 0.21532714972272524
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model",
+      "pairs": 180,
+      "both": 97,
+      "referenceOnly": 5,
+      "otherOnly": 19,
+      "neither": 59,
+      "exactSignTestP": 0.006610751152038583
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-guided",
+      "pairs": 180,
+      "both": 97,
+      "referenceOnly": 5,
+      "otherOnly": 16,
+      "neither": 62,
+      "exactSignTestP": 0.02660369873046874
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-guided-only",
+      "pairs": 180,
+      "both": 93,
+      "referenceOnly": 9,
+      "otherOnly": 18,
+      "neither": 60,
+      "exactSignTestP": 0.1220781207084655
+    },
+    {
+      "reference": "C-banrye",
+      "other": "C-model-only",
+      "pairs": 180,
+      "both": 91,
+      "referenceOnly": 11,
+      "otherOnly": 24,
+      "neither": 54,
+      "exactSignTestP": 0.04095959151163707
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 87,
+      "referenceOnly": 9,
+      "otherOnly": 25,
+      "neither": 59,
+      "exactSignTestP": 0.009041185490787038
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 82,
+      "referenceOnly": 14,
+      "otherOnly": 33,
+      "neither": 51,
+      "exactSignTestP": 0.00794272650948355
+    },
+    {
+      "reference": "C-model-only",
+      "other": "B2-fc-model",
+      "pairs": 180,
+      "both": 115,
+      "referenceOnly": 0,
+      "otherOnly": 0,
+      "neither": 65,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-model-only",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 82,
+      "referenceOnly": 33,
+      "otherOnly": 14,
+      "neither": 51,
+      "exactSignTestP": 0.00794272650948355
+    },
+    {
+      "reference": "C-seeded-only",
+      "other": "C-seeded-v2",
+      "pairs": 180,
+      "both": 84,
+      "referenceOnly": 12,
+      "otherOnly": 26,
+      "neither": 58,
+      "exactSignTestP": 0.03355243967962453
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "C-seeded-only",
+      "pairs": 180,
+      "both": 85,
+      "referenceOnly": 26,
+      "otherOnly": 11,
+      "neither": 58,
+      "exactSignTestP": 0.020073851919733043
+    },
+    {
+      "reference": "C-guided-only",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 89,
+      "referenceOnly": 22,
+      "otherOnly": 23,
+      "neither": 46,
+      "exactSignTestP": 1
+    },
+    {
+      "reference": "C-guided",
+      "other": "B-fastcheck",
+      "pairs": 180,
+      "both": 93,
+      "referenceOnly": 20,
+      "otherOnly": 19,
+      "neither": 48,
+      "exactSignTestP": 1
+    }
+  ],
+  "validityProblems": []
+}
