@@ -1,0 +1,133 @@
+{
+  "schemaVersion": "banrye.suite/v1",
+  "id": "rewards-heldout-llm-pilot3-20261216",
+  "version": "1.0.0",
+  "description": "Third LLM-authored held-out pilot suite (non-independent author) for the synthetic rewards fixture.",
+  "spec": "fixtures/rewards/spec.json",
+  "controls": ["fixture:rewards"],
+  "authorship": {
+    "author": "Claude subagent #3 (fresh context, same model family as the engine author)",
+    "independent": false,
+    "materialsRead": [
+      "docs/heldout/README.md",
+      "docs/heldout/prior-defects.md",
+      "docs/heldout/variant-template.ts.txt",
+      "docs/heldout/suite-template.json",
+      "docs/rewards-domain.md",
+      "fixtures/rewards/spec.json",
+      "fixtures/rewards/service.ts",
+      "fixtures/rewards/heldout/index.ts"
+    ],
+    "attestation": "I read only the eight files listed in materialsRead inside an isolated workspace, wrote these defects and hand-traced witnesses from them, and ran no code (no engine, compiler or tests) before handing the submission over for sealing."
+  },
+  "defects": [
+    {
+      "target": "fixture:rewards:heldout-p3-earn-amount-cap",
+      "defectClass": "other",
+      "primaryRule": "INV-007",
+      "expectedRules": ["INV-007", "INV-003"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a2", "amount": 150000, "requestKey": "k1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a2", "earnRequestKey": "k1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-cancel-global-earn-index",
+      "defectClass": "isolation",
+      "primaryRule": "INV-006",
+      "expectedRules": ["INV-006", "INV-007"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s2", "accountId": "a3", "amount": 50, "requestKey": "k1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a1", "earnRequestKey": "k1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-cancel-request-lookup",
+      "defectClass": "cancellation",
+      "primaryRule": "INV-007",
+      "expectedRules": ["INV-007"],
+      "witness": [
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a1", "earnRequestKey": "r1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-cancel-declined-retry",
+      "defectClass": "idempotency",
+      "primaryRule": "INV-007",
+      "expectedRules": ["INV-007"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a2", "amount": 100, "requestKey": "k1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a2", "tokenId": "t1", "requestKey": "r1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a2", "earnRequestKey": "k1", "requestKey": "c1" } },
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a2", "amount": 100, "requestKey": "k2" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a2", "earnRequestKey": "k1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-redeem-conflict-release",
+      "defectClass": "rollback",
+      "primaryRule": "INV-003",
+      "expectedRules": ["INV-003", "INV-008", "INV-004"],
+      "witness": [
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t2", "requestKey": "r1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r2" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-redeem-pending-reversals",
+      "defectClass": "overdraft",
+      "primaryRule": "INV-005",
+      "expectedRules": ["INV-005"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a2", "amount": 200, "requestKey": "k1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a2", "earnRequestKey": "k1", "requestKey": "c1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a2", "tokenId": "t1", "requestKey": "r1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-cancel-balance-rebuild",
+      "defectClass": "ledger",
+      "primaryRule": "INV-001",
+      "expectedRules": ["INV-001", "INV-007"],
+      "witness": [
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r1" } },
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a1", "amount": 50, "requestKey": "k1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a1", "earnRequestKey": "k1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-cancel-entry-amount",
+      "defectClass": "ledger",
+      "primaryRule": "INV-001",
+      "expectedRules": ["INV-001", "INV-007"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a1", "amount": 100, "requestKey": "k1" } },
+        { "kind": "cancelEarn", "input": { "storeId": "s1", "accountId": "a1", "earnRequestKey": "k1", "requestKey": "c1" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    },
+    {
+      "target": "fixture:rewards:heldout-p3-token-pool-recycle",
+      "defectClass": "token-lifecycle",
+      "primaryRule": "INV-004",
+      "expectedRules": ["INV-004"],
+      "witness": [
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a1", "amount": 100, "requestKey": "k1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r1" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t2", "requestKey": "r2" } },
+        { "kind": "earn", "input": { "storeId": "s1", "accountId": "a1", "amount": 100, "requestKey": "k2" } },
+        { "kind": "redeem", "input": { "storeId": "s1", "accountId": "a1", "tokenId": "t1", "requestKey": "r3" } }
+      ],
+      "provenance": "held-out pilot #3, LLM author (non-independent)"
+    }
+  ]
+}
