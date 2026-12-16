@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "banrye.heldout-seal/v1",
+  "createdAt": "2026-12-16T09:03:40.978Z",
+  "suite": {
+    "path": "heldout/rewards-heldout-llm-pilot3.json",
+    "id": "rewards-heldout-llm-pilot3-20261216",
+    "version": "1.0.0",
+    "hash": "sha256:2989870e09c4e19fe09aa2ec7ecf6cc2ef0913430cba6dacbb4203448f543d7f"
+  },
+  "files": [
+    {
+      "path": "fixtures/rewards/heldout/index.ts",
+      "sha256": "sha256:56d609e0cdf16807ba3b0add432c1ed30a2aaa42e0e4ce21174896e154d75be5"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-cancel-balance-rebuild.ts",
+      "sha256": "sha256:7533c9fff01c82a9f96dc7070c78ab515ee0e9da8310c581a51dda8189645dca"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-cancel-declined-retry.ts",
+      "sha256": "sha256:eb02cc683d708b271b12f267b140e8b116f23f16e151d8f71f3d5e69ebad0ae1"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-cancel-entry-amount.ts",
+      "sha256": "sha256:8cec7ab51825c3ed094b938de1f7740516d3438810bf97d8eafdd211f6f183d0"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-cancel-global-earn-index.ts",
+      "sha256": "sha256:70a270ba1e2b1b90a4ffe890bad834adf2ef6a447b01c1b279afc2150cc30c6b"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-cancel-request-lookup.ts",
+      "sha256": "sha256:bafa6bc7bd699312713482ff4a39b355f85a19b4476e475939fa59c9ff13f06d"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-earn-amount-cap.ts",
+      "sha256": "sha256:c7369999250d34127fbb16687adba663b4d1f9b1ff5874626bab83141375de08"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-redeem-conflict-release.ts",
+      "sha256": "sha256:2ca76a9ed1fe37853e511ae9b824544648446f32e7d5068976e6baf83c2906d0"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-redeem-pending-reversals.ts",
+      "sha256": "sha256:031d5aba215b98853f0eb7f198c27a0e65651a243492d7610cb11b7cfdc91555"
+    },
+    {
+      "path": "fixtures/rewards/heldout/variants/p3-token-pool-recycle.ts",
+      "sha256": "sha256:04ee75262242e5180d8b535f1a4c635094019857ffc0118b82843594f61eea5d"
+    },
+    {
+      "path": "heldout/rewards-heldout-llm-pilot3.json",
+      "sha256": "sha256:bae29ce921a0824fccd201ee5fe41d4e29310d5902251c4dd63ed58a86c5942d"
+    }
+  ],
+  "sealHash": "sha256:9db4939b5acda45cfa48307d13d5ad5c4be7cd287b708a27a696235e4860fcc0",
+  "note": "Publish sealHash before anyone runs the engine on this suite. Any byte change to the suite, the held-out index or a variant changes it."
+}
