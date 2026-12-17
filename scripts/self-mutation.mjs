@@ -197,6 +197,14 @@ const MUTANTS = [
   ["M184", "ui page: a POST without a payload sent without a JSON body (refused by the server)", "ui/app.js", "const payload = method === 'POST' ? JSON.stringify(body ?? {}) : undefined;", "const payload = body ? JSON.stringify(body) : undefined;"],
   ["M185", "ui page: the spec is not kept in step with the target's domain", "ui/app.js", "if (!target || (spec && spec.domain === target.domain)) return;", "if (!target || spec) return;"],
   ["M186", "ui page: a stale session token shown as the raw 401 error", "ui/app.js", "if (res.status === 401) throw new Error(", "if (false) throw new Error("],
+  ["M187", "cleanup: containers of live (or unknown) owner processes removed without --include-live", "src/application/cleanup.ts", "if (ownerProcess !== 'gone' && !options.includeLive) {", "if (false) {"],
+  ["M188", "cleanup: a labelled container outside the runner naming removed", "src/application/cleanup.ts", "if (!c.name.startsWith('banrye-')) {", "if (false) {"],
+  ["M189", "cleanup: --dry-run removes", "src/application/cleanup.ts", "    if (options.dryRun) {", "    if (false) {"],
+  ["M190", "cleanup: a failed removal counted as removed", "src/application/cleanup.ts", "action: r.ok ? 'removed' : 'failed'", "action: 'removed'"],
+  ["M191", "cleanup: owner liveness inverted", "src/runner/docker.ts", "return exists(Number(m[1])) ? 'alive' : 'gone';", "return exists(Number(m[1])) ? 'gone' : 'alive';"],
+  ["M192", "cleanup: listing ignores the BANRYE label (every container considered)", "src/runner/docker.ts", "'--filter', `label=${MANAGED_LABEL}`, '--format'", "'--format'"],
+  ["M193", "ui page: an engine error shown without its original text", "ui/app.js", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: message };", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: null };"],
+  ["M194", "ui page: staleness reason particle wrong (object form used as subject)", "ui/app.js", "return `${REASONS_KO[m[1]][0]} 실행 이후 바뀜`;", "return `${REASONS_KO[m[1]][1]} 실행 이후 바뀜`;"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

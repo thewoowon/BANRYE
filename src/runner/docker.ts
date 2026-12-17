@@ -171,6 +171,49 @@ export async function removeOwnedContainers(token = OWNER_TOKEN): Promise<void> 
   if (ids.length > 0) await docker(['rm', '--force', ...ids], 60_000);
 }
 
+/** A container carrying BANRYE's label, whichever engine process started it. */
+export interface ManagedContainer {
+  readonly id: string;
+  readonly name: string;
+  /** The label value: `p<pid>-<random>` of the engine process that started it. */
+  readonly owner: string;
+  readonly state: string;
+  readonly createdAt: string;
+}
+
+/** Every container labelled `banrye.managed`, from any engine process (for `banrye cleanup`). */
+export async function listManagedContainers(): Promise<ManagedContainer[]> {
+  const r = await docker(['ps', '--all', '--no-trunc', '--filter', `label=${MANAGED_LABEL}`, '--format', `{{.ID}}\t{{.Names}}\t{{.Label "${MANAGED_LABEL}"}}\t{{.State}}\t{{.CreatedAt}}`], 20_000);
+  if (r.code !== 0) throw new ConfigError(`docker daemon unreachable: ${r.stderr.trim().slice(0, 300) || 'no response'}`);
+  return r.stdout
+    .split('\n')
+    .filter((line) => line.trim().length > 0)
+    .map((line) => {
+      const [id = '', name = '', owner = '', state = '', createdAt = ''] = line.split('\t');
+      return { id, name, owner, state, createdAt };
+    });
+}
+
+/**
+ * Whether the engine process named in an owner label still exists on this machine. `unknown` when the label is
+ * not of the form `p<pid>-<random>`. A live pid may belong to an unrelated process (pid reuse); callers treat
+ * `alive` as "possibly in use" and keep the container.
+ */
+export function ownerProcessState(owner: string, exists: (pid: number) => boolean = processExists): 'alive' | 'gone' | 'unknown' {
+  const m = /^p(\d+)-[0-9a-f]+$/.exec(owner);
+  if (!m) return 'unknown';
+  return exists(Number(m[1])) ? 'alive' : 'gone';
+}
+
+function processExists(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'EPERM';
+  }
+}
+
 let exitHookInstalled = false;
 const TERMINATING_SIGNALS = ['SIGINT', 'SIGTERM', 'SIGHUP'] as const;
 

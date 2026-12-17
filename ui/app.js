@@ -62,7 +62,45 @@ async function api(method, path, body) {
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res;
 }
-const showError = (node, e) => clear(node, el('p', { class: 'error' }, `오류: ${e.message}`));
+// Engine messages are English. Common ones get a Korean explanation; the original is always shown under it,
+// unchanged, because it is what identifies the problem precisely.
+const ERRORS_KO = [
+  [/^invalid budget|^budget\.\w+ must be an integer/, '예산 값이 허용 범위를 벗어났습니다. 아래 원문에서 어느 값인지 확인하세요.'],
+  [/belongs to domain .*spec is for|spec domain .* does not match/, '대상과 명세의 도메인이 다릅니다. 같은 도메인의 명세를 고르세요.'],
+  [/^unknown fixture target/, '알 수 없는 대상입니다.'],
+  [/is not approved/, '이 컨테이너 대상은 아직 소유자 승인을 받지 않았습니다(banrye target approve). 승인 없이는 실행하지 않습니다.'],
+  [/changed since approval/, '승인한 뒤 대상 내용이 바뀌었습니다. 다시 승인해야 실행할 수 있습니다.'],
+  [/inside the package root|relative to the package root/, '경로는 패키지 폴더 안의 상대 경로여야 합니다.'],
+  [/^cannot read (specification file|target manifest)|not found/, '파일을 찾거나 읽을 수 없습니다. 경로를 확인하세요.'],
+  [/not valid JSON/, 'JSON 형식이 아닙니다.'],
+  [/already running/, '이미 검증 하나가 실행 중입니다. 한 번에 하나만 실행합니다.'],
+  [/no verification is running/, '실행 중인 검증이 없습니다.'],
+  [/docker daemon unreachable|isolation prerequisites not met/, 'Docker에 연결할 수 없어 컨테이너 대상을 실행하지 않았습니다. 격리 없이 대신 실행하지 않습니다.'],
+  [/is required$/, '필수 입력이 비어 있습니다.'],
+];
+function errorKo(message) {
+  if (/[가-힣]/.test(message)) return { ko: message, original: null };
+  const hit = ERRORS_KO.find(([re]) => re.test(message));
+  return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: message };
+}
+const showError = (node, e) => {
+  const { ko, original } = errorKo(String(e.message));
+  clear(node, el('p', { class: 'error' }, `오류: ${ko}`), original ? el('p', { class: 'hint original' }, `원문: ${original}`) : null);
+};
+
+// [subject form, object form] so the particles are right (가/이, 를/을).
+const REASONS_KO = { engine: ['엔진 코드가', '엔진 코드를'], target: ['대상 내용이', '대상 내용을'], spec: ['명세가', '명세를'], 'domain-contract': ['도메인 계약이', '도메인 계약을'], lockfile: ['의존성 잠금 파일이', '의존성 잠금 파일을'] };
+function reasonKo(reason) {
+  let m = /^([\w-]+) changed$/.exec(reason);
+  if (m && REASONS_KO[m[1]]) return `${REASONS_KO[m[1]][0]} 실행 이후 바뀜`;
+  m = /^([\w-]+) not comparable(.*)$/.exec(reason);
+  if (m && REASONS_KO[m[1]]) return `${REASONS_KO[m[1]][1]} 비교할 수 없음${m[2]}`;
+  if (reason.startsWith('integrity problems')) return '증거 무결성 문제 (banrye audit로 확인)';
+  if (reason === 'rule content changed since the run') return '실행 이후 규칙 내용이 바뀜';
+  if (reason.startsWith('rule content at run time not recorded')) return '실행 당시 규칙 내용이 기록되지 않았고(ADR-0021 이전 실행) 명세가 다름';
+  return reason;
+}
+const reasonsKo = (reasons) => reasons.map(reasonKo).join(', ');
 
 // ---- tabs ------------------------------------------------------------------------------------------------
 for (const b of document.querySelectorAll('nav button')) {
@@ -202,7 +240,7 @@ async function loadRuns() {
     clear(
       $('runs'),
       el('p', { class: 'hint' }, `실행 ${h.summary.runs}개 — 현재 유효 ${h.summary.current}, 낡음 ${h.summary.stale}, 확인 불가 ${h.summary.unverifiable}`),
-      table(['시작 (이 컴퓨터 시각)', '실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: () => showRun(r.runId) }, td(localTime(r.startedAt)), td(r.runId), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${r.reasons.join(', ')}` : ''}`, cls(r.freshness))))),
+      table(['시작 (이 컴퓨터 시각)', '실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: () => showRun(r.runId) }, td(localTime(r.startedAt)), td(r.runId), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${reasonsKo(r.reasons)}` : ''}`, cls(r.freshness))))),
       h.unreadable.length ? el('p', { class: 'warn' }, `읽을 수 없는 실행 ${h.unreadable.length}개`) : null,
     );
     for (const id of ['cmpA', 'cmpB']) clear($(id), h.runs.map((r) => el('option', { value: r.runId }, `${localTime(r.startedAt)} · ${r.target} · ${r.runId}`)));
@@ -286,7 +324,7 @@ $('mapBtn').addEventListener('click', async () => {
       table(['규칙', '권한', '현재 증거', '검사한 연산', '검사한 표적 시나리오'], e.rules.map((r) => el('tr', {},
         td(`${r.ruleId} ${r.title}`),
         td(r.authority === 'approved' ? '승인' : `미승인${r.approvalNote ? ` — ${r.approvalNote}` : ''}`, r.authority === 'approved' ? '' : 'warn'),
-        r.current ? td(evidence(r.current), cls(r.current.status)) : td(`현재 증거 없음${r.latest ? ` — 최근: ${evidence(r.latest)} (${label(FRESH, r.latest.freshness)}: ${r.latest.reasons.join(', ')})` : ''}`, 'warn'),
+        r.current ? td(evidence(r.current), cls(r.current.status)) : td(`현재 증거 없음${r.latest ? ` — 최근: ${evidence(r.latest)} (${label(FRESH, r.latest.freshness)}: ${reasonsKo(r.latest.reasons)})` : ''}`, 'warn'),
         td(r.current && r.current.exercisedBy ? r.current.exercisedBy.map((v) => `${v.action} ${v.checks}${v.operation ? ` (${v.operation})` : ''}`).join(', ') : '—'),
         td(r.current && r.current.scenarios ? r.current.scenarios.join(', ') || '—' : '—'),
       ))),

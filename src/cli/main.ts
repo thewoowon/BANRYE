@@ -20,6 +20,7 @@ import { explainFinding } from '../application/explain.js';
 import { adoptProposals, adoptScenarios, approveRules } from '../application/spec-review.js';
 import { loadScenarioPack } from '../specification/scenario-pack.js';
 import { readHistory } from '../application/history.js';
+import { cleanupContainers } from '../application/cleanup.js';
 import { startUi } from '../ui/server.js';
 import { renderKoreanReport } from '../evidence/summary-ko.js';
 import { renderSummary } from '../evidence/summary.js';
@@ -59,6 +60,7 @@ Usage:
   banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
   banrye report  --run <run-dir> [--lang ko|en]      report for people (Korean by default); report.json stays authoritative
   banrye ui      [--port N] [--out DIR]               local UI on 127.0.0.1 (session token in the printed address)
+  banrye cleanup [--dry-run] [--include-live] [--json] remove containers left by engine processes that no longer exist
   banrye --help | --version
 
 Targets:
@@ -88,6 +90,7 @@ Exit codes (verify):
   precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0
 Exit codes (replay): 1 reproduced, 0 not reproduced, 2 blocked, 3 invalid input
 Exit codes (audit, report):  0 integrity verified, 1 integrity problems, 3 invalid input
+Exit codes (cleanup):        0 nothing left to remove (or dry run), 1 a removal failed, 3 docker unreachable
 
 benchmark (exploratory comparison on a repository-owned defect suite):
   --suite PATH             suite file                            (default benchmarks/suites/public.json)
@@ -147,6 +150,8 @@ const OPTIONS = {
   trace: { type: 'string' },
   run: { type: 'string' },
   port: { type: 'string' },
+  'dry-run': { type: 'boolean' },
+  'include-live': { type: 'boolean' },
   lang: { type: 'string' },
   suite: { type: 'string' },
   seeds: { type: 'string' },
@@ -249,6 +254,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await reportCommand(values, io);
       case 'ui':
         return await uiCommand(values, io);
+      case 'cleanup':
+        return await cleanupCommand(values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -656,6 +663,25 @@ async function reportCommand(values: Values, io: CliIO): Promise<number> {
 }
 
 /** `banrye ui [--port N] [--out DIR]` (ADR-0026): local UI on 127.0.0.1 until interrupted. */
+/** `banrye cleanup` (ADR-0027): containers left by engine processes that no longer exist. */
+async function cleanupCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  const result = await cleanupContainers({ dryRun: values['dry-run'] === true, includeLive: values['include-live'] === true });
+  const code = result.failed > 0 ? 1 : 0;
+  if (json) {
+    emitJson({ command: 'cleanup', exitCode: code, ...result });
+    return code;
+  }
+  if (result.entries.length === 0) {
+    io.stdout('No BANRYE containers found (label banrye.managed).\n');
+    return code;
+  }
+  for (const e of result.entries) io.stdout(`${e.action.padEnd(12)} ${e.name} (${e.id.slice(0, 12)}, ${e.state}, owner ${e.owner}: ${e.ownerProcess}) — ${e.reason}\n`);
+  const verb = result.dryRun ? 'would remove' : 'removed';
+  const count = result.dryRun ? result.entries.filter((e) => e.action === 'would_remove').length : result.removed;
+  io.stdout(`${verb} ${count}, kept ${result.kept}, failed ${result.failed}${result.dryRun ? ' (dry run: nothing removed)' : ''}\n`);
+  return code;
+}
+
 async function uiCommand(values: Values, io: CliIO): Promise<number> {
   const port = values.port === undefined ? 0 : Number(values.port);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new ConfigError('--port must be an integer in 0..65535');

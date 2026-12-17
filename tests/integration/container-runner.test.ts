@@ -12,7 +12,7 @@ import { replayFinding } from '../../src/application/replay.js';
 import { approveTarget } from '../../src/application/target-approval.js';
 import { resolveTarget, type TargetEntry } from '../../src/targets/registry.js';
 import { targetManifestSchema } from '../../src/runner/manifest.js';
-import { DEFAULT_LIMITS, hardenedRunArgs, ownedContainers, removeContainer, requireIsolation } from '../../src/runner/docker.js';
+import { DEFAULT_LIMITS, hardenedRunArgs, ownedContainers, removeContainer, removeOwnedContainers, requireIsolation } from '../../src/runner/docker.js';
 import { ProtocolChannel } from '../../src/runner/protocol.js';
 import type { Action, TargetAdapter } from '../../src/core/types.js';
 import { budget, loadedSpec, tempOut } from '../helpers/fixtures.js';
@@ -80,6 +80,9 @@ describe.skipIf(!DOCKER_READY)('isolated container runner (docker)', () => {
   }, 60_000);
 
   afterAll(async () => {
+    // Remove whatever this worker started even if the code under test failed to (e.g. under a self-mutation
+    // mutant that skips teardown): assertions report leaks, cleanup must not depend on the code being tested.
+    await removeOwnedContainers();
     await rm(work, { recursive: true, force: true });
   });
 
@@ -336,10 +339,17 @@ describe.skipIf(!DOCKER_READY)('isolated container runner (docker)', () => {
     });
     const exited = new Promise<NodeJS.Signals | number | null>((resolve) => child.on('exit', (code, sig) => resolve(sig ?? code)));
     const mine = () => spawnSync('docker', ['ps', '--all', '--quiet', '--filter', `name=banrye-p${child.pid}-`], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
-    await expect.poll(mine, { timeout: 60_000, interval: 250 }).toHaveLength(2);
-    child.kill(signal);
-    expect(await exited).toBe(signal);
-    expect(mine()).toEqual([]);
+    try {
+      await expect.poll(mine, { timeout: 60_000, interval: 250 }).toHaveLength(2);
+      child.kill(signal);
+      expect(await exited).toBe(signal);
+      expect(mine()).toEqual([]);
+    } finally {
+      // The child has its own owner token: remove its containers here, whatever the assertions found.
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      const left = mine();
+      if (left.length > 0) spawnSync('docker', ['rm', '--force', ...left], { encoding: 'utf8' });
+    }
   }, 120_000);
 
   it('daemon unreachable: refuses to execute (no in-process fallback) before creating any run directory', async () => {
