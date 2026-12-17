@@ -166,7 +166,7 @@ describe('local UI (ADR-0026)', () => {
     }
     expect((await call('/api/jobs/current/cancel', { body: {} })).json().cancelRequested).toBe(true);
     const job = await waitForJob();
-    expect(job.status).toBe('finished');
+    expect(job).toMatchObject({ status: 'finished', cancelRequested: true, result: { executionStatus: 'partial', terminationReason: 'aborted' } });
     const detail = (await call(`/api/runs/${job.result.runId}`)).json();
     expect(detail.report).toMatchObject({ executionStatus: 'partial', terminationReason: 'aborted' });
     expect(detail.report.trials.executed.seeded).toBeLessThan(detail.report.trials.planned.seeded);
@@ -188,6 +188,27 @@ describe('local UI (ADR-0026)', () => {
     expect((await api('POST', `/api/runs/${runId}/findings/${finding.findingId}/replay`)).result.state).toBe('reproduced');
     await expect(api('POST', '/api/jobs/current/cancel')).rejects.toThrow('no verification is running'); // reached the handler, not refused as 415
     expect((await api('POST', '/api/plan', run)).targeted).toHaveLength(23);
+
+    // a stale token (the UI was restarted) gets an actionable Korean message, not the raw 401 text
+    const stale = runInNewContext(`${helper}; api`, { TOKEN: 'f'.repeat(48), fetch: (path: string, init: RequestInit) => fetch(base + path, init), JSON, Object, Error }) as typeof api;
+    await expect(stale('GET', '/api/status')).rejects.toThrow(/새로 출력된 주소/);
+  });
+
+  it("the page selects a spec of the target's domain, so a first plan never fails on a domain mismatch", async () => {
+    const source = await readFile(join(ROOT, 'ui/app.js'), 'utf8');
+    const start = source.indexOf('function matchSpec(');
+    const fn = source.slice(start, source.indexOf('\n}\n', start) + 2);
+    const targets = (await call('/api/targets')).json().fixtures;
+    const specs = (await call('/api/specs')).json().specs;
+    const fields: Record<string, { value: string }> = { target: { value: 'fixture:rewards' }, spec: { value: 'fixtures/points-ledger/spec.json' } };
+    const matchSpec = runInNewContext(`${fn}; matchSpec`, { TARGETS: targets, SPECS: specs, $: (id: string) => fields[id] }) as (t: string, s: string) => void;
+    matchSpec('target', 'spec');
+    expect(fields['spec']!.value).toBe('fixtures/rewards/spec.json');
+    fields['target']!.value = 'fixture:points-ledger:lost-update';
+    matchSpec('target', 'spec');
+    expect(fields['spec']!.value).toBe('fixtures/points-ledger/spec.json');
+    matchSpec('target', 'spec'); // an already matching spec is kept
+    expect(fields['spec']!.value).toBe('fixtures/points-ledger/spec.json');
   });
 
   it('compares two runs rule by rule', async () => {

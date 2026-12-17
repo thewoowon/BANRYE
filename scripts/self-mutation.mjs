@@ -195,6 +195,8 @@ const MUTANTS = [
   ["M182", "korean report: no observed violation worded as no defect", "src/evidence/summary-ko.ts", "  no_violation_observed: '범위 내 위반 미관찰',", "  no_violation_observed: '결함 없음',"],
   ["M183", "korean report: integrity claimed for a tampered run", "src/evidence/summary-ko.ts", "if (audit.ok) L.push(`실행 폴더의 증거", "if (true) L.push(`실행 폴더의 증거"],
   ["M184", "ui page: a POST without a payload sent without a JSON body (refused by the server)", "ui/app.js", "const payload = method === 'POST' ? JSON.stringify(body ?? {}) : undefined;", "const payload = body ? JSON.stringify(body) : undefined;"],
+  ["M185", "ui page: the spec is not kept in step with the target's domain", "ui/app.js", "if (!target || (spec && spec.domain === target.domain)) return;", "if (!target || spec) return;"],
+  ["M186", "ui page: a stale session token shown as the raw 401 error", "ui/app.js", "if (res.status === 401) throw new Error(", "if (false) throw new Error("],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

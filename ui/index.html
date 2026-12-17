@@ -54,8 +54,10 @@
     <h2>규칙-증거 지도</h2>
     <p class="hint">명세의 규칙마다 지금도 유효한 최신 증거와, 그 규칙을 실제로 검사한 연산·시나리오를 보여 줍니다.</p>
     <div class="form">
-      <label>명세 경로 <input id="mapSpec" value="fixtures/rewards/spec.json"></label>
-      <label>대상 <input id="mapTarget" value="fixture:rewards"></label>
+      <label>대상 <select id="mapTarget"></select></label>
+      <label>또는 직접 입력 <input id="mapTargetCustom" placeholder="container:경로/banrye-target.json"></label>
+      <label>명세 <select id="mapSpec"></select></label>
+      <label>또는 직접 입력 <input id="mapSpecCustom" placeholder="패키지 기준 상대 경로 .json"></label>
     </div>
     <button id="mapBtn">지도 보기</button>
     <div id="map"></div>
