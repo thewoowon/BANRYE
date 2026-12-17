@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the M1 acceptance command flow and records every command, its exit status and output.
 # Usage: bash scripts/m1-evidence.sh [transcript-path]
+# Runs the full self-mutation campaign (about 50 minutes) and, by default, rewrites docs/evidence/self-mutation.json.
 set -u
 cd "$(dirname "$0")/.."
 OUT="${1:-docs/evidence/m1-cli-transcript.md}"
@@ -45,4 +46,11 @@ console.log(JSON.stringify({ findingId: f.findingId, rule: f.rule.id, origin: f.
   message: f.minimized.verdict.message, shrink: { status: f.shrink.status, attempts: f.shrink.attempts, originalLength: f.shrink.originalLength, minimizedLength: f.shrink.minimizedLength }, replay: f.replay }, null, 2));
 ' "$PWD/$DUP_RUN/findings/F01-INV-002.json" >> "$OUT"
 log '```'
-run 0 node scripts/self-mutation.mjs --json docs/evidence/self-mutation.json
+# The campaign result goes to the committed evidence unless BANRYE_SELF_MUTATION_JSON names another file;
+# BANRYE_SELF_MUTATION_ONLY limits it to listed mutants (scripts/release-check.sh uses both for a quick check).
+MUTATION_JSON="${BANRYE_SELF_MUTATION_JSON:-docs/evidence/self-mutation.json}"
+if [ -n "${BANRYE_SELF_MUTATION_ONLY:-}" ]; then
+  run 0 node scripts/self-mutation.mjs --json "$MUTATION_JSON" --only "$BANRYE_SELF_MUTATION_ONLY"
+else
+  run 0 node scripts/self-mutation.mjs --json "$MUTATION_JSON"
+fi
