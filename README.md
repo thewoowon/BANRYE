@@ -71,6 +71,9 @@ pnpm banrye spec approve --spec /tmp/drafted.json --rules PL-P01 --by "<your nam
 A model can also propose scenarios (`propose --kind scenarios`): action sequences that `verify --scenarios <pack>`
 runs as extra targeted trials. They carry no expectations, so the oracles still decide every verdict.
 
+A model can also explain a finding (`explain`): its factual claims must cite recorded step values, which the
+engine checks, and its causal hypotheses are shown as unverified. The oracle's verdict stays the authority.
+
 Details: `docs/model-assistance.md`.
 
 ## Which evidence is still current (M4, ADR-0021)

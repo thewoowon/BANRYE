@@ -120,6 +120,25 @@ A scenario pack (`banrye.scenarios/v1`) is validated against the domain and spec
 scenarios run after the domain's own targeted scenarios, within the same budgets. The example answer was
 written by hand by someone who knew the held-out results; it shows the mechanism, not model skill.
 
+## Finding explanations (ADR-0023)
+`banrye explain --finding <path> --provider mock:<file>` asks for an explanation of a stored finding. The finding's
+verdict comes from the oracle and is printed first as the authority; the explanation cannot change it.
+- **Claims** must cite `{step, pointer, value}` into the minimized trace (a step has `index, action, before,
+  result, after, verdict`; `pointer` is an RFC 6901 JSON pointer). A claim is `checked` only if every cited value
+  is exactly what was recorded, otherwise `rejected`. "Checked" means the cited values are real, not that the
+  sentence follows from them; the CLI prints the values under each claim.
+- **Hypotheses** (causes) are never checked: `unverified`, or `rejected` when they rest on a rejected claim.
+- Summary and suggested checks are free text, labelled unverified. The answer has no verdict, severity or fix field.
+- The finding must match its run manifest (a tampered finding is refused). Nothing in the run changes. The
+  same size, cost and egress gates apply as for `propose`.
+
+```bash
+pnpm banrye explain --finding .banrye/runs/<run>/findings/F01-INV-007.json --provider mock:examples/assist/mock-explanation.json
+```
+
+The example answer was written by hand after reading that finding; two claims and one hypothesis are
+deliberately wrong, to show rejection.
+
 ## Artifacts
 `.banrye/proposals/<proposalId>/`:
 - `request.json` (`banrye.proposal-request/v1`): the system and user text and the output limit.

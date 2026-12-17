@@ -25,6 +25,19 @@ actions, source {kind: human|inferred, ref}}]}`. A run that used one records `ma
 hash (canonical), scenarios}`; the field is absent otherwise and in earlier manifests. Proposal records carry
 `kind: rules|scenarios` (absent = rules, records before ADR-0022).
 
+## Explanations (ADR-0023)
+`<out>/explanations/<id>/explanation.json` (`banrye.explanation/v1`):
+- `label`, `engine`, `provider`, `budget`;
+- `finding {path, hash, integrity, findingId, runId, target}`;
+- `verdict {ruleId, oracleId, violationStepIndex, message}`: copied from the finding; the authority;
+- `request {file, sha256, promptVersion, nonce, chars, neutralisedDelimiters, worstCaseCostUsd}`;
+- `call`, `usage`, `costUsd`, `response {file, sha256, chars}`;
+- `validation {response, detail, summary, claims[{index, status checked|rejected, reasons, claim}],
+  hypotheses[{index, status unverified|rejected, reasons, hypothesis}], suggestedChecks}`;
+- `summary {claimsChecked, claimsRejected, hypothesesUnverified, hypothesesRejected}`.
+Next to it are `request.json` (`banrye.explanation-request/v1`, hash in `request.sha256`) and `response.txt`
+(the raw answer). Explanations are outside runs and are not listed in any manifest.
+
 ## Verification memory (ADR-0021)
 `banrye history` writes nothing. It reads `<out>/runs/*/manifest.json` and `report.json`, runs the integrity
 audit, and compares each run's recorded identities with the current ones: engine code at the recorded code

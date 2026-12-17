@@ -1015,6 +1015,76 @@
       "file": "src/application/spec-review.ts",
       "status": "killed",
       "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M146",
+      "description": "explanation: a cited value that differs from the evidence is accepted",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "3 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M147",
+      "description": "explanation: a pointer to nothing is accepted",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M148",
+      "description": "explanation: a hypothesis may rest on a rejected claim",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M149",
+      "description": "explanation answer schema accepts unknown keys (a verdict or severity)",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M150",
+      "description": "explanation: every rule's verdicts exposed and citable, not only the violated rule's",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "4 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M151",
+      "description": "explanation: delimiter-like text in recorded evidence not neutralised",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M152",
+      "description": "explain: a finding that no longer matches its manifest is explained",
+      "file": "src/application/explain.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M153",
+      "description": "finding integrity always reported as verified (replay and explain)",
+      "file": "src/application/finding-file.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M154",
+      "description": "JSON pointer: array index with leading zeros accepted",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M155",
+      "description": "JSON pointer: inherited properties resolvable",
+      "file": "src/assist/explanations.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
     }
   ]
 }
