@@ -10,6 +10,7 @@ import { loadSpecFile } from '../specification/load.js';
 import { buildRuleProposalPrompt, type SourceDocument } from '../assist/prompt.js';
 import { costUsd, createMockProvider, estimateTokens, type ModelProvider } from '../assist/provider.js';
 import { validateResponse, type ResponseValidation } from '../assist/proposals.js';
+import { buildScenarioProposalPrompt, reservedScenarioIds, validateScenarioResponse, type ScenarioValidation } from '../assist/scenarios.js';
 import { engineCodeIdentity, engineVersion, recordedPath } from './environment.js';
 
 /**
@@ -50,6 +51,8 @@ export const proposalRecordSchema = z.strictObject({
   proposalId: z.string(),
   createdAt: z.string(),
   label: z.literal('model output: untrusted draft proposals, not rules, not approvals, not verdicts'),
+  /** What was asked for (ADR-0022). Absent = rules (records written before it). */
+  kind: z.enum(['rules', 'scenarios']).optional(),
   engine: engineIdentitySchema,
   provider: z.strictObject({
     ref: z.string(),
@@ -98,8 +101,8 @@ export async function resolveProvider(ref: string, cwd: string, root: string): P
   return { provider: createMockProvider(raw), recordedRef: `mock:${recordedPath(root, path)}` };
 }
 
-export async function readSourceDocuments(root: string, paths: readonly string[]): Promise<{ documents: SourceDocument[]; bytes: Map<string, number> }> {
-  if (paths.length === 0) throw new ConfigError('at least one --doc <path> is required');
+export async function readSourceDocuments(root: string, paths: readonly string[], allowNone = false): Promise<{ documents: SourceDocument[]; bytes: Map<string, number> }> {
+  if (paths.length === 0 && !allowNone) throw new ConfigError('at least one --doc <path> is required');
   if (paths.length > MAX_DOCUMENTS) throw new ConfigError(`at most ${MAX_DOCUMENTS} documents per request`);
   const documents: SourceDocument[] = [];
   const bytes = new Map<string, number>();
@@ -125,7 +128,15 @@ export async function readSourceDocuments(root: string, paths: readonly string[]
   return { documents, bytes };
 }
 
-export function summarise(validation: ResponseValidation): ProposalRecord['summary'] {
+export function summarise(validation: ResponseValidation | ScenarioValidation): ProposalRecord['summary'] {
+  if ('scenarios' in validation) {
+    return {
+      accepted: validation.scenarios.filter((s) => s.status === 'accepted').length,
+      rejected: validation.scenarios.filter((s) => s.status === 'rejected').length,
+      uncoveredAccepted: 0,
+      uncoveredRejected: 0,
+    };
+  }
   return {
     accepted: validation.proposals.filter((p) => p.status === 'accepted').length,
     rejected: validation.proposals.filter((p) => p.status === 'rejected').length,
@@ -137,7 +148,7 @@ export function summarise(validation: ResponseValidation): ProposalRecord['summa
 export interface ProposeOutcome {
   readonly proposalDir: string;
   readonly record: ProposalRecord;
-  readonly validation: ResponseValidation;
+  readonly validation: ResponseValidation | ScenarioValidation;
   /** 0 answer parsed (accepted or rejected proposals are results); 1 provider error or unusable answer. */
   readonly exitCode: 0 | 1;
 }
@@ -153,14 +164,21 @@ export async function proposeRules(args: {
   budget: AssistBudget;
   egressApprovedBy?: string;
   now?: () => Date;
+  /** Draft rules (default) or scenarios (ADR-0022; documents optional). */
+  kind?: 'rules' | 'scenarios';
 }): Promise<ProposeOutcome> {
+  const kind = args.kind ?? 'rules';
   const now = args.now ?? (() => new Date());
   const budget = validateAssistBudget(args.budget);
   const spec = await loadSpecFile(args.specPath, args.domains);
   const domain = args.domains.get(spec.pack.domain);
   if (!domain) throw new ConfigError(`unknown domain ${spec.pack.domain}`);
-  const { documents, bytes } = await readSourceDocuments(args.root, args.documentPaths);
-  const prompt = buildRuleProposalPrompt({ domain, spec: spec.pack, documents });
+  const { documents, bytes } = await readSourceDocuments(args.root, args.documentPaths, kind === 'scenarios');
+  const reserved = reservedScenarioIds(domain);
+  const prompt =
+    kind === 'scenarios'
+      ? buildScenarioProposalPrompt({ domain, spec: spec.pack, documents, reservedIds: reserved })
+      : buildRuleProposalPrompt({ domain, spec: spec.pack, documents });
   const chars = prompt.system.length + prompt.user.length;
   const { descriptor } = args.provider;
 
@@ -198,10 +216,14 @@ export async function proposeRules(args: {
     clearTimeout(timer);
   }
 
-  const validation: ResponseValidation =
+  const validation: ResponseValidation | ScenarioValidation =
     response === null
-      ? { response: 'not_json', detail: 'no answer (provider error)', proposals: [], uncovered: [], notes: null }
-      : validateResponse({ text: response.text, domain, existingRuleIds: new Set(spec.pack.rules.map((r) => r.id)), documents });
+      ? kind === 'scenarios'
+        ? { response: 'not_json', detail: 'no answer (provider error)', scenarios: [], notes: null }
+        : { response: 'not_json', detail: 'no answer (provider error)', proposals: [], uncovered: [], notes: null }
+      : kind === 'scenarios'
+        ? validateScenarioResponse({ text: response.text, domain, spec: spec.pack, reservedIds: reserved, documents })
+        : validateResponse({ text: response.text, domain, existingRuleIds: new Set(spec.pack.rules.map((r) => r.id)), documents });
   if (response !== null) await writeFileExclusive(join(dir, 'response.txt'), response.text);
 
   const code = await engineCodeIdentity(args.root);
@@ -210,6 +232,7 @@ export async function proposeRules(args: {
     proposalId,
     createdAt: now().toISOString(),
     label: 'model output: untrusted draft proposals, not rules, not approvals, not verdicts',
+    kind,
     engine: { name: 'banrye', version: engineVersion(args.root), codeHash: code.codeHash, codeRoot: code.codeRoot },
     provider: { ref: args.providerRef, kind: descriptor.kind, model: descriptor.model, egress: descriptor.egress, egressApprovedBy: egressApprovedBy || null, pricing: descriptor.pricing },
     budget,

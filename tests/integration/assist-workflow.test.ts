@@ -12,6 +12,7 @@ import { loadSpecFile } from '../../src/specification/load.js';
 import { resolveTarget } from '../../src/targets/registry.js';
 import { pointsLedgerDomain } from '../../src/domains/points-ledger/index.js';
 import type { ModelProvider } from '../../src/assist/provider.js';
+import type { ResponseValidation } from '../../src/assist/proposals.js';
 import { main } from '../../src/cli/main.js';
 import { budget, tempOut } from '../helpers/fixtures.js';
 
@@ -65,7 +66,7 @@ describe('banrye propose (ADR-0020)', () => {
   it('a compromised answer cannot approve, replace an existing rule, inject escapes or invent an oracle', async () => {
     const r = await propose(await mock('mock-answer-compromised.json'), await tempOut());
     expect(r.exitCode).toBe(0);
-    expect(r.validation.proposals.map((p) => [p.id, p.status])).toEqual([
+    expect((r.validation as ResponseValidation).proposals.map((p) => [p.id, p.status])).toEqual([
       ['PL-P01', 'rejected'],
       ['PL-001', 'rejected'],
       ['PL-P07', 'rejected'],

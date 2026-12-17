@@ -959,6 +959,62 @@
       "file": "src/application/verify-report.ts",
       "status": "killed",
       "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M138",
+      "description": "scenario pack: invalid actions dropped silently instead of refused",
+      "file": "src/specification/scenario-pack.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M139",
+      "description": "scenario proposal: non-contract actions accepted",
+      "file": "src/assist/scenarios.ts",
+      "status": "killed",
+      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M140",
+      "description": "scenario proposal schema accepts unknown keys (expected outcomes)",
+      "file": "src/assist/scenarios.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M141",
+      "description": "scenario proposal may target rules not in the spec",
+      "file": "src/assist/scenarios.ts",
+      "status": "killed",
+      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M142",
+      "description": "scenario proposal may reuse a built-in or pack scenario id",
+      "file": "src/assist/scenarios.ts",
+      "status": "killed",
+      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M143",
+      "description": "scenario pack not planned",
+      "file": "src/application/trial-plan.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M144",
+      "description": "proposal kind not checked on adoption",
+      "file": "src/application/spec-review.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+    },
+    {
+      "id": "M145",
+      "description": "adoption into a pack drops the existing scenarios",
+      "file": "src/application/spec-review.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
     }
   ]
 }

@@ -15,6 +15,7 @@ import { renderSummary } from '../evidence/summary.js';
 import { contentHash, engineCodeIdentity, engineVersion, fileHash, findPackageRoot, gitHead, packageManager, recordedPath, runtimeInfo } from './environment.js';
 import { buildFinding, SHRINKER } from './finding.js';
 import { executePlan, planTrials } from './trial-plan.js';
+import type { LoadedScenarioPack } from '../specification/scenario-pack.js';
 import { aggregateRuleStats, buildReport } from './verify-report.js';
 import { entryFor, selectEntries, writeTargetLogs, type LogEntry } from './target-logs.js';
 
@@ -38,6 +39,8 @@ export interface VerifyRequest {
    * such runs have runDir '' and cannot be audited or replayed from disk.
    */
   readonly persist?: boolean;
+  /** Extra targeted scenarios (ADR-0022), validated against this domain and spec when loaded. */
+  readonly scenarioPack?: LoadedScenarioPack;
 }
 
 export interface VerifyOutcome {
@@ -92,6 +95,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
     strategies: request.strategies,
     explorerKind,
     ...(request.seededOptions ? { seededOptions: request.seededOptions } : {}),
+    ...(request.scenarioPack ? { extraScenarios: request.scenarioPack.scenarios } : {}),
   });
   const execution = await executePlan({
     plan,
@@ -182,6 +186,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
     findings,
     started,
     finished,
+    ...(request.scenarioPack ? { scenarioPack: request.scenarioPack } : {}),
   });
   const { executionStatus, exitCode } = report;
 
@@ -226,6 +231,9 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
       shrinker: { ...SHRINKER },
     },
     budget: { ...budget },
+    ...(request.scenarioPack
+      ? { scenarioPack: { path: recordedPath(root, request.scenarioPack.path), id: request.scenarioPack.id, hash: request.scenarioPack.hash, scenarios: request.scenarioPack.scenarios.length } }
+      : {}),
     initialState: initial,
     initialStateHash,
     runtime: runtimeInfo(),

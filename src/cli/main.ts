@@ -16,7 +16,8 @@ import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../applicat
 import { findPackageRoot, recordedPath } from '../application/environment.js';
 import { approveTarget } from '../application/target-approval.js';
 import { DEFAULT_ASSIST_BUDGET, proposeRules, resolveProvider } from '../application/propose.js';
-import { adoptProposals, approveRules } from '../application/spec-review.js';
+import { adoptProposals, adoptScenarios, approveRules } from '../application/spec-review.js';
+import { loadScenarioPack } from '../specification/scenario-pack.js';
 import { readHistory } from '../application/history.js';
 import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
@@ -45,8 +46,9 @@ Usage:
   banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
   banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
-  banrye propose  --spec <path> --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
+  banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
+  banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
   banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
   banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
   banrye --help | --version
@@ -64,6 +66,7 @@ verify options:
   --shrink-attempts N      max shrink attempts per finding       (default ${DEFAULT_BUDGET.maxShrinkAttempts})
   --strategy S             all | targeted | seeded               (default all)
   --explorer E             sequence | model | guided: explorer for seeded trials (default sequence)
+  --scenarios PACK         extra targeted scenarios (banrye.scenarios/v1), run after the domain's own
   --stop-on-first-violation  stop launching trials after the first violating trial
   --out DIR                artifact root                         (default .banrye)
   --json                   machine-readable JSON on stdout (progress goes to stderr)
@@ -93,6 +96,7 @@ heldout (independent, sealed defect suites; see docs/heldout/README.md):
 Exit codes (heldout): 0 ok, 1 check failed / lint findings (nothing sealed), 3 configuration error
 model assistance (ADR-0020; a model proposes DRAFT rules only, never approvals or verdicts):
   propose          one bounded request; records request, raw answer and validation under <out>/proposals/
+                   --kind scenarios: action sequences (search input only) instead of draft rules; --doc optional
   proposal adopt   re-validates the answer and appends accepted proposals as drafts to a NEW spec file
   spec approve     the human step: approves rules with a content-bound record (ruleHash) into a NEW spec file
   --provider mock:<file>     the only provider in this build (canned answer, no egress, no cost)
@@ -150,6 +154,11 @@ const OPTIONS = {
   'out-spec': { type: 'string' },
   rules: { type: 'string' },
   scope: { type: 'string' },
+  kind: { type: 'string' },
+  'out-scenarios': { type: 'string' },
+  into: { type: 'string' },
+  'scenario-ids': { type: 'string' },
+  scenarios: { type: 'string' },
   limit: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -245,6 +254,8 @@ function idList(raw: string): string[] {
 async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
   const root = findPackageRoot();
   const { provider, recordedRef } = await resolveProvider(stringOption(values, 'provider'), io.cwd, root);
+  const kind = values.kind ?? 'rules';
+  if (kind !== 'rules' && kind !== 'scenarios') throw new ConfigError('--kind must be rules or scenarios');
   const rawCost = values['max-cost-usd'];
   if (rawCost !== undefined && !/^\d+(\.\d+)?$/.test(rawCost)) throw new ConfigError(`--max-cost-usd must be a non-negative number, got ${JSON.stringify(rawCost)}`);
   const outcome = await proposeRules({
@@ -262,6 +273,7 @@ async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson
       timeoutMs: intOption(values, 'timeout-ms', DEFAULT_ASSIST_BUDGET.timeoutMs),
     },
     ...(values['egress-approved-by'] !== undefined ? { egressApprovedBy: values['egress-approved-by'] } : {}),
+    kind,
   });
   const { record, validation } = outcome;
   if (json) {
@@ -274,22 +286,54 @@ async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson
   for (const [path, n] of Object.entries(record.request.neutralisedDelimiters)) io.stdout(`note: ${n} delimiter-like sequence(s) in ${path} neutralised\n`);
   io.stdout(`answer: ${validation.response}${validation.detail ? ` (${validation.detail})` : ''}\n`);
   io.stdout(`model output below is untrusted; accepted means it passed validation, not that it is correct.\n`);
-  for (const p of validation.proposals) {
-    io.stdout(`  ${p.status === 'accepted' ? 'accepted' : 'REJECTED'} ${p.id ?? `#${p.index}`}${p.proposal ? ` ${p.proposal.oracleId} — ${p.proposal.title}` : ''}\n`);
-    for (const r of p.reasons) io.stdout(`      ${r}\n`);
-  }
-  for (const u of validation.uncovered) {
-    io.stdout(`  uncovered ${u.status === 'accepted' ? '' : '(REJECTED) '}${u.item ? `${u.item.document}: ${u.item.reason}` : `#${u.index}`}\n`);
-    for (const r of u.reasons) io.stdout(`      ${r}\n`);
+  if ('scenarios' in validation) {
+    for (const s of validation.scenarios) {
+      io.stdout(`  ${s.status === 'accepted' ? 'accepted' : 'REJECTED'} ${s.id ?? `#${s.index}`}${s.scenario ? ` (${s.scenario.actions.length} actions, targets ${s.scenario.targetsRules.join(', ')}) — ${s.scenario.intent}` : ''}\n`);
+      for (const r of s.reasons) io.stdout(`      ${r}\n`);
+    }
+  } else {
+    for (const p of validation.proposals) {
+      io.stdout(`  ${p.status === 'accepted' ? 'accepted' : 'REJECTED'} ${p.id ?? `#${p.index}`}${p.proposal ? ` ${p.proposal.oracleId} — ${p.proposal.title}` : ''}\n`);
+      for (const r of p.reasons) io.stdout(`      ${r}\n`);
+    }
+    for (const u of validation.uncovered) {
+      io.stdout(`  uncovered ${u.status === 'accepted' ? '' : '(REJECTED) '}${u.item ? `${u.item.document}: ${u.item.reason}` : `#${u.index}`}\n`);
+      for (const r of u.reasons) io.stdout(`      ${r}\n`);
+    }
   }
   if (validation.notes) io.stdout(`model notes: ${validation.notes}\n`);
   io.stdout(`artifacts: ${outcome.proposalDir}\n`);
-  if (record.summary.accepted > 0) io.stdout(`next (review first): banrye proposal adopt --proposal ${outcome.proposalDir} --spec <spec> --out-spec <new spec>\n`);
+  if (record.summary.accepted > 0) {
+    io.stdout(
+      kind === 'scenarios'
+        ? `next (review first): banrye proposal adopt --proposal ${outcome.proposalDir} --spec <spec> --out-scenarios <new pack> [--into <pack>]\n`
+        : `next (review first): banrye proposal adopt --proposal ${outcome.proposalDir} --spec <spec> --out-spec <new spec>\n`,
+    );
+  }
   return outcome.exitCode;
 }
 
 async function proposalCommand(sub: string | undefined, values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
-  if (sub !== 'adopt') throw new ConfigError('usage: banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...]');
+  if (sub !== 'adopt') throw new ConfigError('usage: banrye proposal adopt --proposal <dir> --spec <path> (--out-spec <new path> [--rules id,...] | --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...])');
+  if (values['out-scenarios'] !== undefined) {
+    const s = await adoptScenarios({
+      root: findPackageRoot(),
+      proposalDir: resolve(io.cwd, stringOption(values, 'proposal')),
+      specPath: resolve(io.cwd, requireOption(values, 'spec')),
+      outPath: resolve(io.cwd, values['out-scenarios']),
+      domains: DOMAINS,
+      ...(values.into !== undefined ? { into: resolve(io.cwd, values.into) } : {}),
+      ...(values['scenario-ids'] !== undefined ? { select: idList(values['scenario-ids']) } : {}),
+    });
+    if (json) emitJson({ exitCode: 0, ...s });
+    else {
+      io.stdout(`adopted ${s.adopted.length} scenario(s) from ${s.proposalId} into pack ${s.packId} (${s.outPath}); ${s.kept} existing scenario(s) kept\n`);
+      for (const id of s.adopted) io.stdout(`  scenario ${id}\n`);
+      for (const k of s.skipped) io.stdout(`  skipped ${k.id ?? '?'}: ${k.reason}\n`);
+      io.stdout('scenarios are search input; run them with `banrye verify --scenarios <pack>`. Oracles judge every step.\n');
+    }
+    return 0;
+  }
   const outcome = await adoptProposals({
     root: findPackageRoot(),
     proposalDir: resolve(io.cwd, stringOption(values, 'proposal')),
@@ -439,8 +483,10 @@ async function verifyCommand(
   if (explorer !== 'sequence' && explorer !== 'model' && explorer !== 'guided') throw new ConfigError('--explorer must be sequence, model or guided');
   const domain = DOMAINS.get(spec.pack.domain);
   if (!domain) throw new ConfigError(`unknown domain ${spec.pack.domain}`);
+  const scenarioPack = values.scenarios !== undefined ? await loadScenarioPack(resolve(io.cwd, values.scenarios), domain, spec.pack) : undefined;
 
   const outcome = await runVerification({
+    ...(scenarioPack ? { scenarioPack } : {}),
     explorer,
     spec,
     domain,

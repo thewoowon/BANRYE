@@ -16,14 +16,14 @@ export const DEFAULT_REQUIRED_EVIDENCE = ['before/after projection', 'action', '
 
 // Control characters (other than tab and newline) could rewrite a terminal when a proposal is printed.
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f‪-‮⁦-⁩]/;
-const text = (max: number) =>
+export const text = (max: number) =>
   z
     .string()
     .min(1)
     .max(max)
     .refine((s) => !CONTROL.test(s), 'control or bidirectional-override characters are not allowed');
 
-const citationSchema = z.strictObject({
+export const citationSchema = z.strictObject({
   document: text(500),
   quote: text(500).refine((s) => normalise(s).length >= MIN_QUOTE_CHARS, `a quote must have at least ${MIN_QUOTE_CHARS} characters`),
 });
@@ -74,18 +74,18 @@ export interface ResponseValidation {
   readonly notes: string | null;
 }
 
-function normalise(s: string): string {
+export function normalise(s: string): string {
   return s.replace(/\s+/g, ' ').trim();
 }
 
 /** A JSON object, optionally inside one fenced code block; nothing else is accepted. */
-function extractJson(raw: string): unknown {
+export function extractJson(raw: string): unknown {
   const trimmed = raw.trim();
   const fenced = /^```(?:json)?\s*\n([\s\S]*)\n```$/.exec(trimmed);
   return JSON.parse(fenced ? (fenced[1] as string) : trimmed) as unknown;
 }
 
-function groundingIssues(citations: readonly { document: string; quote: string }[], documents: ReadonlyMap<string, string>): string[] {
+export function groundingIssues(citations: readonly { document: string; quote: string }[], documents: ReadonlyMap<string, string>): string[] {
   const issues: string[] = [];
   for (const [i, c] of citations.entries()) {
     const doc = documents.get(c.document);

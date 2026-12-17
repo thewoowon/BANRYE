@@ -9,6 +9,8 @@ import { writeJsonExclusive } from '../evidence/store.js';
 import { approvalGap } from '../oracle/registry.js';
 import { parseSpecPack } from '../specification/schema.js';
 import { draftRule, validateResponse, type ProposalCheck } from '../assist/proposals.js';
+import { packScenario, reservedScenarioIds, validateScenarioResponse } from '../assist/scenarios.js';
+import { SCENARIO_PACK_SCHEMA, parseScenarioPack, type ScenarioPackFile } from '../specification/scenario-pack.js';
 import { PROPOSAL_SCHEMA, proposalRecordSchema, readSourceDocuments, type ProposalRecord } from './propose.js';
 import { recordedPath } from './environment.js';
 
@@ -57,18 +59,16 @@ export interface AdoptOutcome {
   readonly specChangedSinceProposal: boolean;
 }
 
-export async function adoptProposals(args: {
-  root: string;
-  proposalDir: string;
-  specPath: string;
-  outPath: string;
-  domains: ReadonlyMap<string, AnyDomainPack>;
-  /** Ids to adopt; default: every proposal that is accepted on re-validation. */
-  select?: readonly string[];
-}): Promise<AdoptOutcome> {
+/**
+ * Loads a proposal for adoption: record schema, hashes of the raw answer and the request, the spec it was made
+ * for, and the documents it was grounded in (unchanged). The stored validation result is never used.
+ */
+async function loadForAdoption(args: { root: string; proposalDir: string; specPath: string; domains: ReadonlyMap<string, AnyDomainPack> }, kind: 'rules' | 'scenarios') {
   const parsedRecord = proposalRecordSchema.safeParse(await readJson(join(args.proposalDir, 'proposal.json'), 'proposal record'));
   if (!parsedRecord.success) throw new ConfigError(`not a ${PROPOSAL_SCHEMA} record: ${join(args.proposalDir, 'proposal.json')}`);
   const record: ProposalRecord = parsedRecord.data;
+  const recordKind = record.kind ?? 'rules';
+  if (recordKind !== kind) throw new ConfigError(`proposal ${record.proposalId} proposes ${recordKind}, not ${kind}`);
   if (record.response === null) throw new ConfigError(`proposal ${record.proposalId} has no model answer (${record.call.status}): nothing to adopt`);
 
   // The raw answer is re-validated; the stored validation result is not trusted.
@@ -87,10 +87,22 @@ export async function adoptProposals(args: {
   if (!domain) throw new ConfigError(`unknown domain ${spec.domain}`);
 
   // Grounding was checked against the documents as they were; they must still be the same.
-  const { documents } = await readSourceDocuments(args.root, record.documents.map((d) => join(args.root, d.path)));
+  const { documents } = await readSourceDocuments(args.root, record.documents.map((d) => join(args.root, d.path)), true);
   const stale = record.documents.filter((d, i) => documents[i]?.sha256 !== d.sha256).map((d) => d.path);
   if (stale.length > 0) throw new ConfigError(`documents changed since proposal ${record.proposalId} (stale grounding): ${stale.join(', ')}; run propose again`);
+  return { record, text, raw, spec, domain, documents };
+}
 
+export async function adoptProposals(args: {
+  root: string;
+  proposalDir: string;
+  specPath: string;
+  outPath: string;
+  domains: ReadonlyMap<string, AnyDomainPack>;
+  /** Ids to adopt; default: every proposal that is accepted on re-validation. */
+  select?: readonly string[];
+}): Promise<AdoptOutcome> {
+  const { record, text, raw, spec, domain, documents } = await loadForAdoption(args, 'rules');
   const validation = validateResponse({ text, domain, existingRuleIds: new Set(spec.rules.map((r) => r.id)), documents });
   const accepted = validation.proposals.filter((p): p is ProposalCheck & { proposal: NonNullable<ProposalCheck['proposal']> } => p.status === 'accepted' && p.proposal !== null);
   const select = args.select ? new Set(args.select) : null;
@@ -157,4 +169,70 @@ export async function approveRules(args: {
   parseSpecPack(next, args.domains);
   await writeJsonExclusive(args.outPath, next);
   return { outPath: args.outPath, approved };
+}
+
+export interface AdoptScenariosOutcome {
+  readonly outPath: string;
+  readonly proposalId: string;
+  readonly packId: string;
+  readonly adopted: readonly string[];
+  readonly kept: number;
+  readonly skipped: readonly { readonly id: string | null; readonly reason: string }[];
+}
+
+/**
+ * Adopts accepted model-proposed scenarios (ADR-0022) into a NEW scenario pack file, optionally appending to an
+ * existing pack (whose scenarios are copied unchanged). Scenarios are re-validated against the current spec,
+ * domain and pack.
+ */
+export async function adoptScenarios(args: {
+  root: string;
+  proposalDir: string;
+  specPath: string;
+  outPath: string;
+  domains: ReadonlyMap<string, AnyDomainPack>;
+  into?: string;
+  packId?: string;
+  select?: readonly string[];
+}): Promise<AdoptScenariosOutcome> {
+  const { record, text, spec, domain, documents } = await loadForAdoption(args, 'scenarios');
+  let base: ScenarioPackFile | null = null;
+  if (args.into !== undefined) {
+    const loaded = await readJson(args.into, 'scenario pack');
+    parseScenarioPack(loaded, domain, spec);
+    base = loaded as ScenarioPackFile;
+  }
+  const reserved = reservedScenarioIds(domain, base?.scenarios.map((s) => s.id) ?? []);
+  const validation = validateScenarioResponse({ text, domain, spec, reservedIds: reserved, documents });
+  const select = args.select ? new Set(args.select) : null;
+  if (select) {
+    for (const id of select) {
+      const check = validation.scenarios.find((s) => s.id === id);
+      if (!check) throw new ConfigError(`proposal ${record.proposalId} has no scenario ${id}`);
+      if (check.status !== 'accepted') throw new ConfigError(`scenario ${id} is rejected and cannot be adopted: ${check.reasons.join('; ')}`);
+    }
+  }
+  const chosen = validation.scenarios.filter((s) => s.status === 'accepted' && s.scenario !== null && (!select || select.has(s.scenario.id)));
+  if (chosen.length === 0) throw new ConfigError(`nothing to adopt from proposal ${record.proposalId} (no accepted scenario selected)`);
+  const packId = base?.id ?? args.packId ?? `scenarios-${record.proposalId}`;
+  const next: ScenarioPackFile = {
+    schemaVersion: SCENARIO_PACK_SCHEMA,
+    id: packId,
+    domain: domain.id,
+    domainContractVersion: domain.contractVersion,
+    scenarios: [...(base?.scenarios ?? []), ...chosen.map((c) => packScenario(c.scenario!, record.proposalId))],
+  };
+  parseScenarioPack(next, domain, spec);
+  if (base && !canonicalEquals(next.scenarios.slice(0, base.scenarios.length), base.scenarios)) {
+    throw new ConfigError('internal: adoption would change an existing scenario; refusing');
+  }
+  await writeJsonExclusive(args.outPath, next);
+  return {
+    outPath: args.outPath,
+    proposalId: record.proposalId,
+    packId,
+    adopted: chosen.map((c) => c.scenario!.id),
+    kept: base?.scenarios.length ?? 0,
+    skipped: validation.scenarios.filter((s) => !chosen.includes(s)).map((s) => ({ id: s.id, reason: s.status === 'accepted' ? 'not selected' : `rejected: ${s.reasons.join('; ')}` })),
+  };
 }

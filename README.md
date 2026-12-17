@@ -68,6 +68,9 @@ pnpm banrye proposal adopt --proposal .banrye/proposals/<id> --spec examples/ass
 pnpm banrye spec approve --spec /tmp/drafted.json --rules PL-P01 --by "<your name>" --scope "<scope>" --out-spec /tmp/approved.json
 ```
 
+A model can also propose scenarios (`propose --kind scenarios`): action sequences that `verify --scenarios <pack>`
+runs as extra targeted trials. They carry no expectations, so the oracles still decide every verdict.
+
 Details: `docs/model-assistance.md`.
 
 ## Which evidence is still current (M4, ADR-0021)
