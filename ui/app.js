@@ -2,7 +2,10 @@
 // output of the system under test. Every status shown comes from the engine unchanged.
 'use strict';
 
-const TOKEN = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+// The token arrives in the address fragment once; it is kept for this tab only (sessionStorage) so a reload works,
+// and removed from the address bar. A new `banrye ui` start issues a new token: open the newly printed address.
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get('token') || sessionStorage.getItem('banrye-token') || '';
+if (TOKEN) sessionStorage.setItem('banrye-token', TOKEN);
 history.replaceState(null, '', location.pathname); // keep the token out of the address bar
 
 const RULE_STATUS = { violation_observed: '위반 관찰됨', no_violation_observed: '범위 내 위반 미관찰', not_exercised: '검사되지 않음', inconclusive: '판정 불가', unapproved: '미승인 (판정하지 않음)' };
@@ -31,10 +34,13 @@ function table(head, rows) {
 const td = (text, c) => el('td', c ? { class: c } : {}, text);
 
 async function api(method, path, body) {
+  // Every POST carries a JSON body (an empty object if there is nothing to send): the server refuses state-changing
+  // requests that are not application/json (ADR-0026), and replay/cancel have no payload of their own.
+  const payload = method === 'POST' ? JSON.stringify(body ?? {}) : undefined;
   const res = await fetch(path, {
     method,
-    headers: Object.assign({ 'X-Banrye-Token': TOKEN }, body ? { 'Content-Type': 'application/json' } : {}),
-    body: body ? JSON.stringify(body) : undefined,
+    headers: Object.assign({ 'X-Banrye-Token': TOKEN }, payload !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    body: payload,
   });
   if (res.headers.get('content-type')?.startsWith('application/json')) {
     const json = await res.json();
