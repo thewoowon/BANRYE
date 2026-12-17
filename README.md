@@ -6,9 +6,10 @@ BANRYE takes its name from 반례 (counterexample). It does not claim software i
 for counterexamples to approved specifications, judges them with independent deterministic oracles, shrinks
 them, replays them in fresh sessions and keeps structured, hash-checked evidence.
 
-Current milestone: **M3 in progress** (M0–M2 complete) — a *synthetic* loyalty-rewards domain (not Pointo,
+Current milestone: **M4 started** (M0–M2 complete, M3 gate not yet closed) — a *synthetic* loyalty-rewards domain (not Pointo,
 not real business rules) with 8 approved rules, 13 seeded defects and an exploratory comparison benchmark,
-plus an isolated container runner that verifies approved services over HTTP in any language. See
+plus an isolated container runner that verifies approved services over HTTP in any language, and (M4) a
+review workflow in which a model may propose draft rules from documents. See
 `IMPLEMENTATION_REPORT.md` for gate status and evidence.
 
 ## Quick start
@@ -53,6 +54,22 @@ A trusted adapter shim shares only the service's loopback. Any change to the ser
 requires a new approval. If isolation cannot be established, the run is refused. Writing a manifest:
 `docs/target-protocol.md`. Limits: `docs/safety-and-limitations.md`.
 
+## Draft rules from documents (M4, ADR-0020)
+
+A model can propose draft rules from policy documents. Proposals are validated (existing oracle, valid
+parameters, verbatim quotes from the documents), adopted only as drafts, and judged only after a named
+person approves them. Approvals are bound to the rule's content, so a later edit makes the rule unapproved.
+This build ships only a mock provider (canned answers), so no model is called and no data leaves the machine.
+
+```bash
+pnpm banrye propose --spec examples/assist/base.spec.json --doc examples/assist/points-policy.md \
+  --doc examples/assist/vendor-notes.md --provider mock:examples/assist/mock-answer.json
+pnpm banrye proposal adopt --proposal .banrye/proposals/<id> --spec examples/assist/base.spec.json --out-spec /tmp/drafted.json
+pnpm banrye spec approve --spec /tmp/drafted.json --rules PL-P01 --by "<your name>" --scope "<scope>" --out-spec /tmp/approved.json
+```
+
+Details: `docs/model-assistance.md`.
+
 ## What a run means
 
 - `violation_observed` — an approved rule's oracle reported a violation; a finding with original and
@@ -77,7 +94,8 @@ src/targets/         static allowlist of fixtures + approved container targets (
 src/runner/          isolated container runner: docker flags, approval, manifest, JSON Lines protocol
 runner/shim/         trusted HTTP adapter shim (Python stdlib) run next to the target container
 examples/            example container targets (rewards-http: correct + duplicate-credit)
-src/application/     verify / replay / inspect use cases, exit policy, provenance
+src/assist/          model assistance (pure): provider contract, prompt, answer validation (ADR-0020)
+src/application/     verify / replay / inspect / propose / spec review use cases, exit policy, provenance
 src/cli/             argument parsing and output
 fixtures/rewards/    synthetic SUT, 4 seeded defect variants, adapter, independent reference model, spec
 tests/               unit, contract, integration, architecture

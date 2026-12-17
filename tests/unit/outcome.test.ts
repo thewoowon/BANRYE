@@ -10,6 +10,11 @@ describe('exit code policy (G10, G12)', () => {
     expect(decideExit('completed', ['inconclusive']).exitCode).toBe(2);
     expect(decideExit('completed', []).exitCode).toBe(2);
   });
+  it('a rule whose approval no longer covers its content makes a run incomplete, below a violation (ADR-0020)', () => {
+    expect(decideExit('completed', ['no_violation_observed'], 1)).toEqual({ exitCode: 2, outcome: 'incomplete' });
+    expect(decideExit('completed', ['violation_observed'], 1)).toEqual({ exitCode: 1, outcome: 'violations_observed' });
+    expect(decideExit('completed', ['no_violation_observed'], 0).exitCode).toBe(0);
+  });
   it('violation beats incomplete coverage', () => {
     expect(decideExit('completed', ['violation_observed', 'not_exercised'])).toEqual({ exitCode: 1, outcome: 'violations_observed' });
   });

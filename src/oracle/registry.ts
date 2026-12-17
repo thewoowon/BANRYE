@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Observation, OracleVerdict, Rule } from '../core/types.js';
 import { ConfigError } from '../core/errors.js';
+import { ruleContentHash } from '../core/rule-hash.js';
 
 /**
  * Context handed to an oracle for one observed step.
@@ -57,21 +58,39 @@ export interface AuthoritativeRule {
 
 export interface RuleAuthority {
   readonly authoritative: readonly AuthoritativeRule[];
-  /** Draft or rejected rules: reported as `unapproved`, never evaluated. */
+  /** Draft or rejected rules, or approvals that do not cover the current content: reported as `unapproved`, never evaluated. */
   readonly unapproved: readonly Rule[];
+  /** Why each unapproved rule is not authoritative, by rule id. */
+  readonly reasons: ReadonlyMap<string, string>;
+}
+
+/** Why a rule may not produce verdicts, or null when its approval covers it. */
+export function approvalGap(rule: Rule): string | null {
+  if (rule.approval === 'draft') return 'draft: not approved';
+  if (rule.approval === 'rejected') return 'rejected';
+  if (rule.approval !== 'approved' || rule.approvalRecord === undefined) return 'approved without an approval record';
+  const bound = rule.approvalRecord.ruleHash;
+  if (bound !== undefined && bound !== ruleContentHash(rule)) {
+    return 'rule content changed after approval (approvalRecord.ruleHash does not match): re-approval required';
+  }
+  return null;
 }
 
 /**
  * The single gate deciding which rules may produce verdicts. Only rules whose
- * approval is exactly `approved` *and* that carry an approval record are bound to
- * an oracle. Everything else is excluded before any execution happens.
+ * approval is exactly `approved`, that carry an approval record, and whose content
+ * still matches a content-bound record (ADR-0020) are bound to an oracle.
+ * Everything else is excluded before any execution happens.
  */
 export function resolveRuleAuthority(rules: readonly Rule[], registry: OracleRegistry): RuleAuthority {
   const authoritative: AuthoritativeRule[] = [];
   const unapproved: Rule[] = [];
+  const reasons = new Map<string, string>();
   for (const rule of rules) {
-    if (rule.approval !== 'approved' || rule.approvalRecord === undefined) {
+    const gap = approvalGap(rule);
+    if (gap !== null) {
       unapproved.push(rule);
+      reasons.set(rule.id, gap);
       continue;
     }
     const oracle = registry.get(rule.oracleId);
@@ -82,7 +101,7 @@ export function resolveRuleAuthority(rules: readonly Rule[], registry: OracleReg
     }
     authoritative.push({ rule, oracle, params: parsed.data });
   }
-  return { authoritative, unapproved };
+  return { authoritative, unapproved, reasons };
 }
 
 export function formatZodIssues(error: z.ZodError): string[] {

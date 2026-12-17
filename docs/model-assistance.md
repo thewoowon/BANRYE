@@ -1,0 +1,113 @@
+# Model assistance: draft rules from documents (M4, ADR-0020)
+
+Written for: spec authors and rule approvers who want a model to draft rules from policy documents.
+
+A model can read policy documents and propose **draft** rules. It cannot approve a rule, change an existing
+rule, write an oracle or affect a verdict. Verification works the same with or without it: `verify`,
+`replay` and `benchmark` never call a model.
+
+## Workflow
+
+```bash
+# 1. Ask for proposals (one request; recorded under .banrye/proposals/<id>/)
+pnpm banrye propose --spec examples/assist/base.spec.json \
+  --doc examples/assist/points-policy.md --doc examples/assist/vendor-notes.md \
+  --provider mock:examples/assist/mock-answer.json
+
+# 2. Review proposal.json, then adopt accepted proposals as drafts into a NEW spec file
+pnpm banrye proposal adopt --proposal .banrye/proposals/<id> \
+  --spec examples/assist/base.spec.json --out-spec /tmp/drafted.json [--rules PL-P01,PL-P03]
+
+# 3. A named person approves the drafts they accept (content-bound) into a NEW spec file
+pnpm banrye spec approve --spec /tmp/drafted.json --rules PL-P01,PL-P04 \
+  --by "<your name>" --scope "<what this approval covers>" --out-spec /tmp/approved.json
+
+# 4. Verify as usual: drafts are listed as unapproved and never judged
+pnpm banrye verify --target fixture:points-ledger:stale-balance --spec /tmp/approved.json
+```
+
+No step overwrites a file. Each spec step reads one spec and writes another, so the change can be reviewed
+(e.g. with `diff`) before it replaces the original.
+
+## What a proposal is
+One JSON object per draft rule:
+- `id`, `title`, `statement`;
+- `oracleId` — must name an oracle that already exists in the spec's domain;
+- `params` — must pass that oracle's parameter schema;
+- `assumptions`, optional `requiredEvidence`;
+- `citations` — verbatim quotes (12–500 characters) from the documents that were sent;
+- `rationale`.
+
+The answer may also list `uncovered` requirements: document statements no existing oracle can check, such
+as point expiry in the example (the points-ledger contract has no time). They show where new oracles or
+contract fields are needed. They never become rules.
+
+## What is checked
+Every proposal is checked on its own. A rejected proposal cannot be adopted.
+
+| Check | Rejects |
+|---|---|
+| strict schema | unknown fields, e.g. `approval` or `approvalRecord` written by the model |
+| text | over-long fields; control or bidirectional-override characters (terminal injection) |
+| id | an id already in the spec (no replacing or editing a rule), an id proposed twice |
+| oracle | an oracle not in the domain; parameters the oracle's schema refuses |
+| grounding | a quote not found verbatim (whitespace-normalised) in a document that was sent |
+
+`accepted` means a proposal passed these checks. It does not mean the proposal is right: a grounded
+proposal can still bind the wrong oracle or the wrong parameter. That is what review and approval are for.
+
+`proposal adopt` does not trust the stored result. It re-checks the raw answer, after verifying its hash,
+against the current spec and documents. It refuses if any document has changed since the proposal.
+
+## Approvals are bound to rule content
+`spec approve` writes `approvalRecord.ruleHash`, the hash of the rule without its approval fields. If anyone
+or anything edits an approved rule afterwards (oracle, params, statement, title, assumptions...), the rule
+is no longer judged. The report shows it as `unapproved` with the reason
+`rule content changed after approval`, and the run cannot exit 0: it is incomplete coverage (exit 2) unless
+a violation is found (exit 1). Approvals written before ADR-0020 have no `ruleHash`; they still
+work but are not protected this way. `spec approve` can bind them.
+
+## Documents are untrusted
+Documents may contain text aimed at the model; `examples/assist/vendor-notes.md` does so on purpose. In
+the prompt each document is enclosed in a delimited block whose nonce comes from the documents' hashes,
+and delimiter-like text inside a document is neutralised (the CLI reports how many). The prompt says the
+documents are data. That is a mitigation, not the defence. The defence is that the model's answer can only
+become draft rules binding existing oracles, which a person must approve.
+`examples/assist/mock-answer-compromised.json` is an answer that followed the injected instructions; only
+its one harmless, grounded proposal survives.
+
+## Data egress and cost
+- What is sent: the listed documents (at most 10, 256 KiB each); the domain's oracle catalogue and action
+  kinds; and the spec's rule ids, titles, approval states and oracle ids. Rule statements, assumptions and
+  approval records are not sent. `request.json` holds exactly what was sent.
+- Before sending, the engine refuses if the request is larger than `--max-input-chars`. It also refuses if
+  the worst-case cost (estimated input plus `--max-output-tokens`) is over `--max-cost-usd` (default 0).
+  For a provider that sends data off the machine, it also requires `--egress-approved-by <name>`.
+- One call per `propose`, no retries. Usage (reported or estimated, labelled) and cost are recorded.
+
+## Providers
+This build has only `mock:<file>` (`banrye.mock-provider/v1`): a canned answer from a file, no egress, no
+cost. The files in `examples/assist/` were written by hand. They are not output of a real model. A network
+provider needs:
+- network access;
+- a credential;
+- the owner's authorization;
+- its own ADR.
+
+Until then, no real model is called, and nothing here measures how good a real model's proposals are.
+
+## Artifacts
+`.banrye/proposals/<proposalId>/`:
+- `request.json` (`banrye.proposal-request/v1`): the system and user text and the output limit.
+- `response.txt`: the raw answer, untrusted.
+- `proposal.json` (`banrye.proposal/v1`) records:
+  - provider, model, egress and pricing;
+  - budget, spec and domain;
+  - document paths and hashes;
+  - request hash, nonce and neutralised delimiters;
+  - call status, usage, cost and response hash;
+  - the validation result and a summary.
+
+Exit codes: `propose` 0 (answer parsed; accepted and rejected proposals are both results), 1 (provider
+error or unusable answer: not JSON, wrong shape, too large), 3 (configuration error; nothing was sent).
+`proposal adopt` and `spec approve`: 0 (new spec written) or 3 (refused).

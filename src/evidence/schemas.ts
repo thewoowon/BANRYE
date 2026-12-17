@@ -138,6 +138,8 @@ export const ruleReportSchema = z.strictObject({
   counts: strategyCounts,
   byStrategy: z.strictObject({ targeted: strategyCounts, seeded: strategyCounts }),
   findingIds: z.array(z.string()),
+  /** Why an `unapproved` rule was not judged (ADR-0020). Absent in reports written before it. */
+  approvalNote: z.string().optional(),
 });
 export type RuleReport = z.infer<typeof ruleReportSchema>;
 

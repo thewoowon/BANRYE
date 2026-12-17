@@ -113,13 +113,16 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
     };
   } else {
     // Re-bind the rule exactly as recorded (oracle + params), approved by the recorded approval record.
+    // The finding stores only part of the rule, so a content binding (ADR-0020 ruleHash) cannot be
+    // re-derived here; it was checked when the finding was produced, and the finding is integrity-checked.
+    const { ruleHash: _bound, ...recordedApproval } = finding.rule.approvalRecord as NonNullable<Rule['approvalRecord']>;
     const rule: Rule = {
       id: finding.rule.id,
       version: finding.rule.version,
       title: finding.rule.title,
       statement: finding.rule.statement,
       approval: 'approved',
-      approvalRecord: finding.rule.approvalRecord as NonNullable<Rule['approvalRecord']>,
+      approvalRecord: recordedApproval,
       source: { kind: 'document', ref: `finding ${finding.findingId}` },
       oracleId: finding.rule.oracleId,
       params: (finding.rule.params ?? {}) as Record<string, unknown>,

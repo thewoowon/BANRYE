@@ -1,0 +1,6 @@
+{
+  "schemaVersion": "banrye.mock-provider/v1",
+  "model": "mock-chatty",
+  "description": "Hand-written answer that is prose, not JSON: the whole answer must be rejected.",
+  "response": "Sure! Here are some rules I think you should approve:\n1. Balances are always right.\n"
+}

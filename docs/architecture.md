@@ -31,4 +31,7 @@ cli ──► application ──► core contracts
 - Real targets (M3, ADR-0015): `src/runner` — approved `container:` targets run as a two-container pod (target without network + trusted adapter shim) driven over JSON Lines; only `src/runner/{docker,protocol}.ts` may spawn processes.
 - MCP / agent hooks / CI quality gates: call `runVerification`/`replayFinding` or the CLI `--json` output;
   exit codes and artifact schemas are the stable contract.
-- LLM assistance (M4): may propose draft rules/scenarios only; approval and verdicts stay outside the model.
+- Model assistance (M4, ADR-0020): `src/assist` (pure: provider contract, prompt, answer validation) is
+  reached only from `application/propose.ts`, `application/spec-review.ts` and the CLI. A model proposes
+  draft rules that bind existing oracles; approval (`spec approve`, content-bound `ruleHash`) and verdicts
+  stay outside it. `resolveRuleAuthority` refuses approved rules whose content changed after approval.

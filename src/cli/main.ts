@@ -15,6 +15,8 @@ import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
 import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../application/heldout.js';
 import { findPackageRoot, recordedPath } from '../application/environment.js';
 import { approveTarget } from '../application/target-approval.js';
+import { DEFAULT_ASSIST_BUDGET, proposeRules, resolveProvider } from '../application/propose.js';
+import { adoptProposals, approveRules } from '../application/spec-review.js';
 import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
 import { canonicalHash } from '../core/canonical-json.js';
@@ -29,7 +31,7 @@ export interface CliIO {
   readonly cwd: string;
 }
 
-const HELP = `banrye — independent software verification engine (M2)
+const HELP = `banrye — independent software verification engine (M4)
 Trust is earned, not assumed.
 
 Usage:
@@ -42,6 +44,9 @@ Usage:
   banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
   banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
+  banrye propose  --spec <path> --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
+  banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
+  banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
   banrye --help | --version
 
 Targets:
@@ -64,7 +69,8 @@ verify options:
 Exit codes (verify):
   0 completed, all approved rules exercised, no violation observed (bounded scope only)
   1 approved-rule violation observed
-  2 partial/blocked execution, or incomplete coverage (rule not exercised / inconclusive)
+  2 partial/blocked execution, or incomplete coverage (rule not exercised / inconclusive,
+    or a rule marked approved whose content changed after approval)
   3 configuration or internal error
   precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0
 Exit codes (replay): 1 reproduced, 0 not reproduced, 2 blocked, 3 invalid input
@@ -83,6 +89,18 @@ heldout (independent, sealed defect suites; see docs/heldout/README.md):
   seal    lint submitted variants and write the seal (hash commitment) to publish before any run
   verify  re-derive the seal and compare engine/spec/fixtures with the freeze
 Exit codes (heldout): 0 ok, 1 check failed / lint findings (nothing sealed), 3 configuration error
+model assistance (ADR-0020; a model proposes DRAFT rules only, never approvals or verdicts):
+  propose          one bounded request; records request, raw answer and validation under <out>/proposals/
+  proposal adopt   re-validates the answer and appends accepted proposals as drafts to a NEW spec file
+  spec approve     the human step: approves rules with a content-bound record (ruleHash) into a NEW spec file
+  --provider mock:<file>     the only provider in this build (canned answer, no egress, no cost)
+  --max-input-chars N        request size limit                    (default ${DEFAULT_ASSIST_BUDGET.maxInputChars})
+  --max-output-tokens N      answer limit given to the provider    (default ${DEFAULT_ASSIST_BUDGET.maxOutputTokens})
+  --max-cost-usd X           refuse if the worst-case cost exceeds (default ${DEFAULT_ASSIST_BUDGET.maxCostUsd})
+  --timeout-ms N             provider call timeout                 (default ${DEFAULT_ASSIST_BUDGET.timeoutMs})
+  --egress-approved-by NAME  required for a provider that sends data off this machine
+Exit codes (propose): 0 answer parsed (proposals accepted or rejected), 1 provider error or unusable answer, 3 configuration error
+Exit codes (proposal adopt, spec approve): 0 new spec written, 3 refused / configuration error
 Exit codes (benchmark): 0 completed and valid, 1 suite validity problem (invalid witness,
   control false positive or undeclared rule), 2 some cell not completed, 3 configuration or
   internal error. Missed detections are results, not failures.
@@ -114,6 +132,16 @@ const OPTIONS = {
   by: { type: 'string' },
   statement: { type: 'string' },
   supersede: { type: 'boolean' },
+  doc: { type: 'string', multiple: true },
+  provider: { type: 'string' },
+  'max-input-chars': { type: 'string' },
+  'max-output-tokens': { type: 'string' },
+  'max-cost-usd': { type: 'string' },
+  'egress-approved-by': { type: 'string' },
+  proposal: { type: 'string' },
+  'out-spec': { type: 'string' },
+  rules: { type: 'string' },
+  scope: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -173,6 +201,12 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await heldoutCommand(positionals[1], values, io, json, emitJson);
       case 'target':
         return await targetCommand(positionals[1], values, io, json, emitJson);
+      case 'propose':
+        return await proposeCommand(values, io, json, emitJson);
+      case 'proposal':
+        return await proposalCommand(positionals[1], values, io, json, emitJson);
+      case 'spec':
+        return await specCommand(positionals[1], values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -183,6 +217,105 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
     else io.stderr(`error: ${message}\n`);
     return EXIT.ERROR;
   }
+}
+
+function stringOption(values: Values, name: 'provider' | 'proposal' | 'out-spec' | 'by' | 'scope' | 'rules'): string {
+  const v = values[name];
+  if (typeof v !== 'string' || v.trim().length === 0) throw new ConfigError(`--${name} is required`);
+  return v;
+}
+
+function idList(raw: string): string[] {
+  const ids = raw.split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+  if (ids.length === 0) throw new ConfigError('--rules needs at least one rule id');
+  return ids;
+}
+
+async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  const root = findPackageRoot();
+  const { provider, recordedRef } = await resolveProvider(stringOption(values, 'provider'), io.cwd, root);
+  const rawCost = values['max-cost-usd'];
+  if (rawCost !== undefined && !/^\d+(\.\d+)?$/.test(rawCost)) throw new ConfigError(`--max-cost-usd must be a non-negative number, got ${JSON.stringify(rawCost)}`);
+  const outcome = await proposeRules({
+    root,
+    specPath: resolve(io.cwd, requireOption(values, 'spec')),
+    documentPaths: (values.doc ?? []).map((d) => resolve(io.cwd, d)),
+    provider,
+    providerRef: recordedRef,
+    domains: DOMAINS,
+    outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
+    budget: {
+      maxInputChars: intOption(values, 'max-input-chars', DEFAULT_ASSIST_BUDGET.maxInputChars),
+      maxOutputTokens: intOption(values, 'max-output-tokens', DEFAULT_ASSIST_BUDGET.maxOutputTokens),
+      maxCostUsd: rawCost === undefined ? DEFAULT_ASSIST_BUDGET.maxCostUsd : Number(rawCost),
+      timeoutMs: intOption(values, 'timeout-ms', DEFAULT_ASSIST_BUDGET.timeoutMs),
+    },
+    ...(values['egress-approved-by'] !== undefined ? { egressApprovedBy: values['egress-approved-by'] } : {}),
+  });
+  const { record, validation } = outcome;
+  if (json) {
+    emitJson({ exitCode: outcome.exitCode, proposalDir: outcome.proposalDir, proposalId: record.proposalId, label: record.label, provider: record.provider, call: record.call, usage: record.usage, costUsd: record.costUsd, summary: record.summary, validation });
+    return outcome.exitCode;
+  }
+  io.stdout(`BANRYE propose ${record.proposalId} — spec ${record.spec.id}@${record.spec.version}, ${record.documents.length} document(s)\n`);
+  io.stdout(`provider: ${record.provider.ref} (${record.provider.model}, egress ${record.provider.egress}); call ${record.call.status}${record.call.detail ? `: ${record.call.detail}` : ''}\n`);
+  io.stdout(`usage: ${record.usage ? `${record.usage.inputTokens} in / ${record.usage.outputTokens} out (${record.usage.source})` : 'none'}; cost ${record.costUsd ?? 0} USD\n`);
+  for (const [path, n] of Object.entries(record.request.neutralisedDelimiters)) io.stdout(`note: ${n} delimiter-like sequence(s) in ${path} neutralised\n`);
+  io.stdout(`answer: ${validation.response}${validation.detail ? ` (${validation.detail})` : ''}\n`);
+  io.stdout(`model output below is untrusted; accepted means it passed validation, not that it is correct.\n`);
+  for (const p of validation.proposals) {
+    io.stdout(`  ${p.status === 'accepted' ? 'accepted' : 'REJECTED'} ${p.id ?? `#${p.index}`}${p.proposal ? ` ${p.proposal.oracleId} — ${p.proposal.title}` : ''}\n`);
+    for (const r of p.reasons) io.stdout(`      ${r}\n`);
+  }
+  for (const u of validation.uncovered) {
+    io.stdout(`  uncovered ${u.status === 'accepted' ? '' : '(REJECTED) '}${u.item ? `${u.item.document}: ${u.item.reason}` : `#${u.index}`}\n`);
+    for (const r of u.reasons) io.stdout(`      ${r}\n`);
+  }
+  if (validation.notes) io.stdout(`model notes: ${validation.notes}\n`);
+  io.stdout(`artifacts: ${outcome.proposalDir}\n`);
+  if (record.summary.accepted > 0) io.stdout(`next (review first): banrye proposal adopt --proposal ${outcome.proposalDir} --spec <spec> --out-spec <new spec>\n`);
+  return outcome.exitCode;
+}
+
+async function proposalCommand(sub: string | undefined, values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  if (sub !== 'adopt') throw new ConfigError('usage: banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...]');
+  const outcome = await adoptProposals({
+    root: findPackageRoot(),
+    proposalDir: resolve(io.cwd, stringOption(values, 'proposal')),
+    specPath: resolve(io.cwd, requireOption(values, 'spec')),
+    outPath: resolve(io.cwd, stringOption(values, 'out-spec')),
+    domains: DOMAINS,
+    ...(values.rules !== undefined ? { select: idList(values.rules) } : {}),
+  });
+  if (json) emitJson({ exitCode: 0, ...outcome });
+  else {
+    io.stdout(`adopted ${outcome.adopted.length} draft rule(s) from ${outcome.proposalId} into ${outcome.outPath}\n`);
+    for (const r of outcome.adopted) io.stdout(`  draft ${r.id} ${r.oracleId} — ${r.title}\n`);
+    for (const s of outcome.skipped) io.stdout(`  skipped ${s.id ?? '?'}: ${s.reason}\n`);
+    if (outcome.specChangedSinceProposal) io.stdout('note: the spec changed since the proposal was made; proposals were re-validated against the current spec\n');
+    io.stdout('drafts are never judged; a named person approves them with `banrye spec approve`.\n');
+  }
+  return 0;
+}
+
+async function specCommand(sub: string | undefined, values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  if (sub !== 'approve') throw new ConfigError('usage: banrye spec approve --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path>');
+  const outcome = await approveRules({
+    root: findPackageRoot(),
+    specPath: resolve(io.cwd, requireOption(values, 'spec')),
+    outPath: resolve(io.cwd, stringOption(values, 'out-spec')),
+    ruleIds: idList(stringOption(values, 'rules')),
+    by: stringOption(values, 'by'),
+    scope: stringOption(values, 'scope'),
+    domains: DOMAINS,
+  });
+  if (json) emitJson({ exitCode: 0, ...outcome });
+  else {
+    io.stdout(`approved ${outcome.approved.length} rule(s) into ${outcome.outPath}\n`);
+    for (const a of outcome.approved) io.stdout(`  ${a.id} (was: ${a.previous}; source ${a.source.kind} ${a.source.ref}) bound to ${a.ruleHash}\n`);
+    io.stdout('any later edit of an approved rule makes it unapproved until it is approved again.\n');
+  }
+  return 0;
 }
 
 /** `container:<path>` given relative to the current directory is recorded relative to the package root. */
@@ -276,7 +409,7 @@ async function verifyCommand(
       terminationReason: report.terminationReason,
       outcome: report.outcome,
       coverage: report.coverage,
-      rules: report.rules.map((r) => ({ ruleId: r.ruleId, status: r.status, exercisedChecks: r.exercisedChecks, violations: r.counts.violated, inconclusive: r.counts.inconclusive })),
+      rules: report.rules.map((r) => ({ ruleId: r.ruleId, status: r.status, exercisedChecks: r.exercisedChecks, violations: r.counts.violated, inconclusive: r.counts.inconclusive, ...(r.approvalNote !== undefined ? { approvalNote: r.approvalNote } : {}) })),
       findings: report.findings.map((f, i) => ({ ...f, path: outcome.findingPaths[i] })),
       artifacts: { manifest: `${outcome.runDir}/manifest.json`, report: `${outcome.runDir}/report.json`, summary: `${outcome.runDir}/summary.md` },
     });
@@ -285,7 +418,7 @@ async function verifyCommand(
     io.stdout(`execution: ${report.executionStatus} (${report.terminationReason}); outcome: ${report.outcome}\n`);
     io.stdout(`trials: ${report.trials.executed.targeted} targeted + ${report.trials.executed.seeded} seeded executed\n`);
     for (const r of report.rules) {
-      io.stdout(`  ${r.ruleId.padEnd(8)} ${r.status.padEnd(22)} checks=${r.exercisedChecks} violations=${r.counts.violated} inconclusive=${r.counts.inconclusive}\n`);
+      io.stdout(`  ${r.ruleId.padEnd(8)} ${r.status.padEnd(22)} checks=${r.exercisedChecks} violations=${r.counts.violated} inconclusive=${r.counts.inconclusive}${r.approvalNote !== undefined ? ` (${r.approvalNote})` : ''}\n`);
     }
     for (const f of outcome.findings) {
       io.stdout(`finding ${f.findingId}: ${f.minimized.verdict.message}\n`);
