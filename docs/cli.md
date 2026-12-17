@@ -15,6 +15,11 @@ banrye heldout freeze --spec <path> --out <freeze.json> [--json]
 banrye heldout seal   --suite <path> --out <seal.json> [--allow-public | --allow-non-independent] [--json]
 banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public | --allow-non-independent] [--json]
 banrye target approve --manifest <path> --by <name> [--statement <text>] [--supersede] [--json]
+banrye propose  --spec <path> --doc <path> [--doc <path> ...] --provider mock:<file>
+                [--max-input-chars N] [--max-output-tokens N] [--max-cost-usd X] [--timeout-ms N]
+                [--egress-approved-by <name>] [--out DIR] [--json]
+banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
+banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -32,11 +37,13 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 ## Exit codes
 | Command | 0 | 1 | 2 | 3 |
 |---|---|---|---|---|
-| verify | completed, all approved rules exercised, no violation observed (bounded) | approved-rule violation | partial/blocked, or incomplete coverage | config/internal error |
+| verify | completed, all approved rules exercised, no violation observed (bounded) | approved-rule violation | partial/blocked, or incomplete coverage (incl. a rule marked approved whose content changed after approval) | config/internal error |
 | replay | executed, not reproduced | reproduced | blocked (integrity/compatibility/inconclusive) | invalid finding |
 | audit | integrity verified | problems found | — | invalid input |
 | heldout freeze / seal | written | seal: lint findings or held-out problems, nothing written | — | config/internal error (also: output file exists — never overwritten) |
 | heldout verify | every check passed | at least one check failed (all checks are printed) | — | config/internal error |
+| propose | answer parsed (accepted and rejected proposals are results) | provider error or unusable answer (not JSON, wrong shape, too large) | — | config error, or a size/cost/egress gate refused (nothing sent) |
+| proposal adopt / spec approve | new spec file written | — | — | refused (rejected/unknown proposal, stale documents, hash mismatch, output exists, missing approver/scope) |
 | benchmark | all cells completed, suite valid | suite validity problem (invalid witness, control false positive, undeclared rule) | some cell not completed | config/internal error |
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
@@ -69,6 +76,14 @@ pre-registered in ADR-0017.
 verify precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0. A partial run with a
 violation exits 2 and still writes its findings. A violation exit code on a deliberately defective fixture
 is the expected outcome, not a build failure.
+
+Model assistance (M4, ADR-0020; `docs/model-assistance.md`): `propose` sends one bounded request to a model
+provider and records the request, the raw answer and its validation under `<out>/proposals/<id>/`; it never
+writes a spec. `proposal adopt` re-validates the answer and appends accepted proposals as `draft` rules to a
+new spec file; `spec approve` is the human step that approves rules with a content-bound record
+(`approvalRecord.ruleHash`). `verify` reports an approved rule whose content changed after approval as
+`unapproved` with `approvalNote`. Defaults: `--max-input-chars 400000`, `--max-output-tokens 8000`,
+`--max-cost-usd 0`, `--timeout-ms 120000`. The only provider in this build is `mock:<file>`.
 
 ## Targets
 `fixture:rewards` (correct) and 13 seeded defects `fixture:rewards:<variant>` listed in

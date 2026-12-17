@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "banrye.spec/v1",
+  "id": "points-assist-example",
+  "version": "0.1.0",
+  "title": "Model-assistance example — synthetic points policy",
+  "domain": "points-ledger",
+  "domainContractVersion": "2",
+  "approvalScope": "Example only: approvals in this pack cover the repository-owned synthetic points-ledger fixture, not any real system.",
+  "rules": [
+    {
+      "id": "PL-001",
+      "version": "1",
+      "title": "Balance conservation",
+      "statement": "Every point-store balance equals its opening balance plus its signed ledger entries (earn +, use −).",
+      "approval": "approved",
+      "approvalRecord": {
+        "by": "BANRYE engine author (example)",
+        "date": "2026-12-17",
+        "scope": "synthetic points-ledger fixture only",
+        "ruleHash": "sha256:461c858e707c0aabec7f6af7ec17177a26cc726319d8a5d99c4309e6a51eb662"
+      },
+      "source": {
+        "kind": "document",
+        "ref": "examples/assist/points-policy.md#balances-and-the-ledger"
+      },
+      "oracleId": "points-ledger.balance-conservation@1",
+      "params": {},
+      "assumptions": [
+        "Opening balances come from the engine-owned initial fixture."
+      ],
+      "requiredEvidence": [
+        "before/after projection",
+        "action",
+        "result"
+      ]
+    }
+  ]
+}

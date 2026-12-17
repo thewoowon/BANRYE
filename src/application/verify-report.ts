@@ -76,7 +76,7 @@ export function buildReport(args: {
   readonly target: TargetEntry;
   readonly budget: Budget;
   readonly explorerKind: ExplorerKind;
-  readonly authority: { readonly authoritative: readonly AuthoritativeRule[]; readonly unapproved: readonly unknown[] };
+  readonly authority: { readonly authoritative: readonly AuthoritativeRule[]; readonly unapproved: readonly unknown[]; readonly reasons?: ReadonlyMap<string, string> };
   readonly ruleStats: ReadonlyMap<string, RuleStats>;
   readonly executed: readonly ExecutedTrial[];
   readonly plannedTargeted: number;
@@ -95,6 +95,7 @@ export function buildReport(args: {
     const stats = args.ruleStats.get(rule.id);
     const counts = stats?.all ?? zero();
     const findingId = findingIdsByRule.get(rule.id);
+    const approvalNote = stats ? undefined : args.authority.reasons?.get(rule.id);
     return {
       ruleId: rule.id,
       version: rule.version,
@@ -108,10 +109,14 @@ export function buildReport(args: {
       counts,
       byStrategy: { targeted: stats?.targeted ?? zero(), seeded: stats?.seeded ?? zero() },
       findingIds: findingId !== undefined ? [findingId] : [],
+      ...(approvalNote !== undefined ? { approvalNote } : {}),
     };
   });
   const approvedStatuses = rules.filter((r) => r.status !== 'unapproved').map((r) => r.status);
-  const { exitCode, outcome } = decideExit(executionStatus, approvedStatuses);
+  // A rule marked approved but not judged (its approval no longer covers its content) is an unverified area that
+  // its approver expected to be checked: incomplete coverage, never a clean run (ADR-0020). Drafts stay neutral.
+  const staleApprovals = rules.filter((r) => r.status === 'unapproved' && r.approval === 'approved').map((r) => r.ruleId);
+  const { exitCode, outcome } = decideExit(executionStatus, approvedStatuses, staleApprovals.length);
 
   const errors: Report['errors'] = [];
   for (const { plan, record } of executed) {
@@ -161,6 +166,9 @@ export function buildReport(args: {
           : []),
         'Trials run one at a time. Concurrency is exercised only through concurrent batch actions where the domain contract defines them (points-ledger v2: at most 4 operations per batch, judged by the serializable oracle); other races are not covered.',
         'Only approved rules in this specification pack are judged; unapproved rules are listed but not evaluated.',
+        ...(staleApprovals.length > 0
+          ? [`Rule(s) ${staleApprovals.join(', ')} are marked approved but were not judged: their content changed after approval (approvalRecord.ruleHash does not match). Re-approval is required; until then this run cannot be clean.`]
+          : []),
         'Minimized traces are locally minimal (single-deletion / listed simplifications), not globally minimal.',
         'Oracles judge the domain projection reported by the adapter; state outside the projection is not observed.',
       ],

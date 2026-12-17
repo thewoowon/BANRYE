@@ -104,6 +104,27 @@ describe('architecture boundaries (G13 code inspection)', () => {
     }
   });
 
+  it('model assistance (ADR-0020) is pure and reached only from propose, spec review and the CLI', async () => {
+    // Pure: no file system, network or process access; its only engine dependencies are contracts and validation.
+    for (const file of await sourceFiles('src/assist')) {
+      for (const spec of await imports(file)) {
+        const mod = resolvedModule(file, spec);
+        const ok = mod === 'zod' || mod.startsWith('src/core/') || mod.startsWith('src/assist/') || mod === 'src/domains/domain-pack.js' || mod === 'src/oracle/registry.js' || mod === 'src/specification/schema.js';
+        expect(ok, `${file} imports ${spec}`).toBe(true);
+      }
+    }
+    // The deterministic verification path (verify, replay, benchmark, oracles, harness...) never reaches a model.
+    const ASSIST_USERS = new Set(['src/application/propose.ts', 'src/application/spec-review.ts', 'src/cli/main.ts']);
+    for (const file of await sourceFiles('src')) {
+      if (file.startsWith('src/assist/')) continue;
+      for (const spec of await imports(file)) {
+        const mod = resolvedModule(file, spec);
+        const reachesAssist = mod.startsWith('src/assist/') || mod === 'src/application/propose.js' || mod === 'src/application/spec-review.js';
+        if (reachesAssist) expect(ASSIST_USERS.has(file), `${file} imports ${spec}`).toBe(true);
+      }
+    }
+  });
+
   it('no residual "verifier" branding in engine identifiers', async () => {
     for (const file of [...(await sourceFiles('src')), 'package.json']) {
       const text = await readFile(join(ROOT, file), 'utf8');

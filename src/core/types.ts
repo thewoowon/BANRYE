@@ -18,6 +18,11 @@ export interface ApprovalRecord {
   readonly date: string;
   /** What the approval covers, e.g. "synthetic fixture test contract only". */
   readonly scope: string;
+  /**
+   * Canonical hash of the approved rule content (ADR-0020, `ruleContentHash`). When present the approval
+   * covers exactly that content: any later edit makes the rule unapproved. Absent in legacy records.
+   */
+  readonly ruleHash?: string;
 }
 
 export interface Rule {

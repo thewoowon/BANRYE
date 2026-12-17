@@ -6,7 +6,7 @@ import type { AnyDomainPack } from '../domains/domain-pack.js';
 
 export const SPEC_SCHEMA_VERSION = 'banrye.spec/v1';
 
-const identifier = z
+export const identifier = z
   .string()
   .min(1)
   .max(64)
@@ -22,7 +22,12 @@ const ruleSchema = z
     statement: z.string().min(1).max(2000),
     approval: z.enum(['draft', 'approved', 'rejected']),
     approvalRecord: z
-      .strictObject({ by: z.string().min(1).max(200), date: isoDate, scope: z.string().min(1).max(500) })
+      .strictObject({
+        by: z.string().min(1).max(200),
+        date: isoDate,
+        scope: z.string().min(1).max(500),
+        ruleHash: z.string().regex(/^sha256:[0-9a-f]{64}$/, 'must be a sha256: content hash').optional(),
+      })
       .optional(),
     source: z.strictObject({ kind: z.enum(['human', 'document', 'inferred']), ref: z.string().min(1).max(500) }),
     oracleId: z.string().min(1).max(128),

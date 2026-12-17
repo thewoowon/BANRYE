@@ -30,7 +30,7 @@ export function renderSummary(manifest: Manifest, report: Report, findings: read
   lines.push('## Rules', '', '| Rule | Status | Exercised checks | Violations (targeted / seeded) | Inconclusive | Trials exercising |', '|---|---|---|---|---|---|');
   for (const r of report.rules) {
     lines.push(
-      `| ${r.ruleId} ${r.title} | ${STATUS_LABEL[r.status] ?? r.status} | ${r.exercisedChecks} | ${r.byStrategy.targeted.violated} / ${r.byStrategy.seeded.violated} | ${r.counts.inconclusive} | ${r.trialsExercising} |`,
+      `| ${r.ruleId} ${r.title} | ${STATUS_LABEL[r.status] ?? r.status}${r.approvalNote !== undefined ? ` — ${r.approvalNote}` : ''} | ${r.exercisedChecks} | ${r.byStrategy.targeted.violated} / ${r.byStrategy.seeded.violated} | ${r.counts.inconclusive} | ${r.trialsExercising} |`,
     );
   }
   lines.push('', `Approved rules exercised: ${report.coverage.approvedRulesExercised} / ${report.coverage.approvedRules}. Unapproved rules: ${report.coverage.unapprovedRules}.`);

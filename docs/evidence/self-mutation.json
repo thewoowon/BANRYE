@@ -1,12 +1,12 @@
 {
-  "date": "2026-12-16T07:21:39.611Z",
+  "date": "2026-12-17T06:58:53.978Z",
   "results": [
     {
       "id": "M01",
       "description": "INV-002 oracle ignores state change on replay",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "21 tests failed"
+      "detail": "23 tests failed"
     },
     {
       "id": "M02",
@@ -55,7 +55,7 @@
       "description": "exit policy forgets incomplete coverage",
       "file": "src/application/outcome.ts",
       "status": "killed",
-      "detail": "3 tests failed"
+      "detail": "5 tests failed (pattern retargeted after the ADR-0020 exit change; this mutant re-run alone on 2026-12-17T06:59:35.193Z)"
     },
     {
       "id": "M09",
@@ -66,17 +66,17 @@
     },
     {
       "id": "M10",
-      "description": "draft rules become authoritative",
+      "description": "draft rules become authoritative (retargeted to approvalGap, ADR-0020)",
       "file": "src/oracle/registry.ts",
       "status": "killed",
-      "detail": "3 tests failed"
+      "detail": "5 tests failed"
     },
     {
       "id": "M11",
       "description": "canonical JSON stops sorting keys",
       "file": "src/core/canonical-json.ts",
       "status": "killed",
-      "detail": "8 tests failed"
+      "detail": "12 tests failed"
     },
     {
       "id": "M12",
@@ -377,7 +377,7 @@
       "description": "evidence records absolute input paths",
       "file": "src/application/environment.ts",
       "status": "killed",
-      "detail": "4 tests failed"
+      "detail": "11 tests failed"
     },
     {
       "id": "M56",
@@ -614,6 +614,293 @@
       "id": "M89",
       "description": "rewards guidance: no guard-boundary amounts",
       "file": "src/domains/rewards/guidance.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M90",
+      "description": "PL-001 conservation check disabled",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M91",
+      "description": "PL-002 extra ledger entries accepted",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M92",
+      "description": "PL-003 lower bound dropped (use of 0 or less accepted)",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M93",
+      "description": "PL-004 rate earn rounds up",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M94",
+      "description": "PL-004 zero-point earn treated as valid",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M95",
+      "description": "PL-005 rejected mutation ignored",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M96",
+      "description": "PL-006 stamp-mode store acceptance ignored",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M97",
+      "description": "PL-007 foreign ledger entries ignored",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M98",
+      "description": "PL-008 summary cap ignored",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M99",
+      "description": "PL-009 only the submitted order is tried",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M100",
+      "description": "PL-009 reported balances not compared",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M101",
+      "description": "PL-009 final balances not compared",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M102",
+      "description": "PL-009 appended ledger entries not compared",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M103",
+      "description": "PL-009 failures accepted when not allowed",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M104",
+      "description": "PL-009 failed operations replayed as if submitted",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M105",
+      "description": "PL-009 recent summaries not compared",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M106",
+      "description": "PL-009 replay lets a use exceed the balance",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M107",
+      "description": "batch results dropped by opsOf (PL-006/PL-007 ignore concurrent operations)",
+      "file": "src/domains/points-ledger/oracles.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M108",
+      "description": "target log never captured for a violating trial",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M109",
+      "description": "target log captured after close (container pod may be gone)",
+      "file": "src/harness/trial-runner.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M110",
+      "description": "container pod torn down without a last log read",
+      "file": "src/runner/container-target.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M111",
+      "description": "container log streams concatenated instead of merged by timestamp",
+      "file": "src/runner/logs.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M112",
+      "description": "container log cut keeps the oldest output",
+      "file": "src/runner/logs.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M113",
+      "description": "failed log capture silently dropped from the index",
+      "file": "src/application/target-logs.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M114",
+      "description": "finding replay log not kept",
+      "file": "src/application/finding.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M115",
+      "description": "approval content binding not checked (edited approved rule stays authoritative)",
+      "file": "src/oracle/registry.ts",
+      "status": "killed",
+      "detail": "10 tests failed"
+    },
+    {
+      "id": "M116",
+      "description": "rule content hash omits params (parameter edits keep the approval)",
+      "file": "src/core/rule-hash.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
+    },
+    {
+      "id": "M117",
+      "description": "replay re-checks the content binding against a partial rule (bound findings cannot replay)",
+      "file": "src/application/replay.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M118",
+      "description": "spec approve writes an unbound approval record",
+      "file": "src/application/spec-review.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M119",
+      "description": "proposal schema accepts unknown keys (approval fields from the model)",
+      "file": "src/assist/proposals.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
+    },
+    {
+      "id": "M120",
+      "description": "proposal grounding not checked (invented quotes accepted)",
+      "file": "src/assist/proposals.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M121",
+      "description": "proposal may reuse an existing rule id",
+      "file": "src/assist/proposals.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
+    },
+    {
+      "id": "M122",
+      "description": "control characters accepted in model text",
+      "file": "src/assist/proposals.ts",
+      "status": "killed",
+      "detail": "4 tests failed"
+    },
+    {
+      "id": "M123",
+      "description": "document delimiters not neutralised in the prompt",
+      "file": "src/assist/prompt.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M124",
+      "description": "adoption accepts stale documents",
+      "file": "src/application/spec-review.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M125",
+      "description": "adoption does not check the answer hash",
+      "file": "src/application/spec-review.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M126",
+      "description": "adopted proposal not marked draft",
+      "file": "src/assist/proposals.ts",
+      "status": "killed",
+      "detail": "6 tests failed"
+    },
+    {
+      "id": "M127",
+      "description": "egress approval not required for a network provider",
+      "file": "src/application/propose.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M128",
+      "description": "worst-case cost not checked before the call",
+      "file": "src/application/propose.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M129",
+      "description": "request size not checked before the call",
+      "file": "src/application/propose.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M130",
+      "description": "rule edited after approval does not affect the exit code (run looks clean)",
+      "file": "src/application/verify-report.ts",
       "status": "killed",
       "detail": "1 tests failed"
     },

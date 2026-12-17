@@ -1,4 +1,4 @@
-# Safety and limitations (M1–M3)
+# Safety and limitations (M1–M4)
 
 ## Execution policy
 - Only repository-owned, reviewed synthetic fixtures run, in process. **This is not a security sandbox.**
@@ -23,6 +23,20 @@
   Desktop adds a VM). Engine access to the docker daemon is root-equivalent on the host. No service
   networks (a target's database must be inside its image). Only HTTP/JSON adapters. Real Pointo runs
   additionally need its synthetic-data test environment and the owner's spec workshop (not done).
+
+## Model assistance (M4, ADR-0020)
+- A model may only propose draft rules that bind existing oracles. It cannot approve, edit existing rules,
+  supply code or affect verdicts; `verify`, `replay` and `benchmark` never call a model (architecture test).
+- Documents given to a model are untrusted. Delimiting and neutralising them in the prompt mitigates
+  prompt injection but does not prevent it; the guarantee is structural (drafts need a named approver).
+- Validation accepts proposals that are well-formed and grounded in a quote; it cannot tell whether the
+  chosen oracle or parameters capture the requirement. Review stays a human responsibility.
+- Approvals written before ADR-0020 are not content-bound: an edit to such a rule keeps its approval.
+  Rebind them with `banrye spec approve`.
+- Only the `mock:` provider exists. No real model has been called; proposal quality from real models is
+  unmeasured. A network provider needs network access, a credential, the owner's authorization and an ADR.
+  When one exists, the documents listed and the spec's rule ids, titles and oracle ids leave the machine;
+  `request.json` records exactly what was sent.
 
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
