@@ -93,6 +93,17 @@ Evidence is never edited. `history` compares what each run recorded with the eng
 content, spec, domain contract and lockfile as they are now. With `--spec` and `--target` it shows, for every
 rule, the latest evidence that still applies to that rule's current content.
 
+## Local UI and Korean reports (M5, ADR-0026)
+
+```bash
+pnpm banrye ui                      # prints http://127.0.0.1:<port>/#token=…; open it in a browser
+pnpm banrye report --run .banrye/runs/<run-id>            # Korean report (--lang en for English)
+```
+
+Select a target and spec, read the plan, then run or cancel. You can inspect and replay findings, export the
+report, and compare runs. Everything stays on this machine, on 127.0.0.1 only. Reports carry no score or
+certification.
+
 ## What a run means
 
 - `violation_observed` — an approved rule's oracle reported a violation; a finding with original and
@@ -117,6 +128,7 @@ src/targets/         static allowlist of fixtures + approved container targets (
 src/runner/          isolated container runner: docker flags, approval, manifest, JSON Lines protocol
 runner/shim/         trusted HTTP adapter shim (Python stdlib) run next to the target container
 examples/            example container targets (rewards-http: correct + duplicate-credit)
+src/ui/              local UI server (127.0.0.1, session token; ADR-0026); page in ui/
 src/assist/          model assistance (pure): provider contract, prompt, answer validation (ADR-0020)
 src/application/     verify / replay / inspect / propose / spec review use cases, exit policy, provenance
 src/cli/             argument parsing and output

@@ -20,6 +20,10 @@ import { explainFinding } from '../application/explain.js';
 import { adoptProposals, adoptScenarios, approveRules } from '../application/spec-review.js';
 import { loadScenarioPack } from '../specification/scenario-pack.js';
 import { readHistory } from '../application/history.js';
+import { startUi } from '../ui/server.js';
+import { renderKoreanReport } from '../evidence/summary-ko.js';
+import { renderSummary } from '../evidence/summary.js';
+import { findingSchema, manifestSchema, reportSchema, type Finding, type Manifest, type Report } from '../evidence/schemas.js';
 import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
 import { canonicalHash } from '../core/canonical-json.js';
@@ -53,6 +57,8 @@ Usage:
   banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
   banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
   banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
+  banrye report  --run <run-dir> [--lang ko|en]      report for people (Korean by default); report.json stays authoritative
+  banrye ui      [--port N] [--out DIR]               local UI on 127.0.0.1 (session token in the printed address)
   banrye --help | --version
 
 Targets:
@@ -81,7 +87,7 @@ Exit codes (verify):
   3 configuration or internal error
   precedence: 3 > 2 (partial/blocked) > 1 > 2 (incomplete coverage) > 0
 Exit codes (replay): 1 reproduced, 0 not reproduced, 2 blocked, 3 invalid input
-Exit codes (audit):  0 integrity verified, 1 integrity problems, 3 invalid input
+Exit codes (audit, report):  0 integrity verified, 1 integrity problems, 3 invalid input
 
 benchmark (exploratory comparison on a repository-owned defect suite):
   --suite PATH             suite file                            (default benchmarks/suites/public.json)
@@ -140,6 +146,8 @@ const OPTIONS = {
   finding: { type: 'string' },
   trace: { type: 'string' },
   run: { type: 'string' },
+  port: { type: 'string' },
+  lang: { type: 'string' },
   suite: { type: 'string' },
   seeds: { type: 'string' },
   comparators: { type: 'string' },
@@ -237,6 +245,10 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await historyCommand(values, io, json, emitJson);
       case 'explain':
         return await explainCommand(values, io, json, emitJson);
+      case 'report':
+        return await reportCommand(values, io);
+      case 'ui':
+        return await uiCommand(values, io);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -621,6 +633,40 @@ async function auditCommand(values: Values, io: CliIO, json: boolean, emitJson: 
     for (const issue of result.issues) io.stdout(`  ${issue.path}: ${issue.problem}\n`);
   }
   return result.ok ? 0 : 1;
+}
+
+/** `banrye report --run <dir> [--lang ko|en]` (ADR-0026): the run's report for people; report.json stays authoritative. */
+async function reportCommand(values: Values, io: CliIO): Promise<number> {
+  const runDir = resolve(io.cwd, requireOption(values, 'run'));
+  const lang = values.lang ?? 'ko';
+  if (lang !== 'ko' && lang !== 'en') throw new ConfigError('--lang must be ko or en');
+  const audit = await auditRun(runDir);
+  let manifest: Manifest;
+  let report: Report;
+  const findings: Finding[] = [];
+  try {
+    manifest = manifestSchema.parse(await readJsonFile(join(runDir, 'manifest.json')));
+    report = reportSchema.parse(await readJsonFile(join(runDir, 'report.json')));
+    for (const f of report.findings) findings.push(findingSchema.parse(await readJsonFile(join(runDir, f.path))));
+  } catch (error) {
+    throw new ConfigError(`cannot read run ${runDir}: ${describeError(error)}`);
+  }
+  io.stdout(lang === 'ko' ? renderKoreanReport(manifest, report, findings, audit) : renderSummary(manifest, report, findings));
+  return audit.ok ? 0 : 1;
+}
+
+/** `banrye ui [--port N] [--out DIR]` (ADR-0026): local UI on 127.0.0.1 until interrupted. */
+async function uiCommand(values: Values, io: CliIO): Promise<number> {
+  const port = values.port === undefined ? 0 : Number(values.port);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new ConfigError('--port must be an integer in 0..65535');
+  const ui = await startUi({ root: findPackageRoot(), outputRoot: resolve(io.cwd, values.out ?? '.banrye'), domains: DOMAINS, resolveTarget, port });
+  io.stdout(`BANRYE UI (127.0.0.1 only; the token in this address is the session key — do not share it):\n  ${ui.url}\nCtrl+C to stop.\n`);
+  await new Promise<void>((done) => {
+    process.once('SIGINT', done);
+    process.once('SIGTERM', done);
+  });
+  await ui.close();
+  return 0;
 }
 
 function isEntryPoint(): boolean {

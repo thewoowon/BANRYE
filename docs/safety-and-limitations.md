@@ -1,4 +1,4 @@
-# Safety and limitations (M1–M4)
+# Safety and limitations (M1–M5)
 
 ## Execution policy
 - Only repository-owned, reviewed synthetic fixtures run, in process. **This is not a security sandbox.**
@@ -64,6 +64,18 @@
 - Cost counts only the proposals the pack's scenarios name; discarded attempts and human review time are not
   visible to the benchmark. Mock-provider tokens are engine estimates, and the cost is 0 USD by construction.
 - Scenario packs are refused in held-out runs, so held-out evidence never includes A-pack/C-pack.
+
+## Local UI (M5, ADR-0026)
+- The server listens on 127.0.0.1 only. It requires the session token (from the printed address) on every API
+  call, refuses foreign `Host` headers, cross-origin POSTs and non-JSON POSTs, and caps bodies at 64 KiB. Paths
+  must stay inside the package root.
+- Anyone who has the printed address, or who controls the local user account, can start runs and read evidence.
+  There are no accounts and no remote access. Do not expose the port (for example through port forwarding or a
+  reverse proxy).
+- The page renders evidence as text, never as HTML, under a strict content security policy. A malicious target
+  string is shown, not executed.
+- The UI computes no verdicts or scores. It shows `report.json`, findings and the audit as recorded.
+- Progress is polled, not streamed. Only one verification runs at a time.
 
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
