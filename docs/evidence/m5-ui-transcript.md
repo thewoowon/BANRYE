@@ -1,6 +1,6 @@
 # M5 slice 1 evidence transcript (ADR-0026)
 
-Generated: 2026-12-17T13:33:17Z by scripts/m5-ui-evidence.sh. `banrye ui --out .banrye/m5-ui-20261217T133317Z` printed:
+Generated: 2026-12-17T22:22:56Z by scripts/m5-ui-evidence.sh. `banrye ui --out .banrye/m5-ui-20261217T222256Z` printed:
 
 ```
 BANRYE UI (127.0.0.1 only; the token in this address is the session key — do not share it):
@@ -58,30 +58,30 @@ HTTP **200** (expected 200)
 
 ### POST /api/jobs (start)
 ```
-{"jobId":"0e423d45","status":"running","startedAt":"2026-12-17T13:33:17.940Z","target":"fixture:rewards:duplicate-credit","spec":"rewards-synthetic@0.2.0","progress":[],"cancelRequested":false,"result":null,"error":null}
+{"jobId":"e4799227","status":"running","startedAt":"2026-12-17T22:22:56.777Z","target":"fixture:rewards:duplicate-credit","spec":"rewards-synthetic@0.2.0","progress":[],"cancelRequested":false,"result":null,"error":null}
 ```
 HTTP **202** (expected 202)
 
 ### GET /api/jobs/current (after it finished)
 ```
-{"job":{"jobId":"0e423d45","status":"finished","startedAt":"2026-12-17T13:33:17.940Z","target":"fixture:rewards:duplicate-credit","spec":"rewards-synthetic@0.2.0","progress":["run run-20261217T133317940Z-d392013b: target=fixture:rewards:duplicate-credit spec=rewards-synthetic@0.2.0 seed=42","T0001 (T01-earn-replay): violated INV-002","T0010 (T10-idempotency-conflict): violated INV-003","T0013 (T13-rejection-does-not-bind-key): violated INV-003","T0025 (seeded#1): violated INV-002","T0047 (seeded#23): violated INV-002","T0053 (seeded#29): violated INV-002","T0060 (seeded#36): violated INV-002","T0068 (seeded#44): violated INV-002","T0069 (seeded#45): violated INV-002","T0070 (seeded#46): violated INV-002","T0076 (seeded#52): violated INV-002","T0085 (seeded#61): violated INV-003","T0094 (seeded#70): violated INV-002","T0096 (seeded#72): violated INV-002","T0098 (seeded#74): violated INV-002","F01-INV-002: shrinking T0001 (2 steps)","F01-INV-002: 2 -> 2 actions (locally_minimal), replay reproduced","F02-INV-003: shrinking T0010 (2 steps)","F02-INV-003: 2 -> 2 actions (locally_minimal), replay reproduced"],"cancelRequested":false,"result":{"runId":"run-20261217T133317940Z-d392013b","runDir":"<root>/.banrye/m5-ui-20261217T133317Z/runs/run-20261217T133317940Z-d392013b","exitCode":1,"outcome":"violations_observed","executionStatus":"completed"},"error":null}}
+{"job":{"jobId":"e4799227","status":"finished","startedAt":"2026-12-17T22:22:56.777Z","target":"fixture:rewards:duplicate-credit","spec":"rewards-synthetic@0.2.0","progress":["run run-20261217T222256777Z-3b714389: target=fixture:rewards:duplicate-credit spec=rewards-synthetic@0.2.0 seed=42","T0001 (T01-earn-replay): violated INV-002","T0010 (T10-idempotency-conflict): violated INV-003","T0013 (T13-rejection-does-not-bind-key): violated INV-003","T0025 (seeded#1): violated INV-002","T0047 (seeded#23): violated INV-002","T0053 (seeded#29): violated INV-002","T0060 (seeded#36): violated INV-002","T0068 (seeded#44): violated INV-002","T0069 (seeded#45): violated INV-002","T0070 (seeded#46): violated INV-002","T0076 (seeded#52): violated INV-002","T0085 (seeded#61): violated INV-003","T0094 (seeded#70): violated INV-002","T0096 (seeded#72): violated INV-002","T0098 (seeded#74): violated INV-002","F01-INV-002: shrinking T0001 (2 steps)","F01-INV-002: 2 -> 2 actions (locally_minimal), replay reproduced","F02-INV-003: shrinking T0010 (2 steps)","F02-INV-003: 2 -> 2 actions (locally_minimal), replay reproduced"],"cancelRequested":false,"result":{"runId":"run-20261217T222256777Z-3b714389","runDir":"<root>/.banrye/m5-ui-20261217T222256Z/runs/run-20261217T222256777Z-3b714389","exitCode":1,"outcome":"violations_observed","executionStatus":"completed","terminationReason":"planned_trials_completed"},"error":null}}
 ```
 
-### GET /api/runs/run-20261217T133317940Z-d392013b (audit, report, findings)
+### GET /api/runs/run-20261217T222256777Z-3b714389 (audit, report, findings)
 ```
-{"audit":{"runDir":"<root>/.banrye/m5-ui-20261217T133317Z/runs/run-20261217T133317940Z-d392013b","ok":true,"checkedArtifacts":4,"issues":[]},"manifest":{"schemaVersion":"banrye.manifest/v2","runId":"run-20261217T133317940Z-d392013b","engine":{"name":"banrye","version":"0.1.0","codeHash":"sha256:15eedfddb8b9176f694e769da3b985d3b69d4af2be8bc3cd0c691753afe7694d","codeRoot":"dist/src"},"startedAt":"2026-12-17T13:33:17.940Z","finishedAt":"2026-12-17T13:33:18.026Z","target":{"ref":"fixture:rewards:duplicate-credit","id":"rewards","domain":"rewards","variant":"duplicate-credit","description":"Seeded defect: earn retries bypass idempotency.","execution":"in-process-trusted-fixture","contentHash":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","sourceFiles":[{"path":"fixtures/rewards/service.ts","sha256":"sha256:9eddab431b94911b8e4746aed466ab9f7a1e80713d4781b6c7be4d3ef762b699"},{"path":"fixtures/rewards/adapter.ts","sha256":"sha256:08f3fe72cb15fc013623931b3e5d4633037e9fe3fc5f81722d45b3ba106333ed"},{"path":"fixtures/rewards/variants/duplicate-credit.ts","sha256":"sha256:1311afc75c38a6ce3b4a36540ac8192a332aa85ca1fbcbca377190145ccef6a3"}]},"repository":{"gitHead":"f5f486c0053df78a04b0dc8ece68ad6663d13f8e","dirty":"unknown","note":"git metadata is read from .git files without spawning git; dirty state is not computed. Target identity is the content hash."},"spec":{"path":"fixtures/rewards/spec.json","id":"rewards-synthetic","version":"0.2.0"
+{"audit":{"runDir":"<root>/.banrye/m5-ui-20261217T222256Z/runs/run-20261217T222256777Z-3b714389","ok":true,"checkedArtifacts":4,"issues":[]},"manifest":{"schemaVersion":"banrye.manifest/v2","runId":"run-20261217T222256777Z-3b714389","engine":{"name":"banrye","version":"0.1.0","codeHash":"sha256:3a2558607d6c76db13886a9dca3c45c5ae4f5a80895d9d10448d9adfc9df682e","codeRoot":"dist/src"},"startedAt":"2026-12-17T22:22:56.777Z","finishedAt":"2026-12-17T22:22:56.888Z","target":{"ref":"fixture:rewards:duplicate-credit","id":"rewards","domain":"rewards","variant":"duplicate-credit","description":"Seeded defect: earn retries bypass idempotency.","execution":"in-process-trusted-fixture","contentHash":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","sourceFiles":[{"path":"fixtures/rewards/service.ts","sha256":"sha256:9eddab431b94911b8e4746aed466ab9f7a1e80713d4781b6c7be4d3ef762b699"},{"path":"fixtures/rewards/adapter.ts","sha256":"sha256:08f3fe72cb15fc013623931b3e5d4633037e9fe3fc5f81722d45b3ba106333ed"},{"path":"fixtures/rewards/variants/duplicate-credit.ts","sha256":"sha256:1311afc75c38a6ce3b4a36540ac8192a332aa85ca1fbcbca377190145ccef6a3"}]},"repository":{"gitHead":"f8fc9680fb6d7094669f16e47ac31d36a7bef217","dirty":"unknown","note":"git metadata is read from .git files without spawning git; dirty state is not computed. Target identity is the content hash."},"spec":{"path":"fixtures/rewards/spec.json","id":"rewards-synthetic","version":"0.2.0"
 ```
 HTTP **200** (expected 200)
 
-### POST /api/runs/run-20261217T133317940Z-d392013b/findings/F01-INV-002/replay
+### POST /api/runs/run-20261217T222256777Z-3b714389/findings/F01-INV-002/replay
 ```
-{"replayDir":"<root>/.banrye/m5-ui-20261217T133317Z/replays/replay-20261217T133318155Z-10d707e6","exitCode":1,"result":{"state":"reproduced","freshSession":true,"trialStatus":"stopped_on_violation","sameRuleViolated":true,"sameStepIndex":true,"observationsIdentical":true,"observationsHash":"sha256:456011eb32799db650f7f79b69eb7a34a2516fbafabd8b192d3c7c0a0aaa8d9b","detail":"INV-002 violated again at step 1; observations identical"},"compatibility":[{"field":"engine.version","recorded":"0.1.0","current":"0.1.0","match":true},{"field":"engine.codeHash","recorded":"sha256:15eedfddb8b9176f694e769da3b985d3b69d4af2be8bc3cd0c691753afe7694d","current":"sha256:15eedfddb8b9176f694e769da3b985d3b69d4af2be8bc3cd0c691753afe7694d","match":true},{"field":"domain.contractVersion","recorded":"rewards@2","current":"rewards@2","match":true},{"field":"target.contentHash","recorded":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","current":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","match":true},{"field":"rule.oracleId","recorded":"rewards.idempotent-replay@1","current":"rewards.idempotent-replay@1","match":true},{"field":"initialStateHash","recorded":"sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940","current":"sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940","match":true}]}
+{"replayDir":"<root>/.banrye/m5-ui-20261217T222256Z/replays/replay-20261217T222257077Z-c073be4f","exitCode":1,"result":{"state":"reproduced","freshSession":true,"trialStatus":"stopped_on_violation","sameRuleViolated":true,"sameStepIndex":true,"observationsIdentical":true,"observationsHash":"sha256:456011eb32799db650f7f79b69eb7a34a2516fbafabd8b192d3c7c0a0aaa8d9b","detail":"INV-002 violated again at step 1; observations identical"},"compatibility":[{"field":"engine.version","recorded":"0.1.0","current":"0.1.0","match":true},{"field":"engine.codeHash","recorded":"sha256:3a2558607d6c76db13886a9dca3c45c5ae4f5a80895d9d10448d9adfc9df682e","current":"sha256:3a2558607d6c76db13886a9dca3c45c5ae4f5a80895d9d10448d9adfc9df682e","match":true},{"field":"domain.contractVersion","recorded":"rewards@2","current":"rewards@2","match":true},{"field":"target.contentHash","recorded":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","current":"sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918","match":true},{"field":"rule.oracleId","recorded":"rewards.idempotent-replay@1","current":"rewards.idempotent-replay@1","match":true},{"field":"initialStateHash","recorded":"sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940","current":"sha256:c61de88b6a5219a3c751bb97c9bb6d1f481b4c3a81bf1458e1fb84c033bfd940","match":true}]}
 ```
 HTTP **200** (expected 200)
 
-### GET /api/runs/run-20261217T133317940Z-d392013b/report?lang=ko (download)
+### GET /api/runs/run-20261217T222256777Z-3b714389/report?lang=ko (download)
 ```
-# BANRYE 검증 보고서 — run-20261217T133317940Z-d392013b
+# BANRYE 검증 보고서 — run-20261217T222256777Z-3b714389
 
 > 위반이 관찰되지 않았다는 것은 결함이 없다는 증명이 아닙니다. 모든 결과는 기록된 대상·명세·예산 범위 안에서만 의미가 있습니다. 이 보고서는 인증서가 아니며 점수를 매기지 않습니다. 기준 기록은 `report.json`입니다.
 
@@ -93,9 +93,9 @@ HTTP **200** (expected 200)
 
 - 대상: `fixture:rewards:duplicate-credit` — Seeded defect: earn retries bypass idempotency. (내용 해시 sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918)
 - 명세: `rewards-synthetic@0.2.0` (sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97)
-- 엔진: banrye 0.1.0 (코드 sha256:15eedfddb8b9176f694e769da3b985d3b69d4af2be8bc3cd0c691753afe7694d), Node v22.17.1
+- 엔진: banrye 0.1.0 (코드 sha256:3a2558607d6c76db13886a9dca3c45c5ae4f5a80895d9d10448d9adfc9df682e), Node v22.17.1
 - 예산: seed 42, 시행 최대 100, 시행당 행동 최대 20, 시간 30000 ms, 축소 시도 최대 200
-- 시작 2026-12-17T13:33:17.940Z, 걸린 시간 86 ms
+- 시작 2026-12-17T22:22:56.777Z, 걸린 시간 111 ms
 
 ## 결과
 
@@ -107,15 +107,15 @@ HTTP **200** (expected 200)
 ## 규칙별 결과
 
 | 규칙 | 상태 | 판정된 검사 | 위반 (표적 / 탐색) | 판정 불가 |
-|---|---|
+|---|---
 ```
 HTTP **200** (expected 200)
 
 ## CLI
 
-### `banrye report --run .banrye/m5-ui-20261217T133317Z/runs/run-20261217T133317940Z-d392013b`
+### `banrye report --run .banrye/m5-ui-20261217T222256Z/runs/run-20261217T222256777Z-3b714389`
 ```
-# BANRYE 검증 보고서 — run-20261217T133317940Z-d392013b
+# BANRYE 검증 보고서 — run-20261217T222256777Z-3b714389
 
 > 위반이 관찰되지 않았다는 것은 결함이 없다는 증명이 아닙니다. 모든 결과는 기록된 대상·명세·예산 범위 안에서만 의미가 있습니다. 이 보고서는 인증서가 아니며 점수를 매기지 않습니다. 기준 기록은 `report.json`입니다.
 
@@ -127,9 +127,9 @@ HTTP **200** (expected 200)
 
 - 대상: `fixture:rewards:duplicate-credit` — Seeded defect: earn retries bypass idempotency. (내용 해시 sha256:3d0958077e9a80a1cbdf366eade7874d71a43e8647e4f564a51f5d6543388918)
 - 명세: `rewards-synthetic@0.2.0` (sha256:06155b251db8dafaf3cca93bb0a859f5e476322df5f6c89a1d7f85f2b4350b97)
-- 엔진: banrye 0.1.0 (코드 sha256:15eedfddb8b9176f694e769da3b985d3b69d4af2be8bc3cd0c691753afe7694d), Node v22.17.1
+- 엔진: banrye 0.1.0 (코드 sha256:3a2558607d6c76db13886a9dca3c45c5ae4f5a80895d9d10448d9adfc9df682e), Node v22.17.1
 - 예산: seed 42, 시행 최대 100, 시행당 행동 최대 20, 시간 30000 ms, 축소 시도 최대 200
-- 시작 2026-12-17T13:33:17.940Z, 걸린 시간 86 ms
+- 시작 2026-12-17T22:22:56.777Z, 걸린 시간 111 ms
 
 ## 결과
 

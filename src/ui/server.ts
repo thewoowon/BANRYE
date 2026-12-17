@@ -54,7 +54,7 @@ interface Job {
   readonly progress: string[];
   readonly controller: AbortController;
   cancelRequested: boolean;
-  result: { runId: string; runDir: string; exitCode: number; outcome: string; executionStatus: string } | null;
+  result: { runId: string; runDir: string; exitCode: number; outcome: string; executionStatus: string; terminationReason: string } | null;
   error: string | null;
 }
 
@@ -202,7 +202,7 @@ export async function startUi(options: UiOptions): Promise<UiServer> {
       }).then(
         (o) => {
           current.status = 'finished';
-          current.result = { runId: o.runId, runDir: o.runDir, exitCode: o.exitCode, outcome: o.report.outcome, executionStatus: o.report.executionStatus };
+          current.result = { runId: o.runId, runDir: o.runDir, exitCode: o.exitCode, outcome: o.report.outcome, executionStatus: o.report.executionStatus, terminationReason: o.report.terminationReason };
         },
         (error: unknown) => {
           current.status = 'failed';

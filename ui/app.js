@@ -7,12 +7,23 @@
 const TOKEN = new URLSearchParams(location.hash.slice(1)).get('token') || sessionStorage.getItem('banrye-token') || '';
 if (TOKEN) sessionStorage.setItem('banrye-token', TOKEN);
 history.replaceState(null, '', location.pathname); // keep the token out of the address bar
+// Pasting a newly printed address into an open tab changes only the fragment, which does not reload the page:
+// take the new token and reload, or every request would still carry the old one.
+window.addEventListener('hashchange', () => {
+  const fresh = new URLSearchParams(location.hash.slice(1)).get('token');
+  if (fresh) {
+    sessionStorage.setItem('banrye-token', fresh);
+    location.reload();
+  }
+});
 
 const RULE_STATUS = { violation_observed: '위반 관찰됨', no_violation_observed: '범위 내 위반 미관찰', not_exercised: '검사되지 않음', inconclusive: '판정 불가', unapproved: '미승인 (판정하지 않음)' };
 const EXEC_STATUS = { completed: '완료', partial: '부분 실행', blocked: '차단됨', error: '오류' };
 const OUTCOME = { violations_observed: '위반 관찰됨', no_violation_observed_in_scope: '범위 내 위반 미관찰', incomplete: '불완전 (검사되지 않았거나 판정 불가인 규칙 있음)', blocked: '차단됨', error: '오류' };
 const REPLAY = { reproduced: '재현됨', not_reproduced: '재현 안 됨', blocked: '차단됨', not_attempted: '시도 안 함', inconclusive: '판정 불가' };
 const FRESH = { current: '현재 유효', stale: '낡음', unverifiable: '확인 불가' };
+const TERMINATION = { planned_trials_completed: '계획한 시행을 모두 실행', aborted: '중단됨', time_budget_exhausted: '시간 예산 소진', stopped_on_first_violation: '첫 위반에서 멈춤', internal_error: '내부 오류로 멈춤', no_authoritative_rules: '승인된 규칙 없음' };
+const localTime = (iso) => new Date(iso).toLocaleString('ko-KR', { hour12: false });
 const label = (table, v) => (table[v] ? `${table[v]} (${v})` : String(v));
 const cls = (v) => (v === 'violation_observed' || v === 'violations_observed' ? 'bad' : v === 'not_exercised' || v === 'inconclusive' || v === 'incomplete' || v === 'stale' || v === 'partial' ? 'warn' : '');
 
@@ -42,6 +53,7 @@ async function api(method, path, body) {
     headers: Object.assign({ 'X-Banrye-Token': TOKEN }, payload !== undefined ? { 'Content-Type': 'application/json' } : {}),
     body: payload,
   });
+  if (res.status === 401) throw new Error('세션 토큰이 맞지 않습니다. banrye ui를 다시 시작했다면 터미널에 새로 출력된 주소(#token=… 포함)로 여세요.');
   if (res.headers.get('content-type')?.startsWith('application/json')) {
     const json = await res.json();
     if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
@@ -73,6 +85,20 @@ function request() {
   };
 }
 
+// Targets and specs belong to a domain; a spec of another domain can never run against a target, so choosing a
+// target selects a spec of its domain (the first one) unless the chosen spec already matches.
+let TARGETS = [];
+let SPECS = [];
+function matchSpec(targetId, specId) {
+  const target = TARGETS.find((t) => t.ref === $(targetId).value);
+  const spec = SPECS.find((s) => s.path === $(specId).value);
+  if (!target || (spec && spec.domain === target.domain)) return;
+  const first = SPECS.find((s) => s.domain === target.domain);
+  if (first) $(specId).value = first.path;
+}
+$('target').addEventListener('change', () => matchSpec('target', 'spec'));
+$('mapTarget').addEventListener('change', () => matchSpec('mapTarget', 'mapSpec'));
+
 async function init() {
   if (!TOKEN) {
     clear($('status'), el('span', { class: 'error' }, '세션 토큰이 없습니다. banrye ui가 출력한 주소로 다시 여세요.'));
@@ -81,8 +107,12 @@ async function init() {
   try {
     const [status, targets, specs] = await Promise.all([api('GET', '/api/status'), api('GET', '/api/targets'), api('GET', '/api/specs')]);
     clear($('status'), `엔진 banrye ${status.engine} · 증거 폴더 ${status.outputRoot}`);
-    clear($('target'), targets.fixtures.map((t) => el('option', { value: t.ref }, `${t.ref} — ${t.description}`)));
-    clear($('spec'), specs.specs.map((s) => el('option', { value: s.path }, `${s.path} (${s.id}@${s.version}, 승인 ${s.approved}/${s.rules})`)));
+    TARGETS = targets.fixtures;
+    SPECS = specs.specs;
+    for (const id of ['target', 'mapTarget']) clear($(id), TARGETS.map((t) => el('option', { value: t.ref }, `${t.ref} — ${t.description}`)));
+    for (const id of ['spec', 'mapSpec']) clear($(id), SPECS.map((s) => el('option', { value: s.path }, `${s.path} (${s.id}@${s.version}, 승인 ${s.approved}/${s.rules})`)));
+    matchSpec('target', 'spec');
+    matchSpec('mapTarget', 'mapSpec');
     if (status.job) renderJob(status.job);
     if (status.job && status.job.status === 'running') pollJob();
   } catch (e) {
@@ -144,13 +174,19 @@ async function pollJob() {
 
 function renderJob(job) {
   if (!job) return clear($('job'));
-  const head = job.status === 'running' ? `실행 중${job.cancelRequested ? ' (취소 요청됨)' : ''}…` : job.status === 'failed' ? '실패' : '끝남';
+  const running = job.status === 'running';
+  const elapsed = Math.max(0, Math.round((Date.now() - new Date(job.startedAt).getTime()) / 1000));
+  const head = running
+    ? `실행 중${job.cancelRequested ? ' (취소 요청됨)' : ''}… ${elapsed}초 경과`
+    : job.status === 'failed' ? '실패' : job.cancelRequested ? '사용자 요청으로 취소됨' : '끝남';
   const r = job.result;
   clear(
     $('job'),
     el('h3', {}, `${head} — ${job.target} · ${job.spec}`),
     job.error ? el('p', { class: 'error' }, job.error) : null,
-    r ? el('p', {}, '실행 상태 ', el('b', { class: cls(r.executionStatus) }, label(EXEC_STATUS, r.executionStatus)), ' · 결과 ', el('b', { class: cls(r.outcome) }, label(OUTCOME, r.outcome)), ` · 종료 코드 ${r.exitCode} · `, el('button', { onclick: () => { document.querySelector('nav button[data-tab="runs"]').click(); showRun(r.runId); } }, '자세히 보기')) : null,
+    r ? el('p', {}, '실행 상태 ', el('b', { class: cls(r.executionStatus) }, label(EXEC_STATUS, r.executionStatus)), ` — ${label(TERMINATION, r.terminationReason)} · 결과 `, el('b', { class: cls(r.outcome) }, label(OUTCOME, r.outcome)), ` · 종료 코드 ${r.exitCode} · `, el('button', { onclick: () => { document.querySelector('nav button[data-tab="runs"]').click(); showRun(r.runId); } }, '자세히 보기')) : null,
+    r && job.cancelRequested ? el('p', { class: 'hint' }, '취소 전까지 실행한 시행의 결과와 증거는 그대로 기록되었습니다. 나머지 시행은 실행하지 않았으므로 결과는 "부분 실행"입니다.') : null,
+    el('p', { class: 'hint' }, running ? '엔진 진행 기록 (영문). 탐색 시행은 위반이 관찰될 때만 한 줄씩 남습니다.' : '엔진 진행 기록 (영문)'),
     el('pre', {}, job.progress.join('\n') || '(진행 기록 없음)'),
   );
   $('runBtn').disabled = job.status === 'running';
@@ -166,10 +202,10 @@ async function loadRuns() {
     clear(
       $('runs'),
       el('p', { class: 'hint' }, `실행 ${h.summary.runs}개 — 현재 유효 ${h.summary.current}, 낡음 ${h.summary.stale}, 확인 불가 ${h.summary.unverifiable}`),
-      table(['실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: () => showRun(r.runId) }, td(r.runId), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${r.reasons.join(', ')}` : ''}`, cls(r.freshness))))),
+      table(['시작 (이 컴퓨터 시각)', '실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: () => showRun(r.runId) }, td(localTime(r.startedAt)), td(r.runId), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${r.reasons.join(', ')}` : ''}`, cls(r.freshness))))),
       h.unreadable.length ? el('p', { class: 'warn' }, `읽을 수 없는 실행 ${h.unreadable.length}개`) : null,
     );
-    for (const id of ['cmpA', 'cmpB']) clear($(id), h.runs.map((r) => el('option', { value: r.runId }, `${r.runId} · ${r.target}`)));
+    for (const id of ['cmpA', 'cmpB']) clear($(id), h.runs.map((r) => el('option', { value: r.runId }, `${localTime(r.startedAt)} · ${r.target} · ${r.runId}`)));
     if (h.runs[1]) $('cmpB').value = h.runs[1].runId;
   } catch (e) {
     showError($('runs'), e);
@@ -196,7 +232,7 @@ async function showRun(runId) {
       el('h3', {}, `실행 ${rep.runId}`),
       d.audit.ok ? el('p', { class: 'ok' }, `증거 무결성 확인됨 (${d.audit.checkedArtifacts}개 파일 해시 일치)`) : el('p', { class: 'bad' }, `증거 무결성 확인 실패: ${d.audit.issues.map((i) => `${i.path} ${i.problem}`).join('; ')}`),
       el('p', {}, `대상 ${d.manifest.target.ref} · 명세 ${d.manifest.spec.id}@${d.manifest.spec.version} · seed ${d.manifest.budget.seed}, 시행 ${d.manifest.budget.maxTrials}`),
-      el('p', {}, '실행 상태 ', el('b', { class: cls(rep.executionStatus) }, label(EXEC_STATUS, rep.executionStatus)), ` (${rep.terminationReason}) · 결과 `, el('b', { class: cls(rep.outcome) }, label(OUTCOME, rep.outcome)), ` · 종료 코드 ${rep.exitCode}`),
+      el('p', {}, '실행 상태 ', el('b', { class: cls(rep.executionStatus) }, label(EXEC_STATUS, rep.executionStatus)), ` — ${label(TERMINATION, rep.terminationReason)} · 결과 `, el('b', { class: cls(rep.outcome) }, label(OUTCOME, rep.outcome)), ` · 종료 코드 ${rep.exitCode}`),
       el('p', {}, `승인 규칙 ${rep.coverage.approvedRules}개 중 ${rep.coverage.approvedRulesExercised}개 검사 · 표적 ${rep.trials.executed.targeted} + 탐색 ${rep.trials.executed.seeded} 시행`),
       el('div', { class: 'buttons' }, el('button', { onclick: () => download(runId, 'ko').catch((e) => alert(e.message)) }, '한국어 보고서 내려받기'), el('button', { onclick: () => download(runId, 'en').catch((e) => alert(e.message)) }, '영문 요약 내려받기')),
       table(['규칙', '상태', '판정된 검사', '위반', '판정 불가'], rep.rules.map((r) => el('tr', {}, td(`${r.ruleId} ${r.title}`), td(label(RULE_STATUS, r.status) + (r.approvalNote ? ` — ${r.approvalNote}` : ''), cls(r.status)), td(r.exercisedChecks), td(r.counts.violated), td(r.counts.inconclusive)))),
@@ -239,14 +275,14 @@ function findingCard(runId, f) {
 // ---- map tab ---------------------------------------------------------------------------------------------
 $('mapBtn').addEventListener('click', async () => {
   try {
-    const e = await api('GET', `/api/history?spec=${encodeURIComponent($('mapSpec').value.trim())}&target=${encodeURIComponent($('mapTarget').value.trim())}`);
+    const e = await api('GET', `/api/history?spec=${encodeURIComponent($('mapSpecCustom').value.trim() || $('mapSpec').value)}&target=${encodeURIComponent($('mapTargetCustom').value.trim() || $('mapTarget').value)}`);
     const evidence = (ev) => [
       `${label(RULE_STATUS, ev.status)} · 검사 ${ev.exercisedChecks} · ${ev.runId}`,
       ...ev.findings.map((f) => ` · ${f.findingId} 재현 ${label(REPLAY, f.latestReplay ? f.latestReplay.state : f.replayAtRun)}`),
     ].join('');
     clear(
       $('map'),
-      el('p', {}, `${e.spec.id}@${e.spec.version} on ${e.target} — 현재 증거가 있는 승인 규칙 ${e.summary.withCurrentEvidence} / ${e.summary.approvedRules}`),
+      el('p', {}, `대상 ${e.target} · 명세 ${e.spec.id}@${e.spec.version} — 현재 증거가 있는 승인 규칙 ${e.summary.withCurrentEvidence} / ${e.summary.approvedRules}`),
       table(['규칙', '권한', '현재 증거', '검사한 연산', '검사한 표적 시나리오'], e.rules.map((r) => el('tr', {},
         td(`${r.ruleId} ${r.title}`),
         td(r.authority === 'approved' ? '승인' : `미승인${r.approvalNote ? ` — ${r.approvalNote}` : ''}`, r.authority === 'approved' ? '' : 'warn'),
