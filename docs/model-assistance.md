@@ -139,6 +139,12 @@ pnpm banrye explain --finding .banrye/runs/<run>/findings/F01-INV-007.json --pro
 The example answer was written by hand after reading that finding; two claims and one hypothesis are
 deliberately wrong, to show rejection.
 
+## Model cost in comparisons (ADR-0024)
+`banrye benchmark --scenarios <pack> [--proposals DIR]` adds A-pack and C-pack, which are A-targeted and C-banrye
+plus the pack. Their model cost (calls, tokens, USD, wall time) is read from the proposal records the pack's
+scenarios name, and every deterministic comparator reports zero model tokens next to it. A missing record refuses
+the run. A pack is refused in held-out runs.
+
 ## Artifacts
 `.banrye/proposals/<proposalId>/`:
 - `request.json` (`banrye.proposal-request/v1`): the system and user text and the output limit.

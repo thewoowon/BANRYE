@@ -55,6 +55,11 @@
   Hypotheses about causes are never checked. Neither changes a verdict.
 - The example explanation was hand-written after reading the finding; it shows the checks, not model skill.
 
+## Benchmark model cost (M4, ADR-0024)
+- Cost counts only the proposals the pack's scenarios name; discarded attempts and human review time are not
+  visible to the benchmark. Mock-provider tokens are engine estimates, and the cost is 0 USD by construction.
+- Scenario packs are refused in held-out runs, so held-out evidence never includes A-pack/C-pack.
+
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
   process. Container targets are bounded by per-request timeouts and pod teardown.

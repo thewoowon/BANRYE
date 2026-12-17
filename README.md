@@ -74,6 +74,9 @@ runs as extra targeted trials. They carry no expectations, so the oracles still 
 A model can also explain a finding (`explain`): its factual claims must cite recorded step values, which the
 engine checks, and its causal hypotheses are shown as unverified. The oracle's verdict stays the authority.
 
+Benchmarks report model cost per comparator: `benchmark --scenarios <pack>` compares runs with and without a
+model-proposed pack, and the pack's model calls and tokens appear next to the detection results.
+
 Details: `docs/model-assistance.md`.
 
 ## Which evidence is still current (M4, ADR-0021)

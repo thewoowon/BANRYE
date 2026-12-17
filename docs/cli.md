@@ -19,6 +19,7 @@ banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path
                 [--max-input-chars N] [--max-output-tokens N] [--max-cost-usd X] [--timeout-ms N]
                 [--egress-approved-by <name>] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
+banrye benchmark ... --scenarios <pack> [--proposals DIR]   (adds A-pack, C-pack with their model cost; ADR-0024)
 banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
 banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]

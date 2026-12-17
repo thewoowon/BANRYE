@@ -17,6 +17,8 @@ import { runFastCheckModelBaseline } from './baseline-fc-model.js';
 import { auditCounterexample, type CounterexampleAudit } from './counterexample-audit.js';
 import type { ExplorerKind } from '../strategies/explorer.js';
 import type { GeneratorProfile } from '../strategies/seeded.js';
+import type { LoadedScenarioPack } from '../specification/scenario-pack.js';
+import { NO_MODEL_COST, packModelCost, packProposalIds, proposalCostSchema, type ModelCost } from '../benchmark/model-cost.js';
 
 export const BENCHMARK_MANIFEST_SCHEMA = 'banrye.benchmark/v1';
 export const BENCHMARK_RESULTS_SCHEMA = 'banrye.benchmark-results/v1';
@@ -35,6 +37,8 @@ export interface ComparatorDefinition {
   readonly explorer?: ExplorerKind;
   /** Sequence-explorer generator profile; absent = the default (v1; ADR-0014, report §20). */
   readonly profile?: GeneratorProfile;
+  /** Runs the benchmark's scenario pack after the domain's targeted scenarios (ADR-0024). */
+  readonly scenarioPack?: true;
 }
 
 export const COMPARATORS: readonly ComparatorDefinition[] = [
@@ -51,6 +55,11 @@ export const COMPARATORS: readonly ComparatorDefinition[] = [
   { id: 'C-guided', description: 'BANRYE with the coverage-guided explorer (ADR-0017): targeted + feedback-driven mutation of a coverage corpus + same-rule shrinking + replay', kind: 'banrye', targeted: true, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'guided' },
   { id: 'C-guided-only', description: 'ablation: C-guided without targeted scenarios (guided explorer alone)', kind: 'banrye', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'guided' },
   { id: 'C-model-only', description: 'ablation: C-model without targeted scenarios (explorer alone, BANRYE shrinking)', kind: 'banrye', targeted: false, seeded: true, retryWeight: 0, shrink: true, seedIndependent: false, explorer: 'model' },
+];
+/** Available only with a scenario pack (`benchmark --scenarios`, ADR-0024); their model cost is the pack's. */
+export const PACK_COMPARATORS: readonly ComparatorDefinition[] = [
+  { id: 'A-pack', description: 'A-targeted + the scenario pack\'s scenarios (run after the domain\'s targeted scenarios)', kind: 'banrye', targeted: true, seeded: false, retryWeight: 1, shrink: true, seedIndependent: true, scenarioPack: true },
+  { id: 'C-pack', description: 'C-banrye + the scenario pack\'s scenarios (run after the domain\'s targeted scenarios, before seeded trials)', kind: 'banrye', targeted: true, seeded: true, retryWeight: 1, shrink: true, seedIndependent: false, scenarioPack: true },
 ];
 export const REFERENCE_COMPARATOR = 'C-banrye';
 /** results.json fields written one row per line (see stringifyRows): the per-cell table dominates the file. */
@@ -98,6 +107,8 @@ export interface BenchmarkRequest {
   readonly comparators: readonly string[];
   readonly outputRoot: string;
   readonly progress?: (line: string) => void;
+  /** Scenario pack for A-pack / C-pack, with the model cost of the proposals it came from (ADR-0024). */
+  readonly scenarioPack?: { readonly pack: LoadedScenarioPack; readonly modelCost: ModelCost };
   /** Present for a verified held-out run (seal and freeze checked before execution). */
   readonly heldout?: {
     readonly sealHash: string;
@@ -148,6 +159,8 @@ export interface ComparatorAggregate {
     readonly oneMinimalExecutedPrefix: number;
   };
   readonly perDefect: readonly { target: string; detected: number; seeds: number; ci95: { low: number; high: number } }[];
+  /** Model calls this comparator depends on (ADR-0024); zero tokens for deterministic comparators. */
+  readonly modelCost: ModelCost;
 }
 
 export interface PairedComparison {
@@ -177,9 +190,14 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
   const started = new Date();
   if (seeds.length === 0) throw new ConfigError('at least one seed is required');
   if (new Set(seeds).size !== seeds.length) throw new ConfigError('seeds must be distinct');
+  if (request.scenarioPack && request.heldout) {
+    throw new ConfigError('a scenario pack is not part of the held-out freeze, so it could have been made after the sealed defects were seen: held-out runs with --scenarios are refused (ADR-0024)');
+  }
+  const pack = request.scenarioPack?.pack ?? null;
   const comparators = request.comparators.map((id) => {
-    const c = COMPARATORS.find((x) => x.id === id);
-    if (!c) throw new ConfigError(`unknown comparator ${id} (known: ${COMPARATORS.map((x) => x.id).join(', ')})`);
+    const c = COMPARATORS.find((x) => x.id === id) ?? (pack ? PACK_COMPARATORS.find((x) => x.id === id) : undefined);
+    if (!c && PACK_COMPARATORS.some((x) => x.id === id)) throw new ConfigError(`comparator ${id} needs a scenario pack (--scenarios <pack>)`);
+    if (!c) throw new ConfigError(`unknown comparator ${id} (known: ${[...COMPARATORS, ...PACK_COMPARATORS].map((x) => x.id).join(', ')})`);
     return c;
   });
   const targets = [
@@ -218,7 +236,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
           cells.push({ ...reference, seed, reusedFromSeed: reference.seed });
           continue;
         }
-        const { originalActions, ...raw } = await runCell({ spec, domain, target: entry, role, expected, comparator, budget: { ...budget, seed } });
+        const { originalActions, ...raw } = await runCell({ spec, domain, target: entry, role, expected, comparator, budget: { ...budget, seed }, pack });
         const cell: BenchmarkCell =
           raw.role === 'defect' && raw.detected && raw.minimized && originalActions
             ? { ...raw, audit: await auditCounterexample({ spec, domain, target: entry, controls: controlEntries, budget }, raw.minimized.actions, expected, originalActions) }
@@ -232,7 +250,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
   }
 
   // ---- 3. aggregate --------------------------------------------------------------------
-  const aggregates = comparators.map((c) => aggregate(c, cells, suite));
+  const aggregates = comparators.map((c) => aggregate(c, cells, suite, c.scenarioPack && request.scenarioPack ? request.scenarioPack.modelCost : NO_MODEL_COST));
   const paired: PairedComparison[] = [];
   if (comparators.some((c) => c.id === REFERENCE_COMPARATOR)) {
     for (const other of comparators) {
@@ -245,7 +263,7 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     if (comparators.some((c) => c.id === 'C-seeded-only') && comparators.some((c) => c.id === baseline)) paired.push(pair('C-seeded-only', baseline, cells));
   }
   // Explorer swap: same model commands run by BANRYE vs by fast-check's own runner; BANRYE explorers alone; guided vs baselines.
-  for (const [ref, other] of [['C-model-only', 'B2-fc-model'], ['C-model-only', 'C-seeded-only'], ['C-seeded-only', 'C-seeded-v2'], ['C-guided-only', 'C-seeded-only'], ['C-guided-only', 'B-fastcheck'], ['C-guided', 'B-fastcheck']] as const) {
+  for (const [ref, other] of [['C-model-only', 'B2-fc-model'], ['C-model-only', 'C-seeded-only'], ['C-seeded-only', 'C-seeded-v2'], ['C-guided-only', 'C-seeded-only'], ['C-guided-only', 'B-fastcheck'], ['C-guided', 'B-fastcheck'], ['A-pack', 'A-targeted']] as const) {
     if (comparators.some((c) => c.id === ref) && comparators.some((c) => c.id === other)) paired.push(pair(ref, other, cells));
   }
   const validityProblems = [
@@ -281,6 +299,15 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
     runtime: runtimeInfo(),
     evaluation: evaluationStatement(suite, request.heldout, priorRunsWithSameSeal),
     heldout: request.heldout ? { ...request.heldout, priorRunsWithSameSeal } : null,
+    scenarioPack: request.scenarioPack
+      ? {
+          path: recordedPath(root, request.scenarioPack.pack.path),
+          id: request.scenarioPack.pack.id,
+          hash: request.scenarioPack.pack.hash,
+          scenarios: request.scenarioPack.pack.scenarios.length,
+          proposals: request.scenarioPack.modelCost.proposals.map((p) => ({ proposalId: p.proposalId, recordHash: p.recordHash })),
+        }
+      : null,
     authorship: suite.authorship ?? null,
     notRun: ['D (LLM agent with tools) and E (LLM agent + BANRYE) baselines: blocked — no model access or budget approval in scope.'],
     exitCode,
@@ -294,6 +321,28 @@ export async function runBenchmark(request: BenchmarkRequest): Promise<Benchmark
   ];
   await writeJsonExclusive(join(dir, 'manifest.json'), { ...manifestBase, artifacts });
   return { benchmarkId, dir, exitCode, results, evaluation: manifestBase.evaluation };
+}
+
+/**
+ * Reads the proposal records a pack's inferred scenarios name (ADR-0024). A missing or unreadable record is
+ * refused: the comparison would otherwise report the pack's comparators without their model cost.
+ */
+export async function loadPackModelCost(pack: LoadedScenarioPack, proposalsDir: string): Promise<ModelCost> {
+  const { ids, human } = packProposalIds(pack.scenarios);
+  const records = [];
+  for (const id of ids) {
+    const path = join(proposalsDir, id, 'proposal.json');
+    let raw: unknown;
+    try {
+      raw = JSON.parse(await readFile(path, 'utf8'));
+    } catch {
+      throw new ConfigError(`scenario pack ${pack.id} comes from proposal ${id}, but ${path} cannot be read: its model cost is unknown (pass --proposals <dir>)`);
+    }
+    const parsed = proposalCostSchema.safeParse(raw);
+    if (!parsed.success || parsed.data.proposalId !== id) throw new ConfigError(`${path} is not the banrye.proposal/v1 record of proposal ${id}`);
+    records.push({ hash: canonicalHash(raw), record: parsed.data });
+  }
+  return packModelCost(records, human);
 }
 
 function evaluationStatement(suite: Suite, heldout: BenchmarkRequest['heldout'], priorRuns: number): { kind: string; note: string } {
@@ -361,6 +410,7 @@ async function runCell(args: {
   expected: readonly string[];
   comparator: ComparatorDefinition;
   budget: Budget;
+  pack: LoadedScenarioPack | null;
 }): Promise<BenchmarkCell & { readonly originalActions: readonly Action[] | null }> {
   const { spec, domain, target, role, expected, comparator, budget } = args;
   const base = { target: target.ref, role, comparator: comparator.id, seed: budget.seed, reusedFromSeed: null };
@@ -413,6 +463,7 @@ async function runCell(args: {
     stopOnFirstViolation: false,
     outputRoot: '',
     persist: false,
+    ...(comparator.scenarioPack && args.pack ? { scenarioPack: args.pack } : {}),
     ...(comparator.explorer === 'model' || comparator.explorer === 'guided' ? { explorer: comparator.explorer } : { seededOptions: { retryWeight: comparator.retryWeight, ...(comparator.profile ? { profile: comparator.profile } : {}) } }),
     progress: (line) => {
       const m = /^(T\d+) .*: violated (.+)$/.exec(line);
@@ -452,7 +503,7 @@ async function runCell(args: {
   };
 }
 
-function aggregate(c: ComparatorDefinition, cells: readonly BenchmarkCell[], suite: Suite): ComparatorAggregate {
+function aggregate(c: ComparatorDefinition, cells: readonly BenchmarkCell[], suite: Suite, modelCost: ModelCost): ComparatorAggregate {
   const mine = cells.filter((x) => x.comparator === c.id);
   const defects = mine.filter((x) => x.role === 'defect');
   const controls = mine.filter((x) => x.role === 'control');
@@ -493,6 +544,7 @@ function aggregate(c: ComparatorDefinition, cells: readonly BenchmarkCell[], sui
       oneMinimalExecutedPrefix: detected.filter((x) => x.audit?.oneMinimalExecutedPrefix === true).length,
     },
     perDefect,
+    modelCost,
   };
 }
 
@@ -518,7 +570,7 @@ const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
 const fmt = (v: number | null, digits = 0) => (v === null ? '—' : v.toFixed(digits));
 
 export function renderBenchmarkReport(
-  manifest: { benchmarkId: string; evaluation: { kind: string; note: string }; startedAt: string; durationMs: number; suite: { id: string; version: string; hash: string }; spec: { id: string; version: string; hash: string }; engine: { version: string; codeHash: string | null }; seeds: readonly number[]; budget: Omit<Budget, 'seed'>; exitCode: number },
+  manifest: { benchmarkId: string; evaluation: { kind: string; note: string }; startedAt: string; durationMs: number; suite: { id: string; version: string; hash: string }; spec: { id: string; version: string; hash: string }; engine: { version: string; codeHash: string | null }; seeds: readonly number[]; budget: Omit<Budget, 'seed'>; exitCode: number; scenarioPack?: { path: string; id: string; hash: string; scenarios: number } | null },
   results: BenchmarkResults,
   comparators: readonly ComparatorDefinition[],
 ): string {
@@ -540,6 +592,7 @@ export function renderBenchmarkReport(
   L.push(`- started ${manifest.startedAt}, duration ${(manifest.durationMs / 1000).toFixed(1)} s; exit code ${manifest.exitCode}`, '');
   L.push('| comparator | description |', '|---|---|');
   for (const c of comparators) L.push(`| ${c.id} | ${c.description}${c.seedIndependent ? ' (seed-independent: run once, reused per seed)' : ''} |`);
+  if (manifest.scenarioPack) L.push('', `Scenario pack (A-pack, C-pack): ${manifest.scenarioPack.id} (${manifest.scenarioPack.hash}), ${manifest.scenarioPack.scenarios} scenario(s) from ${manifest.scenarioPack.path}. Scenarios are search input; the oracles judge every step.`);
   L.push('', 'Not run: D (LLM agent with tools) and E (LLM agent + BANRYE) — blocked: no model access or budget approval in scope.', '');
 
   L.push('## Suite validity', '');
@@ -579,6 +632,17 @@ export function renderBenchmarkReport(
     L.push('Structural relations (not findings): C runs A\'s targeted scenarios as its first trials, so C detects everything A detects; C-no-shrink detects exactly what C detects; C\'s seeded trials are the first (maxTrials − targeted) trials of C-seeded-only\'s stream. C-seeded-only vs B-fastcheck compares search policy without targeted scenarios. C-model-only vs B2-fc-model runs the same model commands through BANRYE (lazily sampled, same-rule shrinking, BANRYE replay) instead of fast-check\'s runner and shrinker; with the same seed the sampled command stream has so far matched fc.check\'s run for run (an observation about fast-check 4, not an API guarantee), so their detections are expected to coincide and the pair isolates shrinking and verdict reliability. C-model-only vs C-seeded-only compares the two BANRYE explorers.', '');
   }
 
+  L.push('## Model cost', '');
+  L.push('| comparator | model calls | input tokens | output tokens | token source | cost (USD) | one-time model wall time (ms) | basis |', '|---|---|---|---|---|---|---|---|');
+  for (const a of results.aggregates) {
+    const m = a.modelCost;
+    L.push(`| ${a.comparator} | ${m.calls} | ${m.inputTokens} | ${m.outputTokens} | ${m.usageSource} | ${m.costUsd.toFixed(4)} | ${m.oneTimeMs} | ${m.basis} |`);
+  }
+  for (const line of results.aggregates.find((a) => a.modelCost.proposals.length > 0)?.modelCost.proposals ?? []) {
+    L.push(`- proposal ${line.proposalId}: ${line.provider} (${line.model}, egress ${line.egress}), ${line.inputTokens} in / ${line.outputTokens} out (${line.usageSource}), ${line.costUsd.toFixed(4)} USD, ${line.durationMs} ms; record ${line.recordHash}`);
+  }
+  L.push('', 'Token budgets are not equated across comparators (handoff 06): deterministic comparators use zero model tokens but not zero compute, whose cost is the per-cell wall time above. A pack\'s model calls are spent once, before the benchmark, and are not included in any cell\'s wall time. "estimated" tokens are the engine\'s 4-characters-per-token estimate, not provider-reported usage. A mock provider costs 0 USD by construction.', '');
+
   L.push('## Verdict reliability (benchmark-side audit of every reported counterexample)', '');
   L.push('Each detected cell\'s reported (minimized) counterexample is re-run by the benchmark with the same harness and oracles for every comparator: twice on the defect in fresh sessions, its original (unshrunk) trace once, once on each control, and once per single-action deletion. Counts are over detected cells.', '');
   L.push('| comparator | detected | counterexample reported | deterministic replay | reproduces an expected rule | keeps original rule | only expected rules | clean on control | 1-minimal | has unexecuted tail | 1-minimal without the tail |');
@@ -594,5 +658,6 @@ export function renderBenchmarkReport(
   L.push('- C-no-shrink has the same detections as C by construction (shrinking happens after detection); it is included for minimized length and time.');
   L.push('- Targeted scenarios were written from the specification before the M2 defects existed, but by the same author who later wrote the defects (see suite provenance). Differences driven by A\'s scenarios carry that bias.');
   L.push('- Wall-clock times depend on the machine and load; trial counts are deterministic.');
+  if (manifest.scenarioPack) L.push('- A-pack and C-pack depend on who made the pack and what they knew: a pack made with knowledge of the suite\'s defects is not evidence of detection ability. See the pack\'s provenance (proposal records above, or the pack\'s source fields).');
   return `${L.join('\n')}\n`;
 }

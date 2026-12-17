@@ -166,6 +166,13 @@ const MUTANTS = [
   ["M153", "finding integrity always reported as verified (replay and explain)", "src/application/finding-file.ts", "integrity = listed.sha256 === hash ? 'verified_against_manifest' : 'mismatch';", "integrity = 'verified_against_manifest';"],
   ["M154", "JSON pointer: array index with leading zeros accepted", "src/assist/explanations.ts", "if (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= current.length) return undefined;", "if (Number(key) >= current.length) return undefined;"],
   ["M155", "JSON pointer: inherited properties resolvable", "src/assist/explanations.ts", "Object.prototype.hasOwnProperty.call(current, key)", "key in current"],
+  ["M156", "benchmark: pack comparators reported without their model cost", "src/application/benchmark.ts", "c.scenarioPack && request.scenarioPack ? request.scenarioPack.modelCost : NO_MODEL_COST", "NO_MODEL_COST"],
+  ["M157", "benchmark: scenario pack not passed to pack comparators' cells", "src/application/benchmark.ts", "...(comparator.scenarioPack && args.pack ? { scenarioPack: args.pack } : {}),", "...({}),"],
+  ["M158", "benchmark: scenario pack accepted in a held-out run", "src/application/benchmark.ts", "if (request.scenarioPack && request.heldout) {", "if (false) {"],
+  ["M159", "benchmark: a missing proposal record is skipped (cost reported as lower)", "src/application/benchmark.ts", "      throw new ConfigError(`scenario pack ${pack.id} comes from proposal", "      continue;\n      throw new ConfigError(`scenario pack ${pack.id} comes from proposal"],
+  ["M160", "model cost: an inferred scenario without a proposal reference is not refused", "src/benchmark/model-cost.ts", "if (!m) throw new ConfigError(", "if (!m) continue;\n    if (false) throw new ConfigError("],
+  ["M161", "model cost: a rule proposal counted as the source of a pack", "src/benchmark/model-cost.ts", "if (record.kind !== 'scenarios') throw", "if (false) throw"],
+  ["M162", "benchmark: a proposal record with another id accepted", "src/application/benchmark.ts", "if (!parsed.success || parsed.data.proposalId !== id) throw", "if (!parsed.success) throw"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
