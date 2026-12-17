@@ -78,12 +78,14 @@ describe('architecture boundaries (G13 code inspection)', () => {
     // ADR-0015: the isolated runner's two boundary files may spawn processes (the docker CLI only);
     // only docker.ts may read the host environment (to pass the docker CLI a minimal allowlist).
     const SPAWN_ALLOWED = new Set(['src/runner/docker.ts', 'src/runner/protocol.ts']);
+    // ADR-0026: the local UI server may import node:http (a loopback-only server; see the next test).
+    const HTTP_SERVER_ALLOWED = new Set(['src/ui/server.ts']);
     const ENV_ALLOWED = new Set(['src/runner/docker.ts']);
     const forbiddenImports = /^(node:)?(child_process|net|http|https|http2|dgram|tls|worker_threads|vm|cluster)$|openai|anthropic|langchain|docker/;
     for (const file of [...(await sourceFiles('src')), ...(await sourceFiles('fixtures'))]) {
       const text = await readFile(join(ROOT, file), 'utf8');
       for (const spec of await imports(file)) {
-        const allowed = SPAWN_ALLOWED.has(file) && /^node:child_process$/.test(spec);
+        const allowed = (SPAWN_ALLOWED.has(file) && /^node:child_process$/.test(spec)) || (HTTP_SERVER_ALLOWED.has(file) && spec === 'node:http');
         const bare = !spec.startsWith('.');
         expect(!allowed && bare && forbiddenImports.test(spec), `${file} imports ${spec}`).toBe(false);
       }
@@ -101,6 +103,20 @@ describe('architecture boundaries (G13 code inspection)', () => {
       for (const bin of calls) expect(bin, `${file} spawns ${bin}`).toBe("'docker'");
       expect(/shell\s*:\s*true/.test(text), `${file} enables a shell`).toBe(false);
       for (const line of text.split('\n').filter((l) => /\bspawn(?:Sync)?\(/.test(l))) expect(line, `${file}: every spawn must pass env: dockerEnv()`).toMatch(/env:\s*dockerEnv\(\)/);
+    }
+  });
+
+  it('the local UI (ADR-0026) serves on 127.0.0.1 only and is reached only from the CLI', async () => {
+    const server = await readFile(join(ROOT, 'src/ui/server.ts'), 'utf8');
+    const listens = [...server.matchAll(/\.listen\(([^)]*)\)/g)].map((m) => m[1]!);
+    expect(listens.length).toBeGreaterThan(0);
+    for (const args of listens) expect(args, 'every listen() binds 127.0.0.1').toMatch(/'127\.0\.0\.1'/);
+    expect(/createConnection|\brequest\(|\.get\(\s*['"]http/.test(server), 'the UI server makes no outbound connections').toBe(false);
+    for (const file of await sourceFiles('src')) {
+      if (file.startsWith('src/ui/')) continue;
+      for (const spec of await imports(file)) {
+        if (resolvedModule(file, spec).startsWith('src/ui/')) expect(file, `${file} imports ${spec}`).toBe('src/cli/main.ts');
+      }
     }
   });
 

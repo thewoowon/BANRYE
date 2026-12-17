@@ -24,6 +24,8 @@ banrye explain  --finding <path> --provider mock:<file> [assist options] [--out 
 banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
 banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
 banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
+banrye report  --run <run-dir> [--lang ko|en]
+banrye ui      [--port N] [--out DIR]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -44,6 +46,8 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 | verify | completed, all approved rules exercised, no violation observed (bounded) | approved-rule violation | partial/blocked, or incomplete coverage (incl. a rule marked approved whose content changed after approval) | config/internal error |
 | replay | executed, not reproduced | reproduced | blocked (integrity/compatibility/inconclusive) | invalid finding |
 | audit | integrity verified | problems found | — | invalid input |
+| report | report printed, evidence integrity verified | report printed, integrity problems (stated first) | — | invalid input (e.g. `--lang` not ko/en) |
+| ui | stopped by Ctrl+C / SIGTERM | — | — | config error (e.g. `--port` out of range, port in use) |
 | heldout freeze / seal | written | seal: lint findings or held-out problems, nothing written | — | config/internal error (also: output file exists — never overwritten) |
 | heldout verify | every check passed | at least one check failed (all checks are printed) | — | config/internal error |
 | propose | answer parsed (accepted and rejected proposals are results) | provider error or unusable answer (not JSON, wrong shape, too large) | — | config error, or a size/cost/egress gate refused (nothing sent) |
@@ -127,3 +131,16 @@ adapter protocol: `docs/target-protocol.md`.
 
 target approve: exit 0 when the approval record was written; 3 when the manifest is invalid, `--by` is
 missing, or an approval already exists without `--supersede` (the old record is never overwritten).
+
+## Korean report and local UI (M5, ADR-0026)
+`report --run <dir>` prints the run's report for people, in Korean by default (`--lang en` for the English
+summary). The evidence integrity check comes first. Every status keeps its machine name next to the Korean label,
+and the "not a proof" statement is always present. `report.json` stays authoritative.
+
+`ui` serves a local page on `127.0.0.1` (a random port unless `--port`). It prints an address of the form
+`http://127.0.0.1:<port>/#token=<session token>`. Open it in a browser on the same machine. The token is the
+session key: do not share the address. From the page you can select a target and spec, read the plan (which rules
+would be judged, the targeted scenarios, the seeded trial count), run one verification at a time and cancel it,
+and inspect findings and replay them. You can also download the Korean or English report, and see rule evidence
+and compare two runs. Runs are written to `--out` (default `.banrye`) exactly as `verify` writes them.
+

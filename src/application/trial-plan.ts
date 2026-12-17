@@ -136,6 +136,10 @@ export async function executePlan(args: {
   }
 }
 
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 async function runPlanned(
   args: Parameters<typeof executePlan>[0],
   adapter: TargetAdapter,
@@ -147,6 +151,9 @@ async function runPlanned(
   for (let i = 0; i < planned.length; i++) {
     const pending = planned[i] as PlannedTrial;
     const remaining = planned.length - i;
+    // In-process fixtures settle through microtasks only; without a macrotask turn here a
+    // cancel request (HTTP, SIGINT) could not be delivered until every planned trial had run.
+    await yieldToEventLoop();
     if (signal?.aborted) {
       skipped.push({ scenarioId: null, count: remaining, reason: 'run aborted' });
       return { executed, skipped, terminationReason: 'aborted' };

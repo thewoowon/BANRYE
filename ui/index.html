@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>BANRYE 바녜</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>BANRYE <span class="ko">바녜</span></h1>
+  <p class="tagline">반례를 찾는 독립 검증 엔진 · 신뢰는 가정하지 않고 증거로 얻습니다</p>
+  <p class="banner" id="banner">위반이 관찰되지 않았다는 것은 결함이 없다는 증명이 아닙니다. 모든 결과는 기록된 대상·명세·예산 범위 안에서만 의미가 있습니다. 이 화면은 인증이나 점수를 제공하지 않습니다.</p>
+  <nav>
+    <button data-tab="run" class="active">검증 실행</button>
+    <button data-tab="runs">실행 기록</button>
+    <button data-tab="map">규칙-증거 지도</button>
+    <button data-tab="compare">기록 비교</button>
+  </nav>
+  <p class="status" id="status"></p>
+</header>
+<main>
+  <section id="tab-run">
+    <h2>검증 실행</h2>
+    <div class="form">
+      <label>대상 <select id="target"></select></label>
+      <label>또는 직접 입력 <input id="targetCustom" placeholder="container:경로/banrye-target.json"></label>
+      <label>명세 <select id="spec"></select></label>
+      <label>또는 직접 입력 <input id="specCustom" placeholder="패키지 기준 상대 경로 .json"></label>
+      <label>전략 <select id="strategy"><option value="all">표적 + 탐색</option><option value="targeted">표적만</option><option value="seeded">탐색만</option></select></label>
+      <label>seed <input id="seed" type="number" value="42"></label>
+      <label>시행 수 <input id="maxTrials" type="number" value="100"></label>
+      <label>시행당 최대 행동 <input id="maxSteps" type="number" value="20"></label>
+      <label>제한 시간(ms) <input id="maxDurationMs" type="number" value="30000"></label>
+      <label>시나리오 묶음 (선택) <input id="scenarios" placeholder="패키지 기준 상대 경로 .json"></label>
+    </div>
+    <div class="buttons">
+      <button id="planBtn">계획 보기</button>
+      <button id="runBtn" class="primary">실행</button>
+      <button id="cancelBtn">취소</button>
+    </div>
+    <div id="plan"></div>
+    <div id="job"></div>
+  </section>
+  <section id="tab-runs" hidden>
+    <h2>실행 기록</h2>
+    <p class="hint">신선도: 지금의 엔진 코드·대상·명세·도메인 계약·lockfile과 실행 당시 기록을 비교한 결과입니다.</p>
+    <button id="refreshRuns">새로 고침</button>
+    <div id="runs"></div>
+    <div id="detail"></div>
+  </section>
+  <section id="tab-map" hidden>
+    <h2>규칙-증거 지도</h2>
+    <p class="hint">명세의 규칙마다 지금도 유효한 최신 증거와, 그 규칙을 실제로 검사한 연산·시나리오를 보여 줍니다.</p>
+    <div class="form">
+      <label>명세 경로 <input id="mapSpec" value="fixtures/rewards/spec.json"></label>
+      <label>대상 <input id="mapTarget" value="fixture:rewards"></label>
+    </div>
+    <button id="mapBtn">지도 보기</button>
+    <div id="map"></div>
+  </section>
+  <section id="tab-compare" hidden>
+    <h2>기록 비교</h2>
+    <p class="hint">두 실행의 규칙별 상태를 나란히 봅니다. 대상·명세·예산이 다르면 결과를 직접 비교할 수 없습니다.</p>
+    <div class="form">
+      <label>실행 A <select id="cmpA"></select></label>
+      <label>실행 B <select id="cmpB"></select></label>
+    </div>
+    <button id="cmpBtn">비교</button>
+    <div id="compare"></div>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

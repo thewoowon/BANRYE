@@ -2,6 +2,7 @@
 
 ```
 cli ──► application ──► core contracts
+ │  (ui: src/ui/server.ts, local HTTP on 127.0.0.1, reached only from cli — ADR-0026)
           │   ├─ specification (spec pack schema, loader)      — data only
           │   ├─ planner (budget)                               — bounded, validated
           │   ├─ strategies (targeted plan, seeded generation, shrinker)
