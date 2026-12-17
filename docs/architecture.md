@@ -35,3 +35,5 @@ cli ──► application ──► core contracts
   reached only from `application/propose.ts`, `application/spec-review.ts` and the CLI. A model proposes
   draft rules that bind existing oracles; approval (`spec approve`, content-bound `ruleHash`) and verdicts
   stay outside it. `resolveRuleAuthority` refuses approved rules whose content changed after approval.
+- Verification memory (M4, ADR-0021): `application/history.ts` reads run directories and decides, at read
+  time, whether each run and each rule's evidence is still current. Read-only; no index or database.

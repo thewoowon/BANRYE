@@ -910,6 +910,55 @@
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
       "detail": "1 tests failed"
+    },
+    {
+      "id": "M131",
+      "description": "history: a changed dependency still counts as current",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M132",
+      "description": "history: rule content change not checked for rule evidence",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M133",
+      "description": "history: integrity audit ignored",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M134",
+      "description": "history: target content not compared",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M135",
+      "description": "history: engine compared at the wrong code root",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M136",
+      "description": "history: an older replay shown as the latest",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+    },
+    {
+      "id": "M137",
+      "description": "report does not record rule content hashes (per-rule freshness lost)",
+      "file": "src/application/verify-report.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
     }
   ]
 }

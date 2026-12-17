@@ -4,6 +4,7 @@ import type { LoadedSpec } from '../specification/load.js';
 import type { ExplorerKind } from '../strategies/explorer.js';
 import type { TargetEntry } from '../targets/registry.js';
 import { REPORT_SCHEMA, type Finding, type Report, type RuleReport, type TrialSummary } from '../evidence/schemas.js';
+import { ruleContentHash } from '../core/rule-hash.js';
 import { decideExit, ruleStatusFrom } from './outcome.js';
 import { ABNORMAL, type ExecutedTrial, type SkippedTrials } from './trial-plan.js';
 
@@ -110,6 +111,7 @@ export function buildReport(args: {
       byStrategy: { targeted: stats?.targeted ?? zero(), seeded: stats?.seeded ?? zero() },
       findingIds: findingId !== undefined ? [findingId] : [],
       ...(approvalNote !== undefined ? { approvalNote } : {}),
+      contentHash: ruleContentHash(rule),
     };
   });
   const approvedStatuses = rules.filter((r) => r.status !== 'unapproved').map((r) => r.status);

@@ -16,6 +16,18 @@
 - Engine identity: `engine = { name, version, codeHash, codeRoot }` (ADR-0006). v1 evidence is refused.
 - Stale evidence: a replay with a different engine version or engine code hash, domain contract, target content hash, oracle or
   initial-state hash is refused (`blocked`); a new run must be created instead.
+- Report rule entries carry `contentHash` (ADR-0021; the rule's ADR-0020 content hash as judged) and, for
+  unapproved rules, `approvalNote` (ADR-0020). Reports written before these ADRs simply lack the fields.
+
+## Verification memory (ADR-0021)
+`banrye history` writes nothing. It reads `<out>/runs/*/manifest.json` and `report.json`, runs the integrity
+audit, and compares each run's recorded identities with the current ones: engine code at the recorded code
+root, target content (adapter included), spec file, domain contract, lockfile. Result (`banrye.history/v1`,
+`--json`): per run `dependencies[] {name, recorded, current, state: same|changed|unavailable, note}` and
+`freshness: current|stale|unverifiable` with reasons. With `--spec` and `--target` it adds `evidence.rules[]`:
+`{ruleId, title, source, authority, approvalNote, contentHash, current, latest}`. Here `current` and
+`latest` are `{runId, status, exercisedChecks, violations, inconclusive, findings[{findingId, replayAtRun,
+latestReplay}], freshness, reasons}`. Runs older than `banrye.manifest/v2` are listed as unreadable.
 
 ## Benchmark artifacts (M2)
 `<out>/benchmarks/<bench-id>/`:

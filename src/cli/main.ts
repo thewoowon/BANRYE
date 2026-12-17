@@ -17,6 +17,7 @@ import { findPackageRoot, recordedPath } from '../application/environment.js';
 import { approveTarget } from '../application/target-approval.js';
 import { DEFAULT_ASSIST_BUDGET, proposeRules, resolveProvider } from '../application/propose.js';
 import { adoptProposals, approveRules } from '../application/spec-review.js';
+import { readHistory } from '../application/history.js';
 import { writeJsonExclusive } from '../evidence/store.js';
 import { parseSuite } from '../benchmark/suite.js';
 import { canonicalHash } from '../core/canonical-json.js';
@@ -47,6 +48,7 @@ Usage:
   banrye propose  --spec <path> --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
   banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
+  banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
   banrye --help | --version
 
 Targets:
@@ -101,6 +103,12 @@ model assistance (ADR-0020; a model proposes DRAFT rules only, never approvals o
   --egress-approved-by NAME  required for a provider that sends data off this machine
 Exit codes (propose): 0 answer parsed (proposals accepted or rejected), 1 provider error or unusable answer, 3 configuration error
 Exit codes (proposal adopt, spec approve): 0 new spec written, 3 refused / configuration error
+history (verification memory, ADR-0021; read-only):
+  lists runs under <out>/runs, newest first, each current / stale / unverifiable against the engine code,
+  target content (incl. adapter), spec, domain contract and lockfile as they are now; with --spec and
+  --target, maps every rule of that spec to its latest current evidence on that target
+  --limit N                runs shown in text output                (default 20; --json lists all)
+Exit codes (history): 0 listed, 3 configuration error
 Exit codes (benchmark): 0 completed and valid, 1 suite validity problem (invalid witness,
   control false positive or undeclared rule), 2 some cell not completed, 3 configuration or
   internal error. Missed detections are results, not failures.
@@ -142,6 +150,7 @@ const OPTIONS = {
   'out-spec': { type: 'string' },
   rules: { type: 'string' },
   scope: { type: 'string' },
+  limit: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean' },
@@ -207,6 +216,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await proposalCommand(positionals[1], values, io, json, emitJson);
       case 'spec':
         return await specCommand(positionals[1], values, io, json, emitJson);
+      case 'history':
+        return await historyCommand(values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -314,6 +325,47 @@ async function specCommand(sub: string | undefined, values: Values, io: CliIO, j
     io.stdout(`approved ${outcome.approved.length} rule(s) into ${outcome.outPath}\n`);
     for (const a of outcome.approved) io.stdout(`  ${a.id} (was: ${a.previous}; source ${a.source.kind} ${a.source.ref}) bound to ${a.ruleHash}\n`);
     io.stdout('any later edit of an approved rule makes it unapproved until it is approved again.\n');
+  }
+  return 0;
+}
+
+async function historyCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  const root = findPackageRoot();
+  const limit = intOption(values, 'limit', 20);
+  if (limit < 1) throw new ConfigError('--limit must be at least 1');
+  const history = await readHistory({
+    root,
+    outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
+    domains: DOMAINS,
+    resolveTarget: (ref: string) => resolveTarget(ref, { root, requireApproval: false }),
+    ...(values.spec !== undefined ? { specPath: resolve(io.cwd, values.spec) } : {}),
+    ...(values.target !== undefined ? { target: targetRef(values.target, io.cwd) } : {}),
+  });
+  if (json) {
+    emitJson({ exitCode: 0, ...history });
+    return 0;
+  }
+  const s = history.summary;
+  io.stdout(`BANRYE history ${history.outputRoot}: ${s.runs} run(s) — ${s.current} current, ${s.stale} stale, ${s.unverifiable} unverifiable\n`);
+  for (const r of history.runs.slice(0, limit)) {
+    io.stdout(`  ${r.runId} ${r.target} ${r.spec.id}@${r.spec.version} exit ${r.exitCode} ${r.freshness}${r.reasons.length > 0 ? `: ${r.reasons.join(', ')}` : ''}\n`);
+  }
+  if (history.runs.length > limit) io.stdout(`  … ${history.runs.length - limit} older run(s) (--limit, --json)\n`);
+  for (const u of history.unreadable) io.stdout(`  unreadable ${u.runDir}: ${u.problem}\n`);
+  const e = history.evidence;
+  if (e) {
+    io.stdout(`\nevidence for ${e.spec.id}@${e.spec.version} on ${e.target}:\n`);
+    const line = (ev: NonNullable<(typeof e.rules)[number]['current']>) =>
+      `${ev.status} (${ev.exercisedChecks} checks) ${ev.runId}${ev.findings.map((f) => ` ${f.findingId} replay ${f.latestReplay?.state ?? f.replayAtRun}`).join('')}`;
+    for (const r of e.rules) {
+      const head = `  ${r.ruleId.padEnd(8)} ${r.authority.padEnd(10)}`;
+      if (r.current) io.stdout(`${head} current: ${line(r.current)}\n`);
+      else io.stdout(`${head} no current evidence${r.latest ? `; latest: ${line(r.latest)} — ${r.latest.freshness}: ${r.latest.reasons.join(', ')}` : ''}\n`);
+      if (r.approvalNote) io.stdout(`             (${r.approvalNote})\n`);
+    }
+    io.stdout(`approved rules with current evidence: ${e.summary.withCurrentEvidence} / ${e.summary.approvedRules}`);
+    if (e.summary.currentViolations.length > 0) io.stdout(`; current violations: ${e.summary.currentViolations.join(', ')}`);
+    io.stdout(`\nnote: ${e.note}\n`);
   }
   return 0;
 }
