@@ -35,6 +35,8 @@ cli ──► application ──► core contracts
   reached only from `application/propose.ts`, `application/spec-review.ts` and the CLI. A model proposes
   draft rules that bind existing oracles; approval (`spec approve`, content-bound `ruleHash`) and verdicts
   stay outside it. `resolveRuleAuthority` refuses approved rules whose content changed after approval.
+- Explanations (M4, ADR-0023): `application/explain.ts` reads a finding through `application/finding-file.ts`
+  (shared with replay) and checks a model's claims against the recorded trace (`assist/explanations.ts`).
 - Scenario packs (M4, ADR-0022): `specification/scenario-pack.ts` validates extra targeted scenarios (data)
   that `verify --scenarios` plans after the domain's own; models may propose them (`assist/scenarios.ts`).
 - Verification memory (M4, ADR-0021): `application/history.ts` reads run directories and decides, at read

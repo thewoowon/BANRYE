@@ -19,6 +19,7 @@ banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path
                 [--max-input-chars N] [--max-output-tokens N] [--max-cost-usd X] [--timeout-ms N]
                 [--egress-approved-by <name>] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
+banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
 banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
 banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
@@ -92,6 +93,12 @@ Scenarios (M4, ADR-0022): `propose --kind scenarios` asks for action sequences i
 (`--doc` optional). `proposal adopt --out-scenarios` writes accepted ones to a new `banrye.scenarios/v1` pack,
 optionally appending to `--into <pack>`. `verify --scenarios <pack>` runs a pack's scenarios after the domain's
 targeted scenarios; the manifest records the pack. Scenarios carry no expectations; oracles judge every step.
+
+Explanations (M4, ADR-0023): `explain` asks a model to explain a stored finding and writes
+`<out>/explanations/<id>/{request.json,response.txt,explanation.json}`. Claims must cite recorded step values and
+are checked; hypotheses stay unverified; the oracle's verdict is printed as the authority. A finding that does not
+match its run manifest is refused. Exit codes as for `propose`: 0 answer parsed, 1 provider error or unusable
+answer, 3 configuration error (including the gates).
 
 Verification memory (M4, ADR-0021): `history` lists the runs under `<out>/runs` newest first. Each run is
 `current`, `stale` or `unverifiable`, compared with the engine code, target content (adapter included), spec,

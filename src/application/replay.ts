@@ -1,16 +1,15 @@
-import { readFile } from 'node:fs/promises';
-import { basename, dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import type { Rule } from '../core/types.js';
-import { ConfigError, describeError } from '../core/errors.js';
 import { canonicalHash } from '../core/canonical-json.js';
 import type { AnyDomainPack } from '../domains/domain-pack.js';
 import { resolveRuleAuthority } from '../oracle/registry.js';
-import { FINDING_SCHEMA, findingSchema, manifestSchema, REPLAY_SCHEMA, type ReplayRecord, type ReplayResult } from '../evidence/schemas.js';
+import { REPLAY_SCHEMA, type ReplayRecord, type ReplayResult } from '../evidence/schemas.js';
 import { createExclusiveDir, newArtifactId, replayDirectory, writeJsonExclusive } from '../evidence/store.js';
 import type { TargetEntry } from '../targets/registry.js';
 import { contentHash, engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
 import { replayTrace } from './reproduce.js';
 import { EXIT } from './outcome.js';
+import { readFindingArtifact } from './finding-file.js';
 import { entryFor, writeTargetLogs, type LogEntry } from './target-logs.js';
 
 export interface ReplayRequest {
@@ -37,34 +36,7 @@ export interface ReplayOutcome {
  * replay could not conclude); 3 = unreadable/invalid finding.
  */
 export async function replayFinding(request: ReplayRequest): Promise<ReplayOutcome> {
-  const findingPath = resolve(request.findingPath);
-  let raw: unknown;
-  try {
-    raw = JSON.parse(await readFile(findingPath, 'utf8'));
-  } catch (error) {
-    throw new ConfigError(`cannot read finding ${findingPath}: ${describeError(error)}`);
-  }
-  const declared = (raw as { schemaVersion?: unknown } | null)?.schemaVersion;
-  if (typeof declared === 'string' && declared.startsWith('banrye.finding/') && declared !== FINDING_SCHEMA) {
-    throw new ConfigError(
-      `${findingPath} uses ${declared}; this engine replays ${FINDING_SCHEMA} only. Evidence from another engine generation cannot be replayed exactly; run verify again to create new evidence.`,
-    );
-  }
-  const parsed = findingSchema.safeParse(raw);
-  if (!parsed.success) throw new ConfigError(`${findingPath} is not a valid ${FINDING_SCHEMA} artifact`);
-  const finding = parsed.data;
-  const findingHash = canonicalHash(raw);
-
-  // Integrity: compare against the run manifest when the finding sits in its run directory.
-  let integrity: ReplayRecord['source']['integrity'] = 'manifest_unavailable';
-  const runDir = dirname(dirname(findingPath));
-  try {
-    const manifest = manifestSchema.parse(JSON.parse(await readFile(join(runDir, 'manifest.json'), 'utf8')));
-    const listed = manifest.artifacts.find((a) => a.path === `findings/${basename(findingPath)}`);
-    if (manifest.runId === finding.runId && listed) integrity = listed.sha256 === findingHash ? 'verified_against_manifest' : 'mismatch';
-  } catch {
-    integrity = 'manifest_unavailable';
-  }
+  const { path: findingPath, finding, hash: findingHash, integrity } = await readFindingArtifact(request.findingPath);
 
   const root = findPackageRoot();
   const compatibility: ReplayRecord['compatibility'] = [];

@@ -8,7 +8,7 @@ import { createExclusiveDir, newArtifactId, writeFileExclusive, writeJsonExclusi
 import { engineIdentitySchema } from '../evidence/schemas.js';
 import { loadSpecFile } from '../specification/load.js';
 import { buildRuleProposalPrompt, type SourceDocument } from '../assist/prompt.js';
-import { costUsd, createMockProvider, estimateTokens, type ModelProvider } from '../assist/provider.js';
+import { costUsd, createMockProvider, estimateTokens, type ModelProvider, type ModelResponse } from '../assist/provider.js';
 import { validateResponse, type ResponseValidation } from '../assist/proposals.js';
 import { buildScenarioProposalPrompt, reservedScenarioIds, validateScenarioResponse, type ScenarioValidation } from '../assist/scenarios.js';
 import { engineCodeIdentity, engineVersion, recordedPath } from './environment.js';
@@ -145,6 +145,54 @@ export function summarise(validation: ResponseValidation | ScenarioValidation): 
   };
 }
 
+export type CallRecord = ProposalRecord['call'];
+
+/**
+ * Gates applied before any request leaves the engine (ADR-0020), shared by propose and explain: request
+ * size, worst-case cost, and a named approval for a provider that sends data off this machine.
+ */
+export function gateRequest(args: { prompt: { system: string; user: string }; provider: ModelProvider; budget: AssistBudget; egressApprovedBy?: string | undefined; contents: string }): {
+  chars: number;
+  worstCaseCostUsd: number;
+  egressApprovedBy: string;
+} {
+  const { prompt, budget } = args;
+  const { descriptor } = args.provider;
+  const chars = prompt.system.length + prompt.user.length;
+  if (chars > budget.maxInputChars) throw new ConfigError(`request is ${chars} characters, over --max-input-chars ${budget.maxInputChars}; nothing was sent`);
+  const worstCaseCostUsd = costUsd(descriptor.pricing, { inputTokens: estimateTokens(prompt.system) + estimateTokens(prompt.user), outputTokens: budget.maxOutputTokens });
+  if (worstCaseCostUsd > budget.maxCostUsd) {
+    throw new ConfigError(`worst-case cost ${worstCaseCostUsd.toFixed(4)} USD exceeds --max-cost-usd ${budget.maxCostUsd}; nothing was sent`);
+  }
+  const egressApprovedBy = args.egressApprovedBy?.trim() ?? '';
+  if (descriptor.egress !== 'none' && egressApprovedBy.length === 0) {
+    throw new ConfigError(`provider ${descriptor.kind} sends the request (${chars} characters, ${args.contents}) to a third party: --egress-approved-by <name> is required; nothing was sent`);
+  }
+  return { chars, worstCaseCostUsd, egressApprovedBy };
+}
+
+/** One bounded provider call with a timeout; a failure is recorded, not thrown. */
+export async function invokeProvider(provider: ModelProvider, prompt: { system: string; user: string }, budget: AssistBudget): Promise<{ call: CallRecord; response: ModelResponse | null }> {
+  const started = Date.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), budget.timeoutMs);
+  try {
+    const response = await Promise.race([
+      provider.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: budget.maxOutputTokens }, controller.signal),
+      new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error(`provider timed out after ${budget.timeoutMs} ms`)), { once: true })),
+    ]);
+    return { call: { status: 'completed', detail: null, durationMs: Date.now() - started }, response };
+  } catch (error) {
+    return { call: { status: 'provider_error', detail: describeError(error), durationMs: Date.now() - started }, response: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function providerRecord(ref: string, descriptor: ModelProvider['descriptor'], egressApprovedBy: string): ProposalRecord['provider'] {
+  return { ref, kind: descriptor.kind, model: descriptor.model, egress: descriptor.egress, egressApprovedBy: egressApprovedBy || null, pricing: descriptor.pricing };
+}
+
 export interface ProposeOutcome {
   readonly proposalDir: string;
   readonly record: ProposalRecord;
@@ -179,19 +227,8 @@ export async function proposeRules(args: {
     kind === 'scenarios'
       ? buildScenarioProposalPrompt({ domain, spec: spec.pack, documents, reservedIds: reserved })
       : buildRuleProposalPrompt({ domain, spec: spec.pack, documents });
-  const chars = prompt.system.length + prompt.user.length;
   const { descriptor } = args.provider;
-
-  // ---- gates before anything is sent -------------------------------------------------------------------------
-  if (chars > budget.maxInputChars) throw new ConfigError(`request is ${chars} characters, over --max-input-chars ${budget.maxInputChars}; nothing was sent`);
-  const worstCaseCostUsd = costUsd(descriptor.pricing, { inputTokens: estimateTokens(prompt.system) + estimateTokens(prompt.user), outputTokens: budget.maxOutputTokens });
-  if (worstCaseCostUsd > budget.maxCostUsd) {
-    throw new ConfigError(`worst-case cost ${worstCaseCostUsd.toFixed(4)} USD exceeds --max-cost-usd ${budget.maxCostUsd}; nothing was sent`);
-  }
-  const egressApprovedBy = args.egressApprovedBy?.trim() ?? '';
-  if (descriptor.egress !== 'none' && egressApprovedBy.length === 0) {
-    throw new ConfigError(`provider ${descriptor.kind} sends the request (${chars} characters, ${documents.length} documents) to a third party: --egress-approved-by <name> is required; nothing was sent`);
-  }
+  const { chars, worstCaseCostUsd, egressApprovedBy } = gateRequest({ prompt, provider: args.provider, budget, egressApprovedBy: args.egressApprovedBy, contents: `${documents.length} documents` });
 
   const proposalId = newArtifactId('proposal', now());
   const dir = join(args.outputRoot, 'proposals', proposalId);
@@ -199,22 +236,7 @@ export async function proposeRules(args: {
   const request = { schemaVersion: PROPOSAL_REQUEST_SCHEMA, system: prompt.system, user: prompt.user, maxOutputTokens: budget.maxOutputTokens };
   await writeJsonExclusive(join(dir, 'request.json'), request);
 
-  const started = Date.now();
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), budget.timeoutMs);
-  let call: ProposalRecord['call'];
-  let response: Awaited<ReturnType<ModelProvider['complete']>> | null = null;
-  try {
-    response = await Promise.race([
-      args.provider.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: budget.maxOutputTokens }, controller.signal),
-      new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error(`provider timed out after ${budget.timeoutMs} ms`)), { once: true })),
-    ]);
-    call = { status: 'completed', detail: null, durationMs: Date.now() - started };
-  } catch (error) {
-    call = { status: 'provider_error', detail: describeError(error), durationMs: Date.now() - started };
-  } finally {
-    clearTimeout(timer);
-  }
+  const { call, response } = await invokeProvider(args.provider, prompt, budget);
 
   const validation: ResponseValidation | ScenarioValidation =
     response === null
@@ -234,7 +256,7 @@ export async function proposeRules(args: {
     label: 'model output: untrusted draft proposals, not rules, not approvals, not verdicts',
     kind,
     engine: { name: 'banrye', version: engineVersion(args.root), codeHash: code.codeHash, codeRoot: code.codeRoot },
-    provider: { ref: args.providerRef, kind: descriptor.kind, model: descriptor.model, egress: descriptor.egress, egressApprovedBy: egressApprovedBy || null, pricing: descriptor.pricing },
+    provider: providerRecord(args.providerRef, descriptor, egressApprovedBy),
     budget,
     spec: { path: recordedPath(args.root, args.specPath), id: spec.pack.id, version: spec.pack.version, hash: spec.hash },
     domain: { id: domain.id, contractVersion: domain.contractVersion },

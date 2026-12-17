@@ -15,7 +15,8 @@ import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
 import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../application/heldout.js';
 import { findPackageRoot, recordedPath } from '../application/environment.js';
 import { approveTarget } from '../application/target-approval.js';
-import { DEFAULT_ASSIST_BUDGET, proposeRules, resolveProvider } from '../application/propose.js';
+import { DEFAULT_ASSIST_BUDGET, proposeRules, resolveProvider, type AssistBudget } from '../application/propose.js';
+import { explainFinding } from '../application/explain.js';
 import { adoptProposals, adoptScenarios, approveRules } from '../application/spec-review.js';
 import { loadScenarioPack } from '../specification/scenario-pack.js';
 import { readHistory } from '../application/history.js';
@@ -51,6 +52,7 @@ Usage:
   banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
   banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
   banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
+  banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
   banrye --help | --version
 
 Targets:
@@ -99,13 +101,15 @@ model assistance (ADR-0020; a model proposes DRAFT rules only, never approvals o
                    --kind scenarios: action sequences (search input only) instead of draft rules; --doc optional
   proposal adopt   re-validates the answer and appends accepted proposals as drafts to a NEW spec file
   spec approve     the human step: approves rules with a content-bound record (ruleHash) into a NEW spec file
+  explain          asks for an explanation of a stored finding (ADR-0023); claims must cite recorded step values
+                   and are checked against the evidence; hypotheses stay unverified; the verdict is the oracle's
   --provider mock:<file>     the only provider in this build (canned answer, no egress, no cost)
   --max-input-chars N        request size limit                    (default ${DEFAULT_ASSIST_BUDGET.maxInputChars})
   --max-output-tokens N      answer limit given to the provider    (default ${DEFAULT_ASSIST_BUDGET.maxOutputTokens})
   --max-cost-usd X           refuse if the worst-case cost exceeds (default ${DEFAULT_ASSIST_BUDGET.maxCostUsd})
   --timeout-ms N             provider call timeout                 (default ${DEFAULT_ASSIST_BUDGET.timeoutMs})
   --egress-approved-by NAME  required for a provider that sends data off this machine
-Exit codes (propose): 0 answer parsed (proposals accepted or rejected), 1 provider error or unusable answer, 3 configuration error
+Exit codes (propose, explain): 0 answer parsed (proposals accepted or rejected), 1 provider error or unusable answer, 3 configuration error
 Exit codes (proposal adopt, spec approve): 0 new spec written, 3 refused / configuration error
 history (verification memory, ADR-0021; read-only):
   lists runs under <out>/runs, newest first, each current / stale / unverifiable against the engine code,
@@ -227,6 +231,8 @@ export async function main(argv: readonly string[], io: CliIO): Promise<number> 
         return await specCommand(positionals[1], values, io, json, emitJson);
       case 'history':
         return await historyCommand(values, io, json, emitJson);
+      case 'explain':
+        return await explainCommand(values, io, json, emitJson);
       default:
         throw new ConfigError(`unknown command "${command}"`);
     }
@@ -251,13 +257,64 @@ function idList(raw: string): string[] {
   return ids;
 }
 
+function assistBudget(values: Values): AssistBudget {
+  const rawCost = values['max-cost-usd'];
+  if (rawCost !== undefined && !/^\d+(\.\d+)?$/.test(rawCost)) throw new ConfigError(`--max-cost-usd must be a non-negative number, got ${JSON.stringify(rawCost)}`);
+  return {
+    maxInputChars: intOption(values, 'max-input-chars', DEFAULT_ASSIST_BUDGET.maxInputChars),
+    maxOutputTokens: intOption(values, 'max-output-tokens', DEFAULT_ASSIST_BUDGET.maxOutputTokens),
+    maxCostUsd: rawCost === undefined ? DEFAULT_ASSIST_BUDGET.maxCostUsd : Number(rawCost),
+    timeoutMs: intOption(values, 'timeout-ms', DEFAULT_ASSIST_BUDGET.timeoutMs),
+  };
+}
+
+async function explainCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
+  const root = findPackageRoot();
+  const { provider, recordedRef } = await resolveProvider(stringOption(values, 'provider'), io.cwd, root);
+  const outcome = await explainFinding({
+    root,
+    findingPath: resolve(io.cwd, requireOption(values, 'finding')),
+    provider,
+    providerRef: recordedRef,
+    domains: DOMAINS,
+    outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
+    budget: assistBudget(values),
+    ...(values['egress-approved-by'] !== undefined ? { egressApprovedBy: values['egress-approved-by'] } : {}),
+  });
+  const { record, validation } = outcome;
+  if (json) {
+    emitJson({ exitCode: outcome.exitCode, explanationDir: outcome.explanationDir, explanationId: record.explanationId, label: record.label, finding: record.finding, verdict: record.verdict, provider: record.provider, call: record.call, usage: record.usage, costUsd: record.costUsd, summary: record.summary, validation });
+    return outcome.exitCode;
+  }
+  const f = record.finding;
+  io.stdout(`BANRYE explain ${record.explanationId} — finding ${f.findingId} (run ${f.runId}, ${f.target})\n`);
+  io.stdout(`finding integrity: ${f.integrity}\n`);
+  io.stdout(`verdict (authoritative, oracle ${record.verdict.oracleId}): ${record.verdict.ruleId} violated at step ${record.verdict.violationStepIndex}: ${record.verdict.message}\n`);
+  io.stdout(`provider: ${record.provider.ref} (${record.provider.model}, egress ${record.provider.egress}); call ${record.call.status}${record.call.detail ? `: ${record.call.detail}` : ''}\n`);
+  io.stdout(`usage: ${record.usage ? `${record.usage.inputTokens} in / ${record.usage.outputTokens} out (${record.usage.source})` : 'none'}; cost ${record.costUsd ?? 0} USD\n`);
+  if (record.request.neutralisedDelimiters > 0) io.stdout(`note: ${record.request.neutralisedDelimiters} delimiter-like sequence(s) in the evidence neutralised\n`);
+  io.stdout(`answer: ${validation.response}${validation.detail ? ` (${validation.detail})` : ''}\n`);
+  io.stdout(`model explanation below is untrusted and changes no verdict. "checked" means every cited value is in the recorded evidence, not that the sentence follows from it; hypotheses are never checked.\n`);
+  if (validation.summary) io.stdout(`  summary (unverified): ${validation.summary}\n`);
+  for (const c of validation.claims) {
+    io.stdout(`  claim ${c.index} [${c.status === 'checked' ? 'checked' : 'REJECTED'}]${c.claim ? ` ${c.claim.statement}` : ''}\n`);
+    if (c.status === 'checked' && c.claim) for (const e of c.claim.evidence) io.stdout(`      step ${e.step} ${e.pointer} = ${JSON.stringify(e.value)}\n`);
+    for (const r of c.reasons) io.stdout(`      ${r}\n`);
+  }
+  for (const h of validation.hypotheses) {
+    io.stdout(`  hypothesis ${h.index} [${h.status === 'unverified' ? 'unverified' : 'REJECTED'}]${h.hypothesis ? ` ${h.hypothesis.statement} (based on claims ${h.hypothesis.basedOn.join(', ')})` : ''}\n`);
+    for (const r of h.reasons) io.stdout(`      ${r}\n`);
+  }
+  for (const c of validation.suggestedChecks) io.stdout(`  suggested check (unverified): ${c}\n`);
+  io.stdout(`artifacts: ${outcome.explanationDir}\n`);
+  return outcome.exitCode;
+}
+
 async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson: (v: unknown) => void): Promise<number> {
   const root = findPackageRoot();
   const { provider, recordedRef } = await resolveProvider(stringOption(values, 'provider'), io.cwd, root);
   const kind = values.kind ?? 'rules';
   if (kind !== 'rules' && kind !== 'scenarios') throw new ConfigError('--kind must be rules or scenarios');
-  const rawCost = values['max-cost-usd'];
-  if (rawCost !== undefined && !/^\d+(\.\d+)?$/.test(rawCost)) throw new ConfigError(`--max-cost-usd must be a non-negative number, got ${JSON.stringify(rawCost)}`);
   const outcome = await proposeRules({
     root,
     specPath: resolve(io.cwd, requireOption(values, 'spec')),
@@ -266,12 +323,7 @@ async function proposeCommand(values: Values, io: CliIO, json: boolean, emitJson
     providerRef: recordedRef,
     domains: DOMAINS,
     outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
-    budget: {
-      maxInputChars: intOption(values, 'max-input-chars', DEFAULT_ASSIST_BUDGET.maxInputChars),
-      maxOutputTokens: intOption(values, 'max-output-tokens', DEFAULT_ASSIST_BUDGET.maxOutputTokens),
-      maxCostUsd: rawCost === undefined ? DEFAULT_ASSIST_BUDGET.maxCostUsd : Number(rawCost),
-      timeoutMs: intOption(values, 'timeout-ms', DEFAULT_ASSIST_BUDGET.timeoutMs),
-    },
+    budget: assistBudget(values),
     ...(values['egress-approved-by'] !== undefined ? { egressApprovedBy: values['egress-approved-by'] } : {}),
     kind,
   });

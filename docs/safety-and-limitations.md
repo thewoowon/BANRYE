@@ -50,6 +50,11 @@
 - The example scenario answer was written by hand with knowledge of the held-out pilot #3 results; it shows the
   mechanism, not that a model would find the defect.
 
+## Finding explanations (M4, ADR-0023)
+- A `checked` claim cites real recorded values; the sentence around them is not checked and can mislead.
+  Hypotheses about causes are never checked. Neither changes a verdict.
+- The example explanation was hand-written after reading the finding; it shows the checks, not model skill.
+
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
   process. Container targets are bounded by per-request timeouts and pod teardown.

@@ -156,6 +156,16 @@ const MUTANTS = [
   ["M143", "scenario pack not planned", "src/application/trial-plan.ts", "[...domain.targetedScenarios(initial), ...(args.extraScenarios ?? [])]", "[...domain.targetedScenarios(initial)]"],
   ["M144", "proposal kind not checked on adoption", "src/application/spec-review.ts", "if (recordKind !== kind) throw", "if (false) throw"],
   ["M145", "adoption into a pack drops the existing scenarios", "src/application/spec-review.ts", "scenarios: [...(base?.scenarios ?? []), ...chosen", "scenarios: [...chosen"],
+  ["M146", "explanation: a cited value that differs from the evidence is accepted", "src/assist/explanations.ts", "else if (!canonicalEquals(recorded, e.value)) reasons.push", "else if (false) reasons.push"],
+  ["M147", "explanation: a pointer to nothing is accepted", "src/assist/explanations.ts", "if (recorded === undefined) reasons.push(", "if (false) reasons.push("],
+  ["M148", "explanation: a hypothesis may rest on a rejected claim", "src/assist/explanations.ts", "else if (claim.status !== 'checked') reasons.push", "else if (false) reasons.push"],
+  ["M149", "explanation answer schema accepts unknown keys (a verdict or severity)", "src/assist/explanations.ts", "const answerSchema = z.strictObject({", "const answerSchema = z.object({"],
+  ["M150", "explanation: every rule's verdicts exposed and citable, not only the violated rule's", "src/assist/explanations.ts", "verdict: s.verdicts[finding.rule.id] ?? null,", "verdict: s.verdicts,"],
+  ["M151", "explanation: delimiter-like text in recorded evidence not neutralised", "src/assist/explanations.ts", "return m.replace('<<<', '‹‹‹');", "return m;"],
+  ["M152", "explain: a finding that no longer matches its manifest is explained", "src/application/explain.ts", "if (artifact.integrity === 'mismatch') {", "if (false) {"],
+  ["M153", "finding integrity always reported as verified (replay and explain)", "src/application/finding-file.ts", "integrity = listed.sha256 === hash ? 'verified_against_manifest' : 'mismatch';", "integrity = 'verified_against_manifest';"],
+  ["M154", "JSON pointer: array index with leading zeros accepted", "src/assist/explanations.ts", "if (!/^(0|[1-9]\\d*)$/.test(key) || Number(key) >= current.length) return undefined;", "if (Number(key) >= current.length) return undefined;"],
+  ["M155", "JSON pointer: inherited properties resolvable", "src/assist/explanations.ts", "Object.prototype.hasOwnProperty.call(current, key)", "key in current"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
