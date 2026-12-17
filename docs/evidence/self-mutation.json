@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T14:28:02.237Z",
+  "date": "2026-12-17T23:46:44.146Z",
   "results": [
     {
       "id": "M01",
@@ -1182,7 +1182,7 @@
       "description": "ui: wrong session token accepted",
       "file": "src/ui/server.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M171",
@@ -1272,6 +1272,83 @@
       "id": "M183",
       "description": "korean report: integrity claimed for a tampered run",
       "file": "src/evidence/summary-ko.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M184",
+      "description": "ui page: a POST without a payload sent without a JSON body (refused by the server)",
+      "file": "ui/app.js",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M185",
+      "description": "ui page: the spec is not kept in step with the target's domain",
+      "file": "ui/app.js",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M186",
+      "description": "ui page: a stale session token shown as the raw 401 error",
+      "file": "ui/app.js",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M187",
+      "description": "cleanup: containers of live (or unknown) owner processes removed without --include-live",
+      "file": "src/application/cleanup.ts",
+      "status": "killed",
+      "detail": "3 tests failed"
+    },
+    {
+      "id": "M188",
+      "description": "cleanup: a labelled container outside the runner naming removed",
+      "file": "src/application/cleanup.ts",
+      "status": "killed",
+      "detail": "5 tests failed"
+    },
+    {
+      "id": "M189",
+      "description": "cleanup: --dry-run removes",
+      "file": "src/application/cleanup.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M190",
+      "description": "cleanup: a failed removal counted as removed",
+      "file": "src/application/cleanup.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M191",
+      "description": "cleanup: owner liveness inverted",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "2 tests failed"
+    },
+    {
+      "id": "M192",
+      "description": "cleanup: listing ignores the BANRYE label (every container considered)",
+      "file": "src/runner/docker.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M193",
+      "description": "ui page: an engine error shown without its original text",
+      "file": "ui/app.js",
+      "status": "killed",
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M194",
+      "description": "ui page: staleness reason particle wrong (object form used as subject)",
+      "file": "ui/app.js",
       "status": "killed",
       "detail": "1 tests failed"
     },

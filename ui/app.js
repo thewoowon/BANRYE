@@ -40,7 +40,8 @@ function el(tag, attrs, ...children) {
 const $ = (id) => document.getElementById(id);
 const clear = (n, ...children) => { n.replaceChildren(...children.flat().filter(Boolean)); };
 function table(head, rows) {
-  return el('table', {}, el('thead', {}, el('tr', {}, head.map((h) => el('th', {}, h)))), el('tbody', {}, rows));
+  // Wrapped so a wide table scrolls by itself instead of widening the whole page on narrow screens.
+  return el('div', { class: 'table-wrap' }, el('table', {}, el('thead', {}, el('tr', {}, head.map((h) => el('th', {}, h)))), el('tbody', {}, rows)));
 }
 const td = (text, c) => el('td', c ? { class: c } : {}, text);
 
