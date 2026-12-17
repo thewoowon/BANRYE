@@ -194,6 +194,7 @@ const MUTANTS = [
   ["M181", "plan preview: an unapproved rule shown as judged", "src/application/plan-preview.ts", "judged: judged.has(r.id), reason:", "judged: true, reason:"],
   ["M182", "korean report: no observed violation worded as no defect", "src/evidence/summary-ko.ts", "  no_violation_observed: '범위 내 위반 미관찰',", "  no_violation_observed: '결함 없음',"],
   ["M183", "korean report: integrity claimed for a tampered run", "src/evidence/summary-ko.ts", "if (audit.ok) L.push(`실행 폴더의 증거", "if (true) L.push(`실행 폴더의 증거"],
+  ["M184", "ui page: a POST without a payload sent without a JSON body (refused by the server)", "ui/app.js", "const payload = method === 'POST' ? JSON.stringify(body ?? {}) : undefined;", "const payload = body ? JSON.stringify(body) : undefined;"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

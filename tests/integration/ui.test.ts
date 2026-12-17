@@ -10,6 +10,7 @@ import { budget, cloneSpec, loadedSpec, tempOut } from '../helpers/fixtures.js';
 import { previewPlan } from '../../src/application/plan-preview.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 const ROOT = findPackageRoot();
 let ui: UiServer;
@@ -171,6 +172,22 @@ describe('local UI (ADR-0026)', () => {
     expect(detail.report.trials.executed.seeded).toBeLessThan(detail.report.trials.planned.seeded);
     expect(detail.report.trials.skipped).toEqual(expect.arrayContaining([expect.objectContaining({ reason: 'run aborted' })]));
     expect((await call('/api/jobs/current/cancel', { body: {} })).status).toBe(409);
+  });
+
+  it("the page's own request helper is accepted by the server for every POST, including those without a payload", async () => {
+    // Regression: replay and cancel buttons sent a POST without a body, so without Content-Type, and were refused (415).
+    const source = await readFile(join(ROOT, 'ui/app.js'), 'utf8');
+    const start = source.indexOf('async function api(');
+    const helper = source.slice(start, source.indexOf('\n}\n', start) + 2);
+    const base = `http://127.0.0.1:${ui.port}`;
+    const api = runInNewContext(`${helper}; api`, { TOKEN: ui.token, fetch: (path: string, init: RequestInit) => fetch(base + path, init), JSON, Object, Error }) as (method: string, path: string, body?: unknown) => Promise<any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+    const runs = (await call('/api/runs')).json().runs as { runId: string; target: string }[];
+    const runId = runs.find((r) => r.target === 'fixture:rewards:duplicate-credit')!.runId;
+    const finding = (await api('GET', `/api/runs/${runId}`)).findings[0];
+    expect((await api('POST', `/api/runs/${runId}/findings/${finding.findingId}/replay`)).result.state).toBe('reproduced');
+    await expect(api('POST', '/api/jobs/current/cancel')).rejects.toThrow('no verification is running'); // reached the handler, not refused as 415
+    expect((await api('POST', '/api/plan', run)).targeted).toHaveLength(23);
   });
 
   it('compares two runs rule by rule', async () => {
