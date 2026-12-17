@@ -58,6 +58,11 @@ const EXPECTED: Record<string, { outcomes: string[]; balances: Record<string, nu
     balances: { 's1/a1': 200 },
     ledger: 3,
   },
+  'T23-cancel-replay-later': {
+    outcomes: ['ok', 'ok', 'ok', 'ok', 'ok:replayed', 'rejected:idempotency_conflict', 'ok', 'ok:replayed', 'ok:balance=200'],
+    balances: { 's1/a1': 200 },
+    ledger: 5,
+  },
 };
 
 function label(o: ReturnType<typeof step>['outcome']): string {
