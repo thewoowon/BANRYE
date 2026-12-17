@@ -133,6 +133,9 @@ describe.skipIf(!DOCKER_READY)('isolated container runner (docker)', () => {
     const path = outcome.findingPaths[outcome.findings.indexOf(inv2!)]!;
     const replay = await replayFinding({ findingPath: path, outputRoot: out, domains: DOMAINS, resolveTarget: (r) => resolveTarget(r, { root }) });
     expect(replay.record.result.state).toBe('reproduced');
+    // Container runs keep target logs next to the evidence (ADR-0019): finding trials and the replay.
+    expect((await readdir(join(replay.replayDir, 'target-logs'))).sort()).toEqual([`${inv2!.findingId}.replay.log`, 'index.json']);
+    expect(outcome.manifest.artifacts.map((a) => a.path)).toContain(`target-logs/${inv2!.findingId}.replay.log`);
     expect(replay.exitCode).toBe(1);
     await expectNoContainersLeft();
   }, 300_000);
@@ -246,7 +249,17 @@ describe.skipIf(!DOCKER_READY)('isolated container runner (docker)', () => {
       await expect(act('query', { storeId: 's1', accountId: 'a1' })).resolves.toMatchObject({ status: 'rejected' });
       expect(await ownedContainers()).toHaveLength(2); // target errors alone do not discard the pod
 
+      // Its own output is captured for the session (ADR-0019), stdout and stderr merged in order.
+      const live = await session.captureLog!(15_000);
+      expect(live?.text).toMatch(/ err misbehaving: earn will hang\n(.*\n)*.* out misbehaving: cancel-earn answers html\n/);
+      expect(live?.text).not.toContain('oversized state');
+      expect(live?.truncated).toBe(false);
+
       await expect(session.observe()).rejects.toThrow(/exceeds 65536 bytes/);
+      // The pod is already gone; the log read just before teardown is still available.
+      const preserved = await session.captureLog!(15_000);
+      expect(preserved?.text).toContain('misbehaving: earn will hang');
+      expect(preserved?.text).toContain('err misbehaving: oversized state'); // written after the live read: proves the last read before teardown
       await session.close();
       await expectNoContainersLeft();
     } finally {

@@ -54,24 +54,69 @@ export interface DockerResult {
   readonly stderr: string;
 }
 
+export interface DockerOutputOptions {
+  /** Bytes kept per stream (default 1 MiB). */
+  readonly maxBytes?: number;
+  /** Which end of an oversized stream to keep (default 'head'; logs keep the 'tail'). */
+  readonly keep?: 'head' | 'tail';
+}
+
+/** Bounded accumulator for one output stream; `truncated` reports dropped bytes. */
+class Bounded {
+  private chunks: Buffer[] = [];
+  private size = 0;
+  truncated = false;
+  constructor(private readonly max: number, private readonly keep: 'head' | 'tail') {}
+  push(chunk: Buffer): void {
+    if (this.keep === 'head') {
+      if (this.size >= this.max) {
+        this.truncated = true;
+        return;
+      }
+      const room = this.max - this.size;
+      if (chunk.length > room) this.truncated = true;
+      const part = chunk.subarray(0, room);
+      this.chunks.push(part);
+      this.size += part.length;
+      return;
+    }
+    this.chunks.push(chunk);
+    this.size += chunk.length;
+    if (this.size > 2 * this.max) this.compact();
+  }
+  private compact(): void {
+    const all = Buffer.concat(this.chunks);
+    if (all.length > this.max) this.truncated = true;
+    const kept = all.subarray(Math.max(0, all.length - this.max));
+    this.chunks = [kept];
+    this.size = kept.length;
+  }
+  text(): string {
+    if (this.keep === 'tail' && this.size > this.max) this.compact();
+    let s = Buffer.concat(this.chunks).toString('utf8');
+    // A cut at the front may split a line (and a UTF-8 sequence): drop the partial first line.
+    if (this.keep === 'tail' && this.truncated) s = s.slice(s.indexOf('\n') + 1);
+    return s;
+  }
+}
+
 /** Runs one docker CLI command to completion (bounded output, timeout kills the CLI). */
-export function docker(args: readonly string[], timeoutMs = 120_000): Promise<DockerResult> {
+export function docker(args: readonly string[], timeoutMs = 120_000, output: DockerOutputOptions = {}): Promise<DockerResult & { truncated: boolean }> {
   return new Promise((resolve) => {
     const child = spawn('docker', args, { env: dockerEnv(), stdio: ['ignore', 'pipe', 'pipe'] });
-    let stdout = '';
-    let stderr = '';
-    const cap = (s: string, chunk: Buffer) => (s.length < 1 << 20 ? s + chunk.toString('utf8') : s);
-    child.stdout.on('data', (c: Buffer) => (stdout = cap(stdout, c)));
-    child.stderr.on('data', (c: Buffer) => (stderr = cap(stderr, c)));
+    const max = output.maxBytes ?? 1 << 20;
+    const keep = output.keep ?? 'head';
+    const out = new Bounded(max, keep);
+    const err = new Bounded(max, keep);
+    child.stdout.on('data', (c: Buffer) => out.push(c));
+    child.stderr.on('data', (c: Buffer) => err.push(c));
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
-    child.on('error', (e) => {
+    const finish = (code: number | null, extra = '') => {
       clearTimeout(timer);
-      resolve({ code: null, stdout, stderr: `${stderr}${String(e)}` });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      resolve({ code, stdout, stderr });
-    });
+      resolve({ code, stdout: out.text(), stderr: `${err.text()}${extra}`, truncated: out.truncated || err.truncated });
+    };
+    child.on('error', (e) => finish(null, String(e)));
+    child.on('close', (code) => finish(code));
   });
 }
 

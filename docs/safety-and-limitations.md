@@ -14,6 +14,11 @@
   capabilities dropped, no-new-privileges, pid/memory/cpu limits, no mounts, no environment, no ports.
   The adapter shim shares only its loopback. The docker CLI gets an environment allowlist.
 - Refused when the docker daemon is unreachable; no in-process fallback.
+- Target logs (ADR-0019): the target container's stdout/stderr is kept, bounded (5,000 lines /
+  256 KiB per session, most recent kept), under the run's `target-logs/` for trials that did not
+  complete cleanly and for replays. It is untrusted target output, stored locally with the other
+  evidence, hashed in the manifest and never used for a verdict. It may contain whatever the target
+  prints, including its test data: review before sharing evidence.
 - Limits: containers are not certified containment for hostile code (shared kernel on Linux; Docker
   Desktop adds a VM). Engine access to the docker daemon is root-equivalent on the host. No service
   networks (a target's database must be inside its image). Only HTTP/JSON adapters. Real Pointo runs
@@ -22,7 +27,7 @@
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
   process. Container targets are bounded by per-request timeouts and pod teardown.
-- Sequential execution only; no concurrency/race coverage (no double-spend-under-concurrency claims).
+- Trials run one at a time. Concurrency is covered only by concurrent batch actions where a domain contract defines them (points-ledger contract v2, ADR-0018: at most 4 simultaneous operations, judged by `points-ledger.serializable@1`). Other domains have no concurrency coverage; no double-spend-under-concurrency claims beyond those batches.
 - Finite, bounded exploration: `no_violation_observed` is not a proof. Stateless per-action generation.
 - Oracles see only the declared domain projection (accounts, ledger, tokens); incidental state is excluded.
 - INV-001 checks conservation, not ledger immutability (an entry deleted together with a balance adjustment

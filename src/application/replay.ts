@@ -11,6 +11,7 @@ import type { TargetEntry } from '../targets/registry.js';
 import { contentHash, engineCodeIdentity, engineVersion, findPackageRoot, runtimeInfo } from './environment.js';
 import { replayTrace } from './reproduce.js';
 import { EXIT } from './outcome.js';
+import { entryFor, writeTargetLogs, type LogEntry } from './target-logs.js';
 
 export interface ReplayRequest {
   readonly findingPath: string;
@@ -98,6 +99,7 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
   const trace = traceKind === 'minimized' ? finding.minimized : finding.original;
   let result: ReplayResult;
   let steps: unknown[] = [];
+  let logEntry: LogEntry | null = null;
   if (blockers.length > 0 || !domain || !target || !oracle) {
     result = {
       state: 'blocked',
@@ -144,6 +146,7 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
     }
     result = replay.result;
     steps = replay.trial.steps.map((s) => ({ ...s }));
+    logEntry = entryFor(`${finding.findingId}.replay`, replay.trial);
   }
 
   const exitCode = result.state === 'reproduced' ? EXIT.VIOLATION : result.state === 'not_reproduced' ? EXIT.CLEAN : EXIT.INCOMPLETE;
@@ -165,5 +168,7 @@ export async function replayFinding(request: ReplayRequest): Promise<ReplayOutco
     exitCode,
   };
   await writeJsonExclusive(join(replayDir, 'replay.json'), record);
+  // Target log (container targets): separate files next to replay.json, listed in target-logs/index.json.
+  if (logEntry) await writeTargetLogs(replayDir, [logEntry], 0);
   return { replayDir, record, exitCode };
 }

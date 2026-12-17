@@ -63,3 +63,49 @@ describe('TrialStepper', () => {
     expect(viaRun.violatedRules).toEqual(['INV-002']);
   });
 });
+
+describe('target log capture (ADR-0019)', () => {
+  const withLog = (ref: string, calls: string[], fail = false) => {
+    const base = resolveTarget(ref);
+    return testTarget(() => ({
+      createSession: async (i, sig) => {
+        const inner = await base.createAdapter().createSession(i, sig);
+        return {
+          ...wrapSession(inner, { close: () => (calls.push('close'), inner.close()) }),
+          captureLog: async () => {
+            calls.push('capture');
+            if (fail) throw new Error('daemon gone');
+            return { source: 'test', from: 'a', to: 'b', truncated: false, note: '', text: 'hello\n' };
+          },
+        };
+      },
+    }));
+  };
+
+  it('is not requested for a cleanly completed trial', async () => {
+    const calls: string[] = [];
+    const t = await runTrial({ ...setup(), adapter: withLog('fixture:rewards', calls).createAdapter(), actions: [earn('s1', 'a1', 1, 'k1')] });
+    expect(t.status).toBe('completed');
+    expect(calls).toEqual(['close']);
+    expect(t.targetLog).toBeUndefined();
+  });
+
+  it('is captured before close for a violating trial, and always when asked', async () => {
+    const calls: string[] = [];
+    const actions = [earn('s1', 'a1', 100, 'k1'), earn('s1', 'a1', 100, 'k1')];
+    const t = await runTrial({ ...setup('fixture:rewards:duplicate-credit'), adapter: withLog('fixture:rewards:duplicate-credit', calls).createAdapter(), actions });
+    expect(t.status).toBe('stopped_on_violation');
+    expect(calls).toEqual(['capture', 'close']);
+    expect(t).toMatchObject({ targetLog: { text: 'hello\n' }, targetLogError: null });
+    const clean = await runTrial({ ...setup(), adapter: withLog('fixture:rewards', []).createAdapter(), actions: [earn('s1', 'a1', 1, 'k1')], logCapture: 'always' });
+    expect(clean).toMatchObject({ status: 'completed', targetLog: { text: 'hello\n' } });
+  });
+
+  it('a failing capture is recorded, does not change the trial result and does not skip close', async () => {
+    const calls: string[] = [];
+    const actions = [earn('s1', 'a1', 100, 'k1'), earn('s1', 'a1', 100, 'k1')];
+    const t = await runTrial({ ...setup('fixture:rewards:duplicate-credit'), adapter: withLog('fixture:rewards:duplicate-credit', calls, true).createAdapter(), actions });
+    expect(t).toMatchObject({ status: 'stopped_on_violation', violatedRules: ['INV-002'], targetLog: null, targetLogError: expect.stringContaining('daemon gone'), closeError: null });
+    expect(calls).toEqual(['capture', 'close']);
+  });
+});

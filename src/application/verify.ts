@@ -16,6 +16,7 @@ import { contentHash, engineCodeIdentity, engineVersion, fileHash, findPackageRo
 import { buildFinding, SHRINKER } from './finding.js';
 import { executePlan, planTrials } from './trial-plan.js';
 import { aggregateRuleStats, buildReport } from './verify-report.js';
+import { entryFor, selectEntries, writeTargetLogs, type LogEntry } from './target-logs.js';
 
 export interface VerifyRequest {
   readonly spec: LoadedSpec;
@@ -108,6 +109,8 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
 
   // ---- findings: shrink + fresh replay (one per violated rule, first occurrence) ---------
   const findings: Finding[] = [];
+  const findingLogs: LogEntry[] = [];
+  const findingOrigins = new Set<string>();
   const version = engineVersion(root);
   const code = await engineCodeIdentity(root);
   const engine = { name: 'banrye' as const, version, codeHash: code.codeHash, codeRoot: code.codeRoot };
@@ -148,7 +151,12 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
         targetDescriptor,
         occurrences: ruleStats.get(bound.rule.id)?.trialsViolating ?? 0,
         allRules: authority.authoritative,
+        onTrial: (role, record) => {
+          const entry = entryFor(`${findingId}.${role}`, record);
+          if (entry) findingLogs.push(entry);
+        },
       });
+      findingOrigins.add(first.plan.trialId);
       findings.push(finding);
       progress(
         `${findingId}: ${finding.original.actions.length} -> ${finding.minimized.actions.length} actions (${finding.shrink.status}), replay ${finding.replay.state}`,
@@ -188,6 +196,9 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
     artifacts.push({ path: rel, sha256: await hashJsonArtifact(full), hashMethod: 'canonical-json' });
   }
   if (persist) {
+    const trialLogs = executed.flatMap((t) => entryFor(t.plan.trialId, t.record) ?? []);
+    const { kept, dropped } = selectEntries(findingLogs, trialLogs, findingOrigins);
+    artifacts.push(...(await writeTargetLogs(runDir, kept, dropped)));
     await writeJsonExclusive(join(runDir, 'report.json'), report);
     artifacts.push({ path: 'report.json', sha256: await hashJsonArtifact(join(runDir, 'report.json')), hashMethod: 'canonical-json' });
   }
@@ -227,7 +238,7 @@ export async function runVerification(request: VerifyRequest): Promise<VerifyOut
   };
   if (!persist) return { runId, runDir, manifest, report, findings, findingPaths, exitCode };
   const summaryPath = join(runDir, 'summary.md');
-  await writeFileExclusive(summaryPath, renderSummary(manifest, report, findings));
+  await writeFileExclusive(summaryPath, renderSummary({ ...manifest, artifacts }, report, findings));
   artifacts.push({ path: 'summary.md', sha256: await hashRawArtifact(summaryPath), hashMethod: 'raw-bytes' });
   const finalManifest: Manifest = { ...manifest, artifacts };
   await writeJsonExclusive(join(runDir, 'manifest.json'), finalManifest);
