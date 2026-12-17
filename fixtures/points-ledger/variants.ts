@@ -1,4 +1,4 @@
-import { PointsLedgerService, type CustomerRecord, type LedgerRow, type SeedStore } from './service.js';
+import { PointsLedgerService, type BatchOp, type BatchResult, type CustomerRecord, type LedgerRow, type SeedStore, type ServiceResult } from './service.js';
 
 /**
  * Seeded defects for the synthetic points-ledger fixture (one per rule family). Each overrides one hook of
@@ -61,5 +61,43 @@ export class StampStorePointsService extends PointsLedgerService {
 export class RecentUncappedService extends PointsLedgerService {
   protected override pushRecent(r: CustomerRecord, action: 'earn' | 'use', amount: number): void {
     r.recent = [{ action, amount }, ...r.recent];
+  }
+}
+
+/**
+ * PL-009 family (lost update): every operation of a batch reads the balance as it was when the batch arrived
+ * and writes its own result over it, as two devices doing read-modify-write without a transaction would.
+ */
+export class LostUpdateService extends PointsLedgerService {
+  override concurrent(ops: readonly BatchOp[]): BatchResult {
+    const snapshot = new Map(this.records.map((r) => [r, this.balance(r)]));
+    const results = ops.map((op): ServiceResult => {
+      const r = this.findRecord(op.storeId, op.customerId);
+      const read = r ? snapshot.get(r) : undefined;
+      if (!r || read === undefined) return this.apply(op);
+      const current = this.balance(r);
+      r.points = read; // the stale read this operation started from
+      const result = this.apply(op);
+      if (result.status !== 'ok') r.points = current;
+      return result;
+    });
+    return { status: 'batch', results };
+  }
+}
+
+/** PL-003 / PL-009 family: every use of a batch is checked against the balance when the batch arrived. */
+export class BatchOverdraftService extends PointsLedgerService {
+  override concurrent(ops: readonly BatchOp[]): BatchResult {
+    const opening = new Map(this.records.map((r) => [r, this.balance(r)]));
+    const results = ops.map((op): ServiceResult => {
+      const r = this.findRecord(op.storeId, op.customerId);
+      if (op.kind !== 'use' || !r || !this.pointStore(op.storeId)) return this.apply(op);
+      if (!(Number.isSafeInteger(op.entered) && op.entered >= 1 && op.entered <= (opening.get(r) ?? 0))) return { status: 'rejected', reason: 'insufficient_points' };
+      r.points = this.balance(r) - op.entered;
+      this.pushRecent(r, 'use', op.entered);
+      this.appendLedger({ storeId: op.storeId, customerId: op.customerId, action: 'use', amount: op.entered, source: 'manual', purchaseAmount: null, rateBps: null });
+      return { status: 'ok', balance: r.points, amount: op.entered };
+    });
+    return { status: 'batch', results };
   }
 }

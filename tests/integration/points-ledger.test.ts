@@ -28,6 +28,9 @@ describe('points-ledger domain on the synthetic fixture', () => {
     ['legacy-any-store', 'PL-007'],
     ['stamp-store-points', 'PL-006'],
     ['recent-uncapped', 'PL-008'],
+    ['lost-update', 'PL-009'],
+    ['batch-overdraft', 'PL-003'],
+    ['batch-overdraft', 'PL-009'],
   ])('seeded defect %s is found under %s and replays', async (variant, rule) => {
     const out = await tempOut();
     const outcome = await runVerification({

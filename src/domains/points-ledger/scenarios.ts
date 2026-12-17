@@ -8,6 +8,7 @@ import type { LedgerInitial } from './contract.js';
 export function pointsLedgerScenarios(_initial: LedgerInitial): readonly Scenario[] {
   const earn = (storeId: string, customerId: string, entered: number) => ({ kind: 'earn', input: { storeId, customerId, entered } });
   const use = (storeId: string, customerId: string, entered: number) => ({ kind: 'use', input: { storeId, customerId, entered } });
+  const batch = (...ops: { kind: string; input: { storeId: string; customerId: string; entered: number } }[]) => ({ kind: 'concurrent', input: { ops: ops.map((o) => ({ kind: o.kind, ...o.input })) } });
   return [
     { id: 'P01', intent: 'manual earn 50 on S1/…01 (300 → 350, one earn entry of 50)', targetsRules: ['PL-001', 'PL-002', 'PL-004'], actions: [earn('S1', '01000000001', 50)] },
     { id: 'P02', intent: 'use exactly the balance (300 → 0), then use 1 more (rejected)', targetsRules: ['PL-003'], actions: [use('S1', '01000000001', 300), use('S1', '01000000001', 1)] },
@@ -22,5 +23,9 @@ export function pointsLedgerScenarios(_initial: LedgerInitial): readonly Scenari
     { id: 'P11', intent: 'unknown store and unknown customer: rejected', targetsRules: ['PL-007'], actions: [earn('S9', '01000000001', 10), earn('S1', '01099999999', 10)] },
     { id: 'P12', intent: 'eleven earns of 1: the recent summary keeps the newest ten', targetsRules: ['PL-008'], actions: Array.from({ length: 11 }, () => earn('S1', '01000000002', 1)) },
     { id: 'P13', intent: 'rate 100%: purchase 7 → 7 points (5 → 12)', targetsRules: ['PL-004'], actions: [earn('S4', '01000000006', 7)] },
+    { id: 'P14', intent: 'two concurrent uses of 200 on a balance of 300: exactly one accepted, balance 100, one use entry', targetsRules: ['PL-003', 'PL-009'], actions: [batch(use('S1', '01000000001', 200), use('S1', '01000000001', 200))] },
+    { id: 'P15', intent: 'three concurrent earns of 1 on 0: all accepted, balance 3, three entries, reported balances {1, 2, 3}', targetsRules: ['PL-001', 'PL-009'], actions: [batch(earn('S1', '01000000002', 1), earn('S1', '01000000002', 1), earn('S1', '01000000002', 1))] },
+    { id: 'P16', intent: 'concurrent earn 50 and use 300 on 300: both orders accept both, final 50', targetsRules: ['PL-009'], actions: [batch(earn('S1', '01000000001', 50), use('S1', '01000000001', 300))] },
+    { id: 'P17', intent: 'concurrent use 39 on S2/…04 (39) and earn 1000 on S2/…01 (1000 → 1033): independent records both accepted', targetsRules: ['PL-007', 'PL-009'], actions: [batch(use('S2', '01000000004', 39), earn('S2', '01000000001', 1000))] },
   ];
 }

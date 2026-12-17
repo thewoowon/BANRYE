@@ -16,9 +16,13 @@ import { canonicalJson } from '../../core/canonical-json.js';
  * - `recent` is the record's newest-first summary of its latest operations;
  * - ledger entries carry the store, the customer, the operation, the points applied and, for rate earns,
  *   the purchase amount and the rate used. Entry order and identifiers are not part of the contract.
+ *
+ * Contract v2 adds `concurrent`: 2–4 earn/use operations submitted at the same moment (as from several
+ * devices). Each operation reports its own result; an operation the target could not complete (for example
+ * a transaction that gave up under contention) is reported as `failed`, distinct from a policy rejection.
  */
 export const DOMAIN_ID = 'points-ledger';
-export const CONTRACT_VERSION = '1';
+export const CONTRACT_VERSION = '2';
 
 export const idSchema = z
   .string()
@@ -59,11 +63,16 @@ export type StoreInitial = z.infer<typeof storeInitial>;
 // ---- actions --------------------------------------------------------------------
 /** Any safe integer is allowed at the boundary so rejection paths are exercised; validity is the target's job. */
 export const operationInput = z.strictObject({ storeId: idSchema, customerId: idSchema, entered: int });
+export const batchOperation = operationInput.extend({ kind: z.enum(['earn', 'use']) });
+export const MAX_BATCH = 4;
 export const actionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('earn'), input: operationInput }),
   z.strictObject({ kind: z.literal('use'), input: operationInput }),
+  z.strictObject({ kind: z.literal('concurrent'), input: z.strictObject({ ops: z.array(batchOperation).min(2).max(MAX_BATCH) }) }),
 ]);
 export type LedgerAction = z.infer<typeof actionSchema>;
+export type SingleAction = Extract<LedgerAction, { kind: 'earn' | 'use' }>;
+export type BatchOperation = z.infer<typeof batchOperation>;
 
 // ---- state projection -------------------------------------------------------------
 export const recentEntry = z.strictObject({ action: z.enum(['earn', 'use']), amount: int });
@@ -95,11 +104,17 @@ export type CustomerProjection = z.infer<typeof customerProjection>;
 export type LedgerEntry = z.infer<typeof ledgerEntry>;
 
 // ---- results --------------------------------------------------------------------
+const okResult = z.strictObject({ status: z.literal('ok'), balance: int, amount: int });
+const rejectedResult = z.strictObject({ status: z.literal('rejected'), reason: z.string().min(1).max(100) });
+const failedResult = z.strictObject({ status: z.literal('failed'), reason: z.string().min(1).max(200) });
+export const operationResultSchema = z.union([okResult, rejectedResult, failedResult]);
 export const resultSchema = z.union([
-  z.strictObject({ status: z.literal('ok'), balance: int, amount: int }),
-  z.strictObject({ status: z.literal('rejected'), reason: z.string().min(1).max(100) }),
+  okResult,
+  rejectedResult,
+  z.strictObject({ status: z.literal('batch'), results: z.array(operationResultSchema).min(2).max(MAX_BATCH) }),
 ]);
 export type LedgerResult = z.infer<typeof resultSchema>;
+export type OperationResult = z.infer<typeof operationResultSchema>;
 
 const byKey =
   <T>(key: (t: T) => string) =>

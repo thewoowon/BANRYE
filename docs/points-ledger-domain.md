@@ -1,4 +1,4 @@
-# `points-ledger` domain (contract v1)
+# `points-ledger` domain (contract v2)
 
 Written for: target authors (who map a real system onto this contract) and rule approvers.
 
@@ -34,11 +34,16 @@ The standard initial state (`standardInitialState()`) has four stores:
 ## Actions
 - `earn {storeId, customerId, entered}`
 - `use {storeId, customerId, entered}`
+- `concurrent {ops: [{kind: earn|use, storeId, customerId, entered}, …]}` (contract v2): 2–4 operations
+  submitted at the same moment, as from several devices. The target starts them all before any completes.
 
 `entered` is points for manual earns and uses, and the purchase amount for rate earns.
 
 Results are `{status: "ok", balance, amount}`, where `amount` is the points applied, or
-`{status: "rejected", reason}`.
+`{status: "rejected", reason}`. A concurrent batch returns `{status: "batch", results: [...]}`, one result
+per operation in submission order; besides `ok` and `rejected`, an operation the target could not complete
+(for example a transaction that gave up under contention) is `{status: "failed", reason}`. A failure is not a
+policy rejection, and the target adapter must not turn one into the other.
 
 ## State projection
 - `customers`: one entry per record: `storeId`, `customerId`, `record`, `points`, `stamps`, `level`,
@@ -61,11 +66,22 @@ A record's point balance is `points ?? stamps`.
 | `mode-separation@1` | operations never change stamps, level or coupons, and never apply on a stamp-mode store |
 | `isolation@1` | an operation on (store, customer) changes no other record, appends entries only for them, creates or deletes no records, and is rejected when the store has no record for the customer |
 | `recent-history@1` | after an accepted operation the summary starts with it, followed by the previous summary, capped at `limit` |
+| `serializable@1` | operations submitted concurrently behave as if applied one at a time in some order: every result (accept/reject, points, reported balance), each record's balance and recent summary, and the appended entries (store, customer, action, points) match that order under the rules above; a `failed` operation has no effect, and failures are violations unless `allowFailed` |
+
+On a concurrent step the single-operation oracles (`atomic-entry`, `earn-amount`, `rejection-no-effect`,
+`recent-history` and the per-use part of `no-overdraft`) are not applicable, because a before/after pair
+cannot be attributed to one operation. Their statements are judged inside `serializable`. The state-wide
+checks still apply to every step: conservation, no negative balance, stamp fields, other records untouched,
+no foreign entries, no acceptance on stamp stores or without a record. Oracle ids stay `@1` because their
+verdicts on single operations are unchanged.
 
 Parameters such as the `source` labels for manual and rate earns, the purchase cap and the summary limit
 come from the approved rule pack, so each real system's approver states its own values.
 
 ## Known limits
-- Operations run one at a time. Concurrent operations on the same record (two devices at once) are not
-  exercised: that needs an interleaving stepper the engine does not have yet.
+- Concurrency is exercised by submitting a batch at once, not by controlling the interleaving. Whether
+  two operations actually overlap depends on the target's timing. A batch with no violation shows only
+  that this run's interleavings were serializable, and batches cover at most 4 operations.
+- Any one-at-a-time order is accepted. The contract does not require the order to follow submission or
+  completion time.
 - Log deletion by an administrator is outside the action set.

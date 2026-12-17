@@ -11,6 +11,7 @@ import {
   noOverdraft,
   recentHistory,
   rejectionNoEffect,
+  serializable,
 } from '../../src/domains/points-ledger/oracles.js';
 
 /**
@@ -159,5 +160,81 @@ describe('PL-008 recent summary', () => {
     const uncapped = edit(before, 'S1', '01000000002', { points: 11, recent: [...ten, { action: 'earn', amount: 1 }] }, row('S1', '01000000002', 'earn', 1));
     expect(evalWith(recentHistory, step(act('earn', 'S1', '01000000002', 1), ok(11, 1), uncapped, before), { limit: 10 })).toBe('violated');
     expect(evalWith(recentHistory, step(act('earn', 'S1', '01000000001', 50), ok(350, 50), edit(S0, 'S1', '01000000001', { points: 350 }, row('S1', '01000000001', 'earn', 50))), { limit: 10 })).toBe('violated');
+  });
+});
+
+describe('PL-009 concurrent batches are serializable', () => {
+  const SP = { maxPurchase: 10_000_000, maxRateBps: 10_000, limit: 10, allowFailed: false };
+  type Op = { kind: 'earn' | 'use'; storeId: string; customerId: string; entered: number };
+  const op = (kind: 'earn' | 'use', storeId: string, customerId: string, entered: number): Op => ({ kind, storeId, customerId, entered });
+  const batchStep = (ops: Op[], results: LedgerResult[], after: LedgerState): Step => ({
+    index: 0, action: { kind: 'concurrent', input: { ops } }, before: S0, result: { status: 'batch', results } as LedgerResult, after: canonicalizeState(after),
+  });
+  const E1 = (n: number) => Array.from({ length: n }, () => ({ action: 'earn' as const, amount: 1 }));
+  const twoEarns = [op('earn', 'S1', '01000000002', 1), op('earn', 'S1', '01000000002', 1)];
+  const twoUses = [op('use', 'S1', '01000000001', 200), op('use', 'S1', '01000000001', 200)];
+  const failed = { status: 'failed', reason: 'contention' } as unknown as LedgerResult;
+
+  it('accepts a correct batch applied in any order (second operation first)', () => {
+    const after = edit(S0, 'S1', '01000000001', { points: 100, recent: [{ action: 'use', amount: 200 }] }, row('S1', '01000000001', 'use', 200));
+    expect(evalWith(serializable, batchStep(twoUses, [rejected, ok(100, 200)], after), SP)).toBe('satisfied_on_trace');
+    expect(evalWith(serializable, batchStep(twoUses, [ok(100, 200), rejected], after), SP)).toBe('satisfied_on_trace');
+  });
+  it('accepts two concurrent earns that report the balances of one order', () => {
+    const after = edit(S0, 'S1', '01000000002', { points: 2, recent: E1(2) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(2, 1), ok(1, 1)], after), SP)).toBe('satisfied_on_trace');
+  });
+  it('flags a lost update: both earns read 0, both report 1, the balance ends at 1', () => {
+    const after = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(1) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(1, 1), ok(1, 1)], after), SP)).toBe('violated');
+  });
+  it('flags reported balances no order produces even when the final state is right', () => {
+    const after = edit(S0, 'S1', '01000000002', { points: 2, recent: E1(2) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(2, 1), ok(2, 1)], after), SP)).toBe('violated');
+  });
+  it('flags a double spend: both uses accepted on 300', () => {
+    const after = edit(S0, 'S1', '01000000001', { points: -100, recent: [{ action: 'use', amount: 200 }, { action: 'use', amount: 200 }] }, row('S1', '01000000001', 'use', 200), row('S1', '01000000001', 'use', 200));
+    expect(evalWith(serializable, batchStep(twoUses, [ok(100, 200), ok(-100, 200)], after), SP)).toBe('violated');
+  });
+  it('flags a stored balance no order produces even when every result is right', () => {
+    const after = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(2) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(1, 1), ok(2, 1)], after), SP)).toBe('violated');
+  });
+  it('flags a batch whose ledger lacks the entry of an accepted operation', () => {
+    const after = edit(S0, 'S1', '01000000001', { points: 100, recent: [{ action: 'use', amount: 200 }] });
+    expect(evalWith(serializable, batchStep(twoUses, [ok(100, 200), rejected], after), SP)).toBe('violated');
+  });
+  it('flags a recent summary that matches no order', () => {
+    const ops = [op('earn', 'S1', '01000000001', 50), op('use', 'S1', '01000000001', 10)];
+    const rows = [row('S1', '01000000001', 'earn', 50), row('S1', '01000000001', 'use', 10)];
+    const good = edit(S0, 'S1', '01000000001', { points: 340, recent: [{ action: 'use', amount: 10 }, { action: 'earn', amount: 50 }] }, ...rows);
+    const bad = edit(S0, 'S1', '01000000001', { points: 340, recent: [{ action: 'use', amount: 10 }] }, ...rows);
+    expect(evalWith(serializable, batchStep(ops, [ok(350, 50), ok(340, 10)], good), SP)).toBe('satisfied_on_trace');
+    expect(evalWith(serializable, batchStep(ops, [ok(350, 50), ok(340, 10)], bad), SP)).toBe('violated');
+  });
+  it('a failed operation must have had no effect; failures are violations unless allowed', () => {
+    const one = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(1) }, row('S1', '01000000002', 'earn', 1));
+    const both = edit(S0, 'S1', '01000000002', { points: 2, recent: E1(2) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(1, 1), failed], one), { ...SP, allowFailed: true })).toBe('satisfied_on_trace');
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(1, 1), failed], one), SP)).toBe('violated');
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(2, 1), failed], both), { ...SP, allowFailed: true })).toBe('violated');
+  });
+  it('flags a batch reporting the wrong number of results, and is not applicable to single operations', () => {
+    const after = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(1) }, row('S1', '01000000002', 'earn', 1));
+    expect(evalWith(serializable, batchStep(twoEarns, [ok(1, 1)], after), SP)).toBe('violated');
+    expect(evalWith(serializable, good, SP)).toBe('not_applicable');
+  });
+  it('per-operation oracles leave batches to PL-009; state-wide checks still apply', () => {
+    const lost = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(1) }, row('S1', '01000000002', 'earn', 1), row('S1', '01000000002', 'earn', 1));
+    const s = batchStep(twoEarns, [ok(1, 1), ok(1, 1)], lost);
+    expect(evalWith(atomicEntry, s)).toBe('not_applicable');
+    expect(evalWith(earnAmount, s, P)).toBe('not_applicable');
+    expect(evalWith(recentHistory, s, { limit: 10 })).toBe('not_applicable');
+    expect(evalWith(rejectionNoEffect, s)).toBe('not_applicable');
+    expect(evalWith(balanceConservation, s)).toBe('violated');
+    const foreign = edit(S0, 'S1', '01000000002', { points: 1, recent: E1(1) }, row('S1', '01000000002', 'earn', 1), row('S2', '01000000004', 'earn', 1));
+    expect(evalWith(isolation, batchStep(twoEarns, [ok(1, 1), rejected], foreign))).toBe('violated');
+    const stamp = [op('earn', 'S3', '01000000005', 1), op('earn', 'S1', '01000000002', 1)];
+    expect(evalWith(modeSeparation, batchStep(stamp, [ok(1, 1), ok(1, 1)], S0))).toBe('violated');
   });
 });
