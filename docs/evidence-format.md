@@ -25,6 +25,14 @@ actions, source {kind: human|inferred, ref}}]}`. A run that used one records `ma
 hash (canonical), scenarios}`; the field is absent otherwise and in earlier manifests. Proposal records carry
 `kind: rules|scenarios` (absent = rules, records before ADR-0022).
 
+## Rule-to-operation evidence (ADR-0025)
+Each report rule has `exercisedByAction` (exercised checks, satisfied + violated, keyed by the kind of the action
+at that step; the values sum to `exercisedChecks`) and `exercisingScenarios` (the targeted scenario ids of trials
+that exercised the rule). Both are absent in earlier reports, and empty for unapproved rules. In `history --json`,
+each rule's evidence carries `exercisedBy[{action, checks, operation}]` and `scenarios`. `operation` comes from the
+target's declaration (container manifests: `METHOD path`) and is null for in-process fixtures. Both fields are
+`null` when the report predates ADR-0025.
+
 ## Benchmark model cost (ADR-0024)
 `results.json` `aggregates[].modelCost {calls, inputTokens, outputTokens, usageSource none|reported|estimated|mixed,
 costUsd, oneTimeMs, basis, proposals[{proposalId, recordHash, provider, model, egress, inputTokens, outputTokens,

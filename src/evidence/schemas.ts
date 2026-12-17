@@ -137,6 +137,10 @@ export const ruleReportSchema = z.strictObject({
   exercisedChecks: z.number().int(),
   trialsExercising: z.number().int(),
   trialsViolating: z.number().int(),
+  /** Exercised checks by action kind at that step (ADR-0025). Absent in reports written before it. */
+  exercisedByAction: z.record(z.string(), z.number().int()).optional(),
+  /** Targeted scenarios whose trial exercised the rule (ADR-0025). Absent in reports written before it. */
+  exercisingScenarios: z.array(z.string()).optional(),
   counts: strategyCounts,
   byStrategy: z.strictObject({ targeted: strategyCounts, seeded: strategyCounts }),
   findingIds: z.array(z.string()),

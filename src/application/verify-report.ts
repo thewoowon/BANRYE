@@ -15,6 +15,10 @@ export interface RuleStats {
   readonly seeded: Counts;
   trialsExercising: number;
   trialsViolating: number;
+  /** Exercised checks (satisfied + violated) by the kind of the action at that step (ADR-0025). */
+  readonly byAction: Map<string, number>;
+  /** Targeted scenarios whose trial exercised the rule (ADR-0025). */
+  readonly scenarios: Set<string>;
 }
 
 const zero = (): Counts => ({ satisfied: 0, violated: 0, inconclusive: 0, notApplicable: 0 });
@@ -28,7 +32,7 @@ function bump(counts: Counts, verdict: OracleVerdict): void {
 /** Per-rule verdict counts over every executed step, split by strategy. Only authoritative rules are counted. */
 export function aggregateRuleStats(rules: readonly AuthoritativeRule[], executed: readonly ExecutedTrial[]): ReadonlyMap<string, RuleStats> {
   const stats = new Map<string, RuleStats>();
-  for (const { rule } of rules) stats.set(rule.id, { all: zero(), targeted: zero(), seeded: zero(), trialsExercising: 0, trialsViolating: 0 });
+  for (const { rule } of rules) stats.set(rule.id, { all: zero(), targeted: zero(), seeded: zero(), trialsExercising: 0, trialsViolating: 0, byAction: new Map(), scenarios: new Set() });
   for (const { plan, record } of executed) {
     for (const [ruleId, s] of stats) {
       let exercised = false;
@@ -38,10 +42,14 @@ export function aggregateRuleStats(rules: readonly AuthoritativeRule[], executed
         if (!verdict) continue;
         bump(s.all, verdict);
         bump(s[plan.strategy], verdict);
-        if (verdict.kind === 'satisfied_on_trace' || verdict.kind === 'violated') exercised = true;
+        if (verdict.kind === 'satisfied_on_trace' || verdict.kind === 'violated') {
+          exercised = true;
+          s.byAction.set(step.action.kind, (s.byAction.get(step.action.kind) ?? 0) + 1);
+        }
         if (verdict.kind === 'violated') violated = true;
       }
       if (exercised) s.trialsExercising++;
+      if (exercised && plan.scenarioId !== null) s.scenarios.add(plan.scenarioId);
       if (violated) s.trialsViolating++;
     }
   }
@@ -108,6 +116,8 @@ export function buildReport(args: {
       exercisedChecks: counts.satisfied + counts.violated,
       trialsExercising: stats?.trialsExercising ?? 0,
       trialsViolating: stats?.trialsViolating ?? 0,
+      exercisedByAction: stats ? Object.fromEntries([...stats.byAction].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : {},
+      exercisingScenarios: stats ? [...stats.scenarios].sort() : [],
       counts,
       byStrategy: { targeted: stats?.targeted ?? zero(), seeded: stats?.seeded ?? zero() },
       findingIds: findingId !== undefined ? [findingId] : [],

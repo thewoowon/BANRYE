@@ -74,6 +74,9 @@ runs as extra targeted trials. They carry no expectations, so the oracles still 
 A model can also explain a finding (`explain`): its factual claims must cite recorded step values, which the
 engine checks, and its causal hypotheses are shown as unverified. The oracle's verdict stays the authority.
 
+`banrye history --spec <spec> --target <ref>` also shows, per rule, which operations and scenarios exercised it
+(container targets show the HTTP route), from the recorded checks.
+
 Benchmarks report model cost per comparator: `benchmark --scenarios <pack>` compares runs with and without a
 model-proposed pack, and the pack's model calls and tokens appear next to the detection results.
 

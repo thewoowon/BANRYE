@@ -66,6 +66,13 @@ export interface RuleEvidence {
   readonly violations: number;
   readonly inconclusive: number;
   readonly findings: readonly FindingEvidence[];
+  /**
+   * Action kinds at the steps where the rule reached a verdict, with the target's operation for that kind
+   * when the target declares one (container targets). Null when the report predates ADR-0025.
+   */
+  readonly exercisedBy: readonly { readonly action: string; readonly checks: number; readonly operation: string | null }[] | null;
+  /** Targeted scenarios whose trial exercised the rule. Null when the report predates ADR-0025. */
+  readonly scenarios: readonly string[] | null;
   readonly freshness: Freshness;
   readonly reasons: readonly string[];
 }
@@ -142,6 +149,15 @@ class CurrentState {
       this.#engine.set(codeRoot, p);
     }
     return p;
+  }
+
+  /** The target's declared operation per action kind, or null (in-process fixture, or not resolvable). */
+  operations(ref: string): Readonly<Record<string, string>> | null {
+    try {
+      return this.resolveTarget(ref).operations ?? null;
+    } catch {
+      return null;
+    }
   }
 
   target(ref: string): Promise<{ hash: string | null; note: string | null }> {
@@ -282,6 +298,7 @@ export async function readHistory(args: {
     const approvedIds = new Set(authority.authoritative.map((a) => a.rule.id));
     const replays = await loadReplays(args.outputRoot);
     const forTarget = loaded.filter((l) => l.manifest.target.ref === args.target && l.report !== null);
+    const operations = now.operations(args.target);
     const rules: RuleMemory[] = spec.pack.rules.map((rule) => {
       const hash = ruleContentHash(rule);
       const items: RuleEvidence[] = [];
@@ -311,6 +328,8 @@ export async function readHistory(args: {
             replayAtRun: l.report!.findings.find((f) => f.findingId === findingId)?.replayState ?? 'not_attempted',
             latestReplay: replays.get(`${l.manifest.runId}/${findingId}`) ?? null,
           })),
+          exercisedBy: r.exercisedByAction === undefined ? null : Object.entries(r.exercisedByAction).map(([action, checks]) => ({ action, checks, operation: operations?.[action] ?? null })),
+          scenarios: r.exercisingScenarios ?? null,
           freshness,
           reasons,
         });

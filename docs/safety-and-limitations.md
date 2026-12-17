@@ -55,6 +55,11 @@
   Hypotheses about causes are never checked. Neither changes a verdict.
 - The example explanation was hand-written after reading the finding; it shows the checks, not model skill.
 
+## Rule-to-operation map (M4, ADR-0025)
+- "Exercised by" means the rule's oracle reached a verdict at a step with that action kind. It says nothing about
+  which code implements the requirement. Global invariants are exercised by every operation by design.
+- There is no code-level mapping (functions, lines) and no mapping to the project's own tests.
+
 ## Benchmark model cost (M4, ADR-0024)
 - Cost counts only the proposals the pack's scenarios name; discarded attempts and human review time are not
   visible to the benchmark. Mock-provider tokens are engine estimates, and the cost is 0 USD by construction.

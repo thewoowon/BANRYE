@@ -459,13 +459,19 @@ async function historyCommand(values: Values, io: CliIO, json: boolean, emitJson
       `${ev.status} (${ev.exercisedChecks} checks) ${ev.runId}${ev.findings.map((f) => ` ${f.findingId} replay ${f.latestReplay?.state ?? f.replayAtRun}`).join('')}`;
     for (const r of e.rules) {
       const head = `  ${r.ruleId.padEnd(8)} ${r.authority.padEnd(10)}`;
-      if (r.current) io.stdout(`${head} current: ${line(r.current)}\n`);
-      else io.stdout(`${head} no current evidence${r.latest ? `; latest: ${line(r.latest)} — ${r.latest.freshness}: ${r.latest.reasons.join(', ')}` : ''}\n`);
+      if (r.current) {
+        io.stdout(`${head} current: ${line(r.current)}\n`);
+        const via = r.current.exercisedBy;
+        if (via && via.length > 0) io.stdout(`             via ${via.map((v) => `${v.action} ${v.checks}${v.operation ? ` (${v.operation})` : ''}`).join(', ')}\n`);
+        const sc = r.current.scenarios;
+        if (sc && sc.length > 0) io.stdout(`             scenarios: ${sc.slice(0, 8).join(', ')}${sc.length > 8 ? `, … +${sc.length - 8}` : ''}\n`);
+      } else io.stdout(`${head} no current evidence${r.latest ? `; latest: ${line(r.latest)} — ${r.latest.freshness}: ${r.latest.reasons.join(', ')}` : ''}\n`);
       if (r.approvalNote) io.stdout(`             (${r.approvalNote})\n`);
     }
     io.stdout(`approved rules with current evidence: ${e.summary.withCurrentEvidence} / ${e.summary.approvedRules}`);
     if (e.summary.currentViolations.length > 0) io.stdout(`; current violations: ${e.summary.currentViolations.join(', ')}`);
     io.stdout(`\nnote: ${e.note}\n`);
+    if (e.rules.some((r) => r.current?.exercisedBy)) io.stdout('note: "via" lists the action kinds (and the target\'s operations) at the steps where the rule\'s oracle reached a verdict: which operations exercised the rule, not which code implements it.\n');
   }
   return 0;
 }
