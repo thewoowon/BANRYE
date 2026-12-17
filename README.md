@@ -70,6 +70,17 @@ pnpm banrye spec approve --spec /tmp/drafted.json --rules PL-P01 --by "<your nam
 
 Details: `docs/model-assistance.md`.
 
+## Which evidence is still current (M4, ADR-0021)
+
+```bash
+pnpm banrye history                                         # runs: current / stale / unverifiable, and why
+pnpm banrye history --spec fixtures/points-ledger/spec.json --target fixture:points-ledger:stale-balance
+```
+
+Evidence is never edited. `history` compares what each run recorded with the engine code, target and adapter
+content, spec, domain contract and lockfile as they are now. With `--spec` and `--target` it shows, for every
+rule, the latest evidence that still applies to that rule's current content.
+
 ## What a run means
 
 - `violation_observed` — an approved rule's oracle reported a violation; a finding with original and

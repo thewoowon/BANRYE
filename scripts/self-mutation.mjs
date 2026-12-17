@@ -141,6 +141,13 @@ const MUTANTS = [
   ["M128", "worst-case cost not checked before the call", "src/application/propose.ts", "if (worstCaseCostUsd > budget.maxCostUsd) {", "if (false) {"],
   ["M129", "request size not checked before the call", "src/application/propose.ts", "if (chars > budget.maxInputChars) throw", "if (false) throw"],
   ["M130", "rule edited after approval does not affect the exit code (run looks clean)", "src/application/verify-report.ts", "decideExit(executionStatus, approvedStatuses, staleApprovals.length)", "decideExit(executionStatus, approvedStatuses)"],
+  ["M131", "history: a changed dependency still counts as current", "src/application/history.ts", "const freshness: Freshness = changed ? 'stale' :", "const freshness: Freshness = false ? 'stale' :"],
+  ["M132", "history: rule content change not checked for rule evidence", "src/application/history.ts", "if (r.contentHash !== hash) {", "if (false) {"],
+  ["M133", "history: integrity audit ignored", "src/application/history.ts", "const integrityOk = audit.ok && report !== null;", "const integrityOk = report !== null;"],
+  ["M134", "history: target content not compared", "src/application/history.ts", "compare('target', m.target.contentHash, target.hash, target.note)", "compare('target', m.target.contentHash, m.target.contentHash, target.note)"],
+  ["M135", "history: engine compared at the wrong code root", "src/application/history.ts", "p = hashCodeTree(join(this.root, codeRoot), ext)", "p = hashCodeTree(join(this.root, 'src'), '.ts')"],
+  ["M136", "history: an older replay shown as the latest", "src/application/history.ts", "if (!prev || prev.createdAt < r.createdAt)", "if (!prev)"],
+  ["M137", "report does not record rule content hashes (per-rule freshness lost)", "src/application/verify-report.ts", "      contentHash: ruleContentHash(rule),\n", "\n"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

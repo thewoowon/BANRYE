@@ -20,6 +20,7 @@ banrye propose  --spec <path> --doc <path> [--doc <path> ...] --provider mock:<f
                 [--egress-approved-by <name>] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
 banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
+banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -44,6 +45,7 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 | heldout verify | every check passed | at least one check failed (all checks are printed) | — | config/internal error |
 | propose | answer parsed (accepted and rejected proposals are results) | provider error or unusable answer (not JSON, wrong shape, too large) | — | config error, or a size/cost/egress gate refused (nothing sent) |
 | proposal adopt / spec approve | new spec file written | — | — | refused (rejected/unknown proposal, stale documents, hash mismatch, output exists, missing approver/scope) |
+| history | listed (read-only) | — | — | config error (e.g. `--spec` without `--target`) |
 | benchmark | all cells completed, suite valid | suite validity problem (invalid witness, control false positive, undeclared rule) | some cell not completed | config/internal error |
 
 benchmark: missed detections are results, not failures, and never change the exit code. Budget options
@@ -84,6 +86,12 @@ new spec file; `spec approve` is the human step that approves rules with a conte
 (`approvalRecord.ruleHash`). `verify` reports an approved rule whose content changed after approval as
 `unapproved` with `approvalNote`. Defaults: `--max-input-chars 400000`, `--max-output-tokens 8000`,
 `--max-cost-usd 0`, `--timeout-ms 120000`. The only provider in this build is `mock:<file>`.
+
+Verification memory (M4, ADR-0021): `history` lists the runs under `<out>/runs` newest first. Each run is
+`current`, `stale` or `unverifiable`, compared with the engine code, target content (adapter included), spec,
+domain contract and lockfile as they are now. With `--spec <path> --target <ref>` it maps every rule of that
+spec to its latest current evidence on that target, with findings and their latest replay. A rule's evidence
+stays current when other rules of the spec change. Nothing is written; old evidence is never edited.
 
 ## Targets
 `fixture:rewards` (correct) and 13 seeded defects `fixture:rewards:<variant>` listed in

@@ -140,6 +140,8 @@ export const ruleReportSchema = z.strictObject({
   findingIds: z.array(z.string()),
   /** Why an `unapproved` rule was not judged (ADR-0020). Absent in reports written before it. */
   approvalNote: z.string().optional(),
+  /** `ruleContentHash` of the rule as judged in this run (ADR-0021: per-rule evidence freshness). Absent before it. */
+  contentHash: z.string().regex(/^sha256:[0-9a-f]{64}$/).optional(),
 });
 export type RuleReport = z.infer<typeof ruleReportSchema>;
 

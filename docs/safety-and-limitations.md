@@ -38,6 +38,12 @@
   When one exists, the documents listed and the spec's rule ids, titles and oracle ids leave the machine;
   `request.json` records exactly what was sent.
 
+## Verification memory (M4, ADR-0021)
+- Freshness compares recorded identities only. A change the target's content hash does not cover is not
+  seen: data seeded outside the image, an external service, or the docker daemon itself.
+- Any engine code change makes all evidence stale, including changes that do not affect the oracles.
+- Runtime differences (Node version, platform) do not affect freshness.
+
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
   process. Container targets are bounded by per-request timeouts and pod teardown.
