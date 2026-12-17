@@ -5,7 +5,8 @@
 #   3. every evidence script into a temporary transcript: each recorded status must equal its expectation, and the
 #      sequence of (actual, expected) statuses must equal the committed transcript's;
 #   4. self-mutation (run inside m1-evidence.sh, written to the temporary directory): a fixed sample of mutants by
-#      default (minutes), the full campaign with --full-mutation (about 50 minutes); every mutant must be killed.
+#      default (minutes), the full campaign with --full-mutation (about 50 minutes); every mutant must be killed;
+#   5. no BANRYE container (label banrye.managed) created during the check is left behind (ADR-0027).
 # Committed transcripts and docs/evidence/self-mutation.json are never written.
 # Usage: bash scripts/release-check.sh [--full-mutation]
 set -u
@@ -22,6 +23,11 @@ echo "  head    $(git rev-parse --short HEAD) ($(git rev-parse --abbrev-ref HEAD
 echo "  node    $(node --version)   pnpm $(pnpm --version)"
 DIRTY="$(git status --porcelain --untracked-files=no)"
 if [ -n "$DIRTY" ]; then echo "  note    tracked files have uncommitted changes; this check describes the working tree, not HEAD"; fi
+
+managed() { docker ps --all --quiet --no-trunc --filter label=banrye.managed 2>/dev/null | sort; }
+DOCKER_UP=0
+docker version >/dev/null 2>&1 && DOCKER_UP=1
+[ "$DOCKER_UP" -eq 1 ] && managed > "$WORK/containers-before.txt"
 
 echo "== pnpm check"
 if pnpm -s check > "$WORK/check.log" 2>&1; then
@@ -65,6 +71,15 @@ if [ -f "$WORK/self-mutation.json" ]; then
   if [[ "$summary" =~ ^([0-9]+)\ /\ ([0-9]+)\ killed\ *$ ]] && [ "${BASH_REMATCH[1]}" = "${BASH_REMATCH[2]}" ] && [ "${BASH_REMATCH[2]}" -gt 0 ]; then ok "$summary"; else bad "self-mutation: $summary"; fi
 else
   bad "self-mutation: no result file (m1-evidence.sh did not run it)"
+fi
+
+echo "== containers left behind"
+if [ "$DOCKER_UP" -eq 1 ]; then
+  managed > "$WORK/containers-after.txt"
+  left="$(comm -13 "$WORK/containers-before.txt" "$WORK/containers-after.txt" | grep -c .)"
+  if [ "$left" -eq 0 ]; then ok "no BANRYE container created during this check remains"; else bad "$left BANRYE container(s) created during this check remain (see banrye cleanup --dry-run)"; fi
+else
+  echo "  note    docker unavailable: container tests were skipped and leftovers not checked"
 fi
 
 echo

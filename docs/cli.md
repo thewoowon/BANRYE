@@ -26,6 +26,7 @@ banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --
 banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
 banrye report  --run <run-dir> [--lang ko|en]
 banrye ui      [--port N] [--out DIR]
+banrye cleanup [--dry-run] [--include-live] [--json]
 ```
 
 Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …`.
@@ -48,6 +49,7 @@ Run via `pnpm banrye …` (after `pnpm build`) or `node dist/src/cli/main.js …
 | audit | integrity verified | problems found | — | invalid input |
 | report | report printed, evidence integrity verified | report printed, integrity problems (stated first) | — | invalid input (e.g. `--lang` not ko/en) |
 | ui | stopped by Ctrl+C / SIGTERM | — | — | config error (e.g. `--port` out of range, port in use) |
+| cleanup | nothing failed (or dry run) | a container could not be removed | — | docker unreachable |
 | heldout freeze / seal | written | seal: lint findings or held-out problems, nothing written | — | config/internal error (also: output file exists — never overwritten) |
 | heldout verify | every check passed | at least one check failed (all checks are printed) | — | config/internal error |
 | propose | answer parsed (accepted and rejected proposals are results) | provider error or unusable answer (not JSON, wrong shape, too large) | — | config error, or a size/cost/egress gate refused (nothing sent) |
@@ -143,4 +145,11 @@ session key: do not share the address. From the page you can select a target and
 would be judged, the targeted scenarios, the seeded trial count), run one verification at a time and cancel it,
 and inspect findings and replay them. You can also download the Korean or English report, and see rule evidence
 and compare two runs. Runs are written to `--out` (default `.banrye`) exactly as `verify` writes them.
+
+## Leftover containers (ADR-0027)
+`cleanup` removes containers that BANRYE started and that no engine process will remove any more, for example
+after a `kill -9`. Only containers labelled `banrye.managed` and named `banrye-…` are considered. A container
+whose owner process is still alive (or whose owner label is not recognised) is kept unless `--include-live` is
+given. `--dry-run` lists what would be removed. With a remote `DOCKER_HOST`, local process checks say nothing
+about the remote engine: use `--dry-run` first.
 

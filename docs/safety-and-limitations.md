@@ -14,6 +14,9 @@
   capabilities dropped, no-new-privileges, pid/memory/cpu limits, no mounts, no environment, no ports.
   The adapter shim shares only its loopback. The docker CLI gets an environment allowlist.
 - Refused when the docker daemon is unreachable; no in-process fallback.
+- Leftovers (ADR-0027): containers are removed at teardown and on exit/SIGINT/SIGTERM/SIGHUP. After a SIGKILL or a
+  crash, `banrye cleanup` removes containers whose engine process no longer exists. It touches only containers
+  that carry the `banrye.managed` label and are named `banrye-…`, and keeps those whose owner may still be running.
 - Target logs (ADR-0019): the target container's stdout/stderr is kept, bounded (5,000 lines /
   256 KiB per session, most recent kept), under the run's `target-logs/` for trials that did not
   complete cleanly and for replays. It is untrusted target output, stored locally with the other

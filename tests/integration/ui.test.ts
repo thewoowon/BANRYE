@@ -211,6 +211,24 @@ describe('local UI (ADR-0026)', () => {
     expect(fields['spec']!.value).toBe('fixtures/points-ledger/spec.json');
   });
 
+  it('the page explains common engine errors and staleness reasons in Korean, keeping the original text', async () => {
+    const source = await readFile(join(ROOT, 'ui/app.js'), 'utf8');
+    const block = source.slice(source.indexOf('const ERRORS_KO'), source.indexOf('const reasonsKo'));
+    const { errorKo, reasonKo } = runInNewContext(`${block}; ({ errorKo, reasonKo })`, {}) as { errorKo: (m: string) => { ko: string; original: string | null }; reasonKo: (r: string) => string };
+    expect(errorKo('invalid budget\n  - maxTrials: Too small: expected number to be >=1')).toEqual({ ko: expect.stringContaining('예산') as unknown, original: 'invalid budget\n  - maxTrials: Too small: expected number to be >=1' });
+    expect(errorKo('target rewards-http is not approved: no approval record at x (run `banrye target approve`)').ko).toContain('소유자 승인');
+    expect(errorKo('something nobody anticipated')).toEqual({ ko: '요청을 처리하지 못했습니다.', original: 'something nobody anticipated' });
+    expect(errorKo('세션 토큰이 맞지 않습니다.')).toEqual({ ko: '세션 토큰이 맞지 않습니다.', original: null });
+    // every reason the history module can produce has a Korean form with the right particle
+    expect(['engine', 'target', 'spec', 'domain-contract', 'lockfile'].map((n) => reasonKo(`${n} changed`))).toEqual([
+      '엔진 코드가 실행 이후 바뀜', '대상 내용이 실행 이후 바뀜', '명세가 실행 이후 바뀜', '도메인 계약이 실행 이후 바뀜', '의존성 잠금 파일이 실행 이후 바뀜',
+    ]);
+    expect(reasonKo('lockfile not comparable (not recorded)')).toBe('의존성 잠금 파일을 비교할 수 없음 (not recorded)');
+    expect(reasonKo('integrity problems (see banrye audit)')).toContain('무결성');
+    expect(reasonKo('rule content changed since the run')).toBe('실행 이후 규칙 내용이 바뀜');
+    expect(reasonKo('an unknown reason')).toBe('an unknown reason');
+  });
+
   it('compares two runs rule by rule', async () => {
     const runs = (await call('/api/runs')).json().runs as { runId: string }[];
     expect(runs.length).toBeGreaterThanOrEqual(2);
