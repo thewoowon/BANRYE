@@ -55,6 +55,13 @@ export function renderSummary(manifest: Manifest, report: Report, findings: read
     for (const e of report.errors.slice(0, 50)) lines.push(`- ${e.kind} ${e.trialId ?? ''} step ${e.stepIndex ?? '-'}: ${e.detail}`);
     if (report.errors.length > 50) lines.push(`- … ${report.errors.length - 50} more in report.json`);
   }
+  const logs = manifest.artifacts.filter((a) => a.path.startsWith('target-logs/') && a.path.endsWith('.log'));
+  if (logs.length > 0) {
+    lines.push('', '## Target logs (untrusted target output, not verification results)', '');
+    lines.push(`${logs.length} log file(s) under \`target-logs/\`; \`target-logs/index.json\` lists every capture, including failed ones.`);
+    for (const a of logs.slice(0, 20)) lines.push(`- \`${a.path}\``);
+    if (logs.length > 20) lines.push(`- … ${logs.length - 20} more`);
+  }
   lines.push('', '## Limitations', '');
   for (const l of report.scope.limitations) lines.push(`- ${l}`);
   return `${lines.join('\n')}\n`;

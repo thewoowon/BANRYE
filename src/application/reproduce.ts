@@ -52,7 +52,7 @@ export async function replayTrace(
   trace: TraceEvidence,
   ruleId: string,
 ): Promise<{ result: ReplayResult; trial: TrialRecord }> {
-  const trial = await runTrial({ ...context, actions: trace.actions });
+  const trial = await runTrial({ ...context, actions: trace.actions, logCapture: 'always' });
   const outcome = classifyForRule(trial, ruleId);
   const sameRule = outcome.kind === 'same_rule';
   const sameIndex = sameRule && outcome.violationIndex === trace.violationStepIndex;

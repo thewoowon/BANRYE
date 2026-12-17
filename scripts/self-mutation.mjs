@@ -118,6 +118,13 @@ const MUTANTS = [
   ["M105", "PL-009 recent summaries not compared", "src/domains/points-ledger/oracles.ts", "if (!after || balanceOf(after) !== want.balance || !canonicalEquals(after.recent, want.recent)) return false;", "if (!after || balanceOf(after) !== want.balance) return false;"],
   ["M106", "PL-009 replay lets a use exceed the balance", "src/domains/points-ledger/oracles.ts", "else if (op.entered >= 1 && op.entered <= record.balance) amount = op.entered;", "else if (op.entered >= 1) amount = op.entered;"],
   ["M107", "batch results dropped by opsOf (PL-006/PL-007 ignore concurrent operations)", "src/domains/points-ledger/oracles.ts", "if (result.status !== 'batch' || result.results.length !== a.input.ops.length) return [];\n  return a.input.ops.map", "return [];\n  return a.input.ops.map"],
+  ["M108", "target log never captured for a violating trial", "src/harness/trial-runner.ts", "const wantLog = result.status !== 'completed' || this.input.logCapture === 'always';", "const wantLog = this.input.logCapture === 'always';"],
+  ["M109", "target log captured after close (container pod may be gone)", "src/harness/trial-runner.ts", "    // Diagnostics before close: a container target may discard its pod on close.\n", "    await this.session.close().catch(() => undefined);\n"],
+  ["M110", "container pod torn down without a last log read", "src/runner/container-target.ts", "      await captureNow(LOG_CAPTURE_ON_DISCARD_MS).catch(() => undefined);\n", "\n"],
+  ["M111", "container log streams concatenated instead of merged by timestamp", "src/runner/logs.ts", "return ka < kb ? -1 : ka > kb ? 1 : a.order - b.order;", "return a.order - b.order;"],
+  ["M112", "container log cut keeps the oldest output", "src/runner/logs.ts", "kept = kept.slice(kept.length - maxLines);", "kept = kept.slice(0, maxLines);"],
+  ["M113", "failed log capture silently dropped from the index", "src/application/target-logs.ts", "      index.push({ label: e.label, trialStatus: e.trialStatus, file: null, truncated: null, error: e.error ?? 'no log' });\n", "\n"],
+  ["M114", "finding replay log not kept", "src/application/finding.ts", "  args.onTrial?.('replay', replayTrial);\n", "\n"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

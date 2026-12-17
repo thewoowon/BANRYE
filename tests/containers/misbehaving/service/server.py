@@ -4,6 +4,7 @@ Used only by tests/integration/container-runner.test.ts to check that the isolat
 bounds time and output and cleans up. Never a real target.
 """
 import json
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -26,6 +27,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/__test/health":
             return self.reply({"ok": True})
         if self.path == "/__test/state":  # oversized observation: exceeds the manifest's maxLineBytes
+            print("misbehaving: oversized state", file=sys.stderr, flush=True)
             return self.reply(dict(STATE, pad="x" * 200000))
         return self.reply({"status": "rejected", "reason": "unknown_account"})
 
@@ -39,11 +41,13 @@ class Handler(BaseHTTPRequestHandler):
             STATE["tokens"] = [{"storeId": s["storeId"], "tokenId": t["tokenId"], "cost": t["cost"], "status": "available"} for s in stores for t in s["tokens"]]
             return self.reply({"ok": True})
         if self.path == "/earn":  # hangs far longer than any step timeout
+            print("misbehaving: earn will hang", file=sys.stderr, flush=True)
             time.sleep(600)
             return self.reply({"status": "rejected", "reason": "late"})
         if self.path == "/redeem":  # floods: a response larger than the adapter accepts
             return self.reply(None, raw=b'{"status":"ok","pad":"' + b"x" * (3 << 20) + b'"}')
         if self.path == "/cancel-earn":  # not JSON
+            print("misbehaving: cancel-earn answers html", flush=True)
             return self.reply(None, raw=b"<html>oops</html>")
         return self.reply({"error": "not found"})
 

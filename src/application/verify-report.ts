@@ -156,7 +156,10 @@ export function buildReport(args: {
         target.execution === 'container-isolated'
           ? 'Approved external target executed in the isolated container runner (no network, non-root, read-only root, resource limits); isolation reduces risk and does not certify the code as safe; only the data the adapter seeds is used.'
           : 'Synthetic, repository-owned fixture executed in-process; this is not a security sandbox.',
-        'Sequential execution only; concurrency and race conditions are not covered.',
+        ...(target.execution === 'container-isolated'
+          ? ['Target stdout/stderr is kept (bounded, under target-logs/) only for trials that did not complete cleanly and for replays; clean trials leave no log.']
+          : []),
+        'Trials run one at a time. Concurrency is exercised only through concurrent batch actions where the domain contract defines them (points-ledger v2: at most 4 operations per batch, judged by the serializable oracle); other races are not covered.',
         'Only approved rules in this specification pack are judged; unapproved rules are listed but not evaluated.',
         'Minimized traces are locally minimal (single-deletion / listed simplifications), not globally minimal.',
         'Oracles judge the domain projection reported by the adapter; state outside the projection is not observed.',

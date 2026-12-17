@@ -2,7 +2,7 @@ import { copyFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { randomBytes } from 'node:crypto';
-import type { Action, TargetAdapter, TargetSession } from '../core/types.js';
+import type { Action, CapturedLog, TargetAdapter, TargetSession } from '../core/types.js';
 import { canonicalHash, sha256Hex } from '../core/canonical-json.js';
 import { readFileSync } from 'node:fs';
 import { ConfigError } from '../core/errors.js';
@@ -19,6 +19,10 @@ import {
 } from './docker.js';
 import { ProtocolChannel, ProtocolError, TARGET_PROTOCOL } from './protocol.js';
 import { listSourceFiles, type LoadedTarget } from './manifest.js';
+import { LOG_MAX_BYTES, LOG_SKEW_MARGIN_MS, logsArgs, mergeTimestampedLogs } from './logs.js';
+
+/** Bound for the log read done just before a failed or aborted pod is torn down. */
+const LOG_CAPTURE_ON_DISCARD_MS = 10_000;
 
 /** Adapter (shim) container limits: it only relays JSON over loopback. */
 const SHIM_LIMITS = { memoryMb: 128, cpus: 0.5, pids: 16, tmpfsMb: 1 };
@@ -113,6 +117,27 @@ class Pod {
     return this.channel.request(op, payload, this.requestTimeoutMs);
   }
 
+  /**
+   * The target container's stdout/stderr since `since` (daemon clock), merged and bounded.
+   * Throws when docker cannot read the logs; the caller records that as a capture error.
+   */
+  async targetLog(since: Date, timeoutMs: number): Promise<CapturedLog> {
+    const from = new Date(since.getTime() - LOG_SKEW_MARGIN_MS);
+    const r = await docker(logsArgs(this.sutName, from.toISOString()), timeoutMs, { keep: 'tail', maxBytes: LOG_MAX_BYTES * 2 });
+    if (r.code !== 0) throw new Error(`docker logs failed (${String(r.code)}): ${r.stderr.trim().slice(-300)}`);
+    const merged = mergeTimestampedLogs(r.stdout, r.stderr, { truncatedUpstream: r.truncated });
+    return {
+      source: 'target container stdout+stderr (docker logs --timestamps)',
+      from: from.toISOString(),
+      to: new Date().toISOString(),
+      truncated: merged.truncated,
+      note:
+        `window starts ${LOG_SKEW_MARGIN_MS} ms before the session reset and ends at capture; the pod is reused across sessions, ` +
+        'so the first lines may belong to the previous session. Timestamps are the docker daemon clock. Untrusted target output.',
+      text: merged.text,
+    };
+  }
+
   async teardown(): Promise<void> {
     this.channel.close();
     await Promise.all([removeContainer(this.shimName), removeContainer(this.sutName)]);
@@ -134,11 +159,21 @@ export class ContainerTargetAdapter implements TargetAdapter {
     installExitCleanup();
     await requireIsolation();
     const pod = await this.livePod();
+    const sessionStart = new Date();
     let discarded = false;
+    // The log is read once more just before a pod is torn down (afterwards the container and its
+    // log are gone); later captureLog calls for this session return that last read.
+    let lastCapture: Promise<CapturedLog | null> | null = null;
+    const captureNow = (timeoutMs: number): Promise<CapturedLog | null> => {
+      lastCapture = pod.targetLog(sessionStart, timeoutMs);
+      lastCapture.catch(() => undefined);
+      return lastCapture;
+    };
     const discard = async () => {
       if (discarded) return;
       discarded = true;
       if (this.pod === pod) this.pod = null;
+      await captureNow(LOG_CAPTURE_ON_DISCARD_MS).catch(() => undefined);
       await pod.teardown();
     };
     const onAbort = () => void discard();
@@ -161,6 +196,7 @@ export class ContainerTargetAdapter implements TargetAdapter {
     return {
       observe: () => guarded('observe', {}),
       execute: (action: Action) => guarded('execute', { action }),
+      captureLog: (timeoutMs: number) => (discarded ? (lastCapture ?? Promise.resolve(null)) : captureNow(timeoutMs)),
       close: async () => {
         signal.removeEventListener('abort', onAbort);
         // A step the harness gave up on may still be running inside the target: never reuse that pod.

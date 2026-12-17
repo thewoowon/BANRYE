@@ -30,6 +30,8 @@ export async function buildFinding(args: {
   targetDescriptor: Finding['target'];
   occurrences: number;
   allRules: readonly AuthoritativeRule[];
+  /** Receives the minimized trial's and the replay trial's records (target log evidence). */
+  onTrial?: (role: 'minimized' | 'replay', record: TrialRecord) => void;
 }): Promise<Finding> {
   const original = traceEvidence(args.first.plan.actions, args.first.record, args.bound.rule.id);
   const adapter = args.target.createAdapter();
@@ -66,11 +68,13 @@ async function shrinkAndReplay(args: Parameters<typeof buildFinding>[0], origina
       : original;
 
   // Fresh replay of the minimized trace, with its own time allowance (budget.maxDurationMs).
-  const { result: replay } = await replayTrace(
+  if (accepted !== null && minimized !== original) args.onTrial?.('minimized', accepted.trial);
+  const { result: replay, trial: replayTrial } = await replayTrace(
     { adapter, domain, rules: allRules, initial, deadline: Date.now() + budget.maxDurationMs },
     minimized,
     ruleId,
   );
+  args.onTrial?.('replay', replayTrial);
 
   const origin: Finding['origin'] =
     first.plan.strategy === 'targeted'

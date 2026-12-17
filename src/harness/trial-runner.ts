@@ -1,4 +1,4 @@
-import type { Action, Observation, OracleVerdict, TargetAdapter, TargetSession, TrialStatus } from '../core/types.js';
+import type { Action, CapturedLog, Observation, OracleVerdict, TargetAdapter, TargetSession, TrialStatus } from '../core/types.js';
 import { UnsupportedActionError, describeError } from '../core/errors.js';
 import { canonicalEquals } from '../core/canonical-json.js';
 import type { AnyDomainPack } from '../domains/domain-pack.js';
@@ -21,7 +21,17 @@ export interface TrialRecord {
   readonly oracleErrors: readonly { ruleId: string; stepIndex: number; error: string }[];
   readonly closeError: string | null;
   readonly sessionFresh: boolean | null;
+  /**
+   * Target diagnostic output, captured only for trials that did not complete cleanly and only
+   * from targets that offer it (container targets). Absent/null otherwise.
+   */
+  readonly targetLog?: CapturedLog | null;
+  /** Why a capture that was attempted produced nothing (unavailable, failed, timed out). */
+  readonly targetLogError?: string | null;
 }
+
+/** Upper bound for one log capture; independent of the trial deadline (diagnostics after the fact). */
+export const LOG_CAPTURE_TIMEOUT_MS = 15_000;
 
 export interface TrialInput {
   readonly adapter: TargetAdapter;
@@ -32,6 +42,11 @@ export interface TrialInput {
   /** Absolute epoch-ms deadline. Cooperative only: in-process code cannot be preempted. */
   readonly deadline: number;
   readonly signal?: AbortSignal;
+  /**
+   * When to ask the target for its log (targets without `captureLog` are never asked).
+   * Default 'unless_completed'; replays use 'always' so reproduced and non-reproduced runs can be compared.
+   */
+  readonly logCapture?: 'unless_completed' | 'always';
 }
 
 class DeadlineExceeded extends Error {}
@@ -160,6 +175,17 @@ export class TrialStepper {
       return result;
     }
     this.input.signal?.removeEventListener('abort', this.onAbort);
+    // Diagnostics before close: a container target may discard its pod on close.
+    let log: { targetLog: CapturedLog | null; targetLogError: string | null } | null = null;
+    const wantLog = result.status !== 'completed' || this.input.logCapture === 'always';
+    if (wantLog && this.session.captureLog) {
+      try {
+        const captured = await withDeadline(this.session.captureLog(LOG_CAPTURE_TIMEOUT_MS), Date.now() + LOG_CAPTURE_TIMEOUT_MS + 1000);
+        log = { targetLog: captured, targetLogError: captured === null ? 'target offered no log for this session' : null };
+      } catch (error) {
+        log = { targetLog: null, targetLogError: describeError(error) };
+      }
+    }
     let closeError: string | null = null;
     try {
       await withDeadline(this.session.close(), Math.max(this.input.deadline, Date.now() + 1000));
@@ -167,7 +193,7 @@ export class TrialStepper {
       closeError = describeError(error);
     }
     this.controller.abort();
-    this.closed = { ...result, closeError };
+    this.closed = { ...result, closeError, ...(log ?? {}) };
     return this.closed;
   }
 

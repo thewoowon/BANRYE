@@ -97,3 +97,55 @@ describe('evidence artifacts (G11)', () => {
     }
   });
 });
+
+describe('target log evidence (ADR-0019)', () => {
+  it('a target that offers logs gets target-logs/ for its finding trials and non-clean trials, hashed and audited', async () => {
+    const base = resolveTarget('fixture:rewards:duplicate-credit');
+    let session = 0;
+    const target = {
+      ...base,
+      createAdapter: () => {
+        const inner = base.createAdapter();
+        return {
+          createSession: async (i: unknown, sig: AbortSignal) => {
+            const s = await inner.createSession(i, sig);
+            const n = ++session;
+            return {
+              observe: () => s.observe(),
+              execute: (a: Parameters<typeof s.execute>[0]) => s.execute(a),
+              close: () => s.close(),
+              captureLog: async () => ({ source: 'test', from: 'f', to: 't', truncated: false, note: '', text: `session ${n}\n` }),
+            };
+          },
+        };
+      },
+    };
+    const outcome = await runVerification({
+      spec: loadedSpec(),
+      domain: rewardsDomain,
+      target,
+      budget: budget({ maxTrials: 30 }),
+      strategies: { targeted: true, seeded: true },
+      stopOnFirstViolation: false,
+      outputRoot: await tempOut(),
+    });
+    expect(outcome.findings.length).toBeGreaterThan(0);
+    const logs = outcome.manifest.artifacts.filter((a) => a.path.startsWith('target-logs/'));
+    expect(logs.map((a) => a.path)).toContain('target-logs/index.json');
+    const index = (await readJson(join(outcome.runDir, 'target-logs/index.json'))) as { entries: { label: string; file: string | null }[] };
+    const labels = index.entries.map((e) => e.label);
+    for (const f of outcome.findings) {
+      expect(labels).toContain(`${f.findingId}.replay`);
+      const origin = outcome.report.trials.list.find((t) => t.violatedRules.includes(f.rule.id));
+      expect(labels).toContain(origin!.trialId);
+    }
+    expect(index.entries.every((e) => e.file !== null)).toBe(true);
+    expect((await auditRun(outcome.runDir)).ok).toBe(true);
+    expect(await readFile(join(outcome.runDir, 'summary.md'), 'utf8')).toContain('## Target logs');
+  });
+
+  it('a target without logs writes no target-logs directory', async () => {
+    const outcome = await producedRun();
+    expect(outcome.manifest.artifacts.some((a) => a.path.startsWith('target-logs/'))).toBe(false);
+  });
+});

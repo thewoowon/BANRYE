@@ -69,10 +69,32 @@ export type OracleVerdict =
   | { readonly kind: 'not_applicable'; readonly reason: string }
   | { readonly kind: 'inconclusive'; readonly reason: string };
 
+/**
+ * Diagnostic output a target wrote while a session was open (e.g. a container's stdout/stderr).
+ * Untrusted target data: kept as evidence for humans, never parsed and never used for a verdict.
+ */
+export interface CapturedLog {
+  /** What produced the text, e.g. "container stdout+stderr". */
+  readonly source: string;
+  /** Capture window (ISO times). `from` may be earlier than the session start; see `note`. */
+  readonly from: string;
+  readonly to: string;
+  /** True when lines or bytes were dropped (the kept part is the most recent). */
+  readonly truncated: boolean;
+  readonly note: string;
+  readonly text: string;
+}
+
 export interface TargetSession {
   observe(): Promise<unknown>;
   execute(action: Action): Promise<unknown>;
   close(): Promise<void>;
+  /**
+   * Optional: the target's diagnostic output for this session. The harness asks for it only
+   * when a trial ends other than `completed`, before `close()`. Must be bounded and must not throw
+   * for ordinary unavailability (return null instead).
+   */
+  captureLog?(timeoutMs: number): Promise<CapturedLog | null>;
 }
 
 export interface TargetAdapter {
