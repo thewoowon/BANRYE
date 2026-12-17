@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { ConfigError, describeError } from '../core/errors.js';
@@ -11,7 +11,7 @@ import { EXIT } from '../application/outcome.js';
 import { replayFinding } from '../application/replay.js';
 import { runVerification } from '../application/verify.js';
 import { auditRun } from '../evidence/integrity.js';
-import { COMPARATORS, runBenchmark } from '../application/benchmark.js';
+import { COMPARATORS, loadPackModelCost, PACK_COMPARATORS, runBenchmark } from '../application/benchmark.js';
 import { createFreeze, createSeal, sealInputs, verifyHeldout } from '../application/heldout.js';
 import { findPackageRoot, recordedPath } from '../application/environment.js';
 import { approveTarget } from '../application/target-approval.js';
@@ -46,7 +46,7 @@ Usage:
   banrye heldout freeze --spec <path> --out <file>
   banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
   banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
-  banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [budget options] [--out DIR] [--json]
+  banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [--scenarios <pack> [--proposals DIR]] [budget options] [--out DIR] [--json]
   banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
@@ -86,10 +86,13 @@ Exit codes (audit):  0 integrity verified, 1 integrity problems, 3 invalid input
 benchmark (exploratory comparison on a repository-owned defect suite):
   --suite PATH             suite file                            (default benchmarks/suites/public.json)
   --seeds S                N (=1..N), list a,b,c or range a-b    (default 20)
-  --comparators LIST       subset of ${COMPARATORS.map((c) => c.id).join(', ')}
+  --comparators LIST       subset of ${COMPARATORS.map((c) => c.id).join(', ')} (with --scenarios also ${PACK_COMPARATORS.map((c) => c.id).join(', ')})
   --trials/--steps/--timeout-ms/--shrink-attempts apply per cell (verify defaults)
   --seal FILE --freeze FILE  held-out run: verify seal/freeze first; refuse to run if any check fails (exit 1)
   --allow-public           held-out procedure dry run on public targets (labelled not blind)
+  --scenarios PACK         adds A-pack and C-pack (A-targeted / C-banrye + the pack); their model cost is read from
+                           the proposal records the pack's scenarios name (ADR-0024); refused with --seal/--freeze
+  --proposals DIR          where those records are                (default <out>/proposals)
   --allow-non-independent  suite author declares they are not independent of the engine author (labelled)
 heldout (independent, sealed defect suites; see docs/heldout/README.md):
   freeze  record engine code hash, spec and frozen fixture files before a submission is opened
@@ -163,6 +166,7 @@ const OPTIONS = {
   into: { type: 'string' },
   'scenario-ids': { type: 'string' },
   scenarios: { type: 'string' },
+  proposals: { type: 'string' },
   limit: { type: 'string' },
   json: { type: 'boolean' },
   help: { type: 'boolean', short: 'h' },
@@ -674,7 +678,15 @@ async function benchmarkCommand(
     maxDurationMs: intOption(values, 'timeout-ms', DEFAULT_BUDGET.maxDurationMs),
     maxShrinkAttempts: intOption(values, 'shrink-attempts', DEFAULT_BUDGET.maxShrinkAttempts),
   });
-  const comparators = values.comparators ? values.comparators.split(',').map((c) => c.trim()) : COMPARATORS.map((c) => c.id);
+  let scenarioPack: Parameters<typeof runBenchmark>[0]['scenarioPack'];
+  if (values.scenarios !== undefined) {
+    const pack = await loadScenarioPack(resolve(io.cwd, values.scenarios), domain, spec.pack);
+    const proposalsDir = resolve(io.cwd, values.proposals ?? join(values.out ?? '.banrye', 'proposals'));
+    scenarioPack = { pack, modelCost: await loadPackModelCost(pack, proposalsDir) };
+  } else if (values.proposals !== undefined) throw new ConfigError('--proposals applies only with --scenarios');
+  const comparators = values.comparators
+    ? values.comparators.split(',').map((c) => c.trim())
+    : [...COMPARATORS, ...(scenarioPack ? PACK_COMPARATORS : [])].map((c) => c.id);
   let heldout: Parameters<typeof runBenchmark>[0]['heldout'];
   if (values.seal !== undefined || values.freeze !== undefined) {
     if (values.seal === undefined || values.freeze === undefined) throw new ConfigError('--seal and --freeze must be given together');
@@ -710,6 +722,7 @@ async function benchmarkCommand(
     outputRoot: resolve(io.cwd, values.out ?? '.banrye'),
     progress,
     ...(heldout ? { heldout } : {}),
+    ...(scenarioPack ? { scenarioPack } : {}),
   });
   const { results } = outcome;
   if (json) {
@@ -717,7 +730,9 @@ async function benchmarkCommand(
   } else {
     io.stdout(`BANRYE benchmark ${outcome.benchmarkId} (${outcome.evaluation.kind})\n`);
     for (const a of results.aggregates) {
-      io.stdout(`  ${a.comparator.padEnd(14)} detected ${String(a.detectedCells).padStart(4)}/${a.defectCells} cells, ${a.defectsDetectedAnySeed} defects (any seed), control FP ${a.controlFalsePositiveCells}\n`);
+      const m = a.modelCost;
+      const cost = m.calls === 0 ? 'no model calls' : `model ${m.calls} call(s), ${m.inputTokens} in / ${m.outputTokens} out (${m.usageSource}), ${m.costUsd.toFixed(4)} USD one-time`;
+      io.stdout(`  ${a.comparator.padEnd(14)} detected ${String(a.detectedCells).padStart(4)}/${a.defectCells} cells, ${a.defectsDetectedAnySeed} defects (any seed), control FP ${a.controlFalsePositiveCells}; ${cost}\n`);
     }
     for (const p of results.paired) io.stdout(`  ${p.reference} vs ${p.other}: reference-only ${p.referenceOnly}, other-only ${p.otherOnly}, p=${p.exactSignTestP.toPrecision(3)}\n`);
     for (const v of results.validityProblems) io.stdout(`  VALIDITY: ${v}\n`);

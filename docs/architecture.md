@@ -35,6 +35,9 @@ cli ──► application ──► core contracts
   reached only from `application/propose.ts`, `application/spec-review.ts` and the CLI. A model proposes
   draft rules that bind existing oracles; approval (`spec approve`, content-bound `ruleHash`) and verdicts
   stay outside it. `resolveRuleAuthority` refuses approved rules whose content changed after approval.
+- Benchmark model cost (M4, ADR-0024): `benchmark/model-cost.ts` (pure) computes a comparator's model cost from
+  the proposal records a scenario pack names; `application/benchmark.ts` reads them without importing the
+  model-assistance code.
 - Explanations (M4, ADR-0023): `application/explain.ts` reads a finding through `application/finding-file.ts`
   (shared with replay) and checks a model's claims against the recorded trace (`assist/explanations.ts`).
 - Scenario packs (M4, ADR-0022): `specification/scenario-pack.ts` validates extra targeted scenarios (data)

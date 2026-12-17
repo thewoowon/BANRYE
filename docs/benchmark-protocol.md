@@ -24,6 +24,7 @@ the author did not write.
 Evidence produced while v2 was the default (`generator-v2-public`, `generator-v2-pilot1-rerun`,
 `heldout-llm-pilot2`) has the mirror-image comparators `C-gen-v1`/`C-seeded-v1`, and there C/C-seeded-only
 ran v2.
+| A-pack, C-pack | A-targeted / C-banrye + a scenario pack (`--scenarios`, ADR-0024), run after the domain's targeted scenarios | what (model-)proposed scenarios add; their model cost is reported next to the detection |
 | D, E | LLM agent with tools; LLM agent + BANRYE | **not run** — no model access or budget approval in scope |
 
 Fairness rules: every comparator gets the same specification and oracles, the same initial fixture, the same
@@ -41,6 +42,14 @@ shrinking. Aggregates: detection rate with a Wilson 95% interval (descriptive: c
 are not identically distributed), defects detected in any/all seeds, control false positives, and paired
 (same defect, same seed) comparisons against C with an exact two-sided sign test on discordant pairs
 (descriptive, uncorrected for multiple comparisons).
+
+**Model cost (ADR-0024).** Every comparator reports its model calls, input and output tokens (provider-reported
+or engine-estimated), cost in USD and the wall time of those calls. Deterministic comparators report zero model
+tokens; their compute cost is the per-cell wall time. A-pack and C-pack pay for the proposal records their pack's
+scenarios name, once: the pack is made before the benchmark and reused by every cell, so this cost is not part of
+any cell's wall time. Following handoff 06, token budgets are not equated across comparators. A missing record
+refuses the run instead of reporting zero. A pack is refused in held-out runs, because it is not part of the
+freeze and could be made after the sealed defects were seen.
 
 **Verdict reliability (ADR-0011).** Every detected cell's reported counterexample is audited by the
 benchmark itself, with the same harness and oracles for every comparator (comparators' own replay logic is

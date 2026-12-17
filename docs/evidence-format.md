@@ -25,6 +25,12 @@ actions, source {kind: human|inferred, ref}}]}`. A run that used one records `ma
 hash (canonical), scenarios}`; the field is absent otherwise and in earlier manifests. Proposal records carry
 `kind: rules|scenarios` (absent = rules, records before ADR-0022).
 
+## Benchmark model cost (ADR-0024)
+`results.json` `aggregates[].modelCost {calls, inputTokens, outputTokens, usageSource none|reported|estimated|mixed,
+costUsd, oneTimeMs, basis, proposals[{proposalId, recordHash, provider, model, egress, inputTokens, outputTokens,
+usageSource, costUsd, durationMs}]}`. The benchmark `manifest.json` has `scenarioPack {path, id, hash, scenarios,
+proposals[{proposalId, recordHash}]}`, or `null` when no pack was used. `report.md` has a "Model cost" section.
+
 ## Explanations (ADR-0023)
 `<out>/explanations/<id>/explanation.json` (`banrye.explanation/v1`):
 - `label`, `engine`, `provider`, `budget`;

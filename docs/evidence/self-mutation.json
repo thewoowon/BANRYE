@@ -1085,6 +1085,55 @@
       "file": "src/assist/explanations.ts",
       "status": "killed",
       "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+    },
+    {
+      "id": "M156",
+      "description": "benchmark: pack comparators reported without their model cost",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M157",
+      "description": "benchmark: scenario pack not passed to pack comparators' cells",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M158",
+      "description": "benchmark: scenario pack accepted in a held-out run",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M159",
+      "description": "benchmark: a missing proposal record is skipped (cost reported as lower)",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M160",
+      "description": "model cost: an inferred scenario without a proposal reference is not refused",
+      "file": "src/benchmark/model-cost.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M161",
+      "description": "model cost: a rule proposal counted as the source of a pack",
+      "file": "src/benchmark/model-cost.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+    },
+    {
+      "id": "M162",
+      "description": "benchmark: a proposal record with another id accepted",
+      "file": "src/application/benchmark.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
     }
   ]
 }
