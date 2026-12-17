@@ -44,6 +44,12 @@
 - Any engine code change makes all evidence stale, including changes that do not affect the oracles.
 - Runtime differences (Node version, platform) do not affect freshness.
 
+## Scenario packs (M4, ADR-0022)
+- Pack scenarios are search input: they cannot change a verdict, only where the search looks. They share the
+  targeted-trial budget with the domain's own scenarios (domain first) and can crowd out seeded trials.
+- The example scenario answer was written by hand with knowledge of the held-out pilot #3 results; it shows the
+  mechanism, not that a model would find the defect.
+
 ## Known limitations
 - Timeouts are cooperative for in-process fixtures: a synchronous infinite loop in a fixture would block the
   process. Container targets are bounded by per-request timeouts and pod teardown.

@@ -19,6 +19,12 @@
 - Report rule entries carry `contentHash` (ADR-0021; the rule's ADR-0020 content hash as judged) and, for
   unapproved rules, `approvalNote` (ADR-0020). Reports written before these ADRs simply lack the fields.
 
+## Scenario packs (ADR-0022)
+`banrye.scenarios/v1`: `{schemaVersion, id, domain, domainContractVersion, scenarios[{id, intent, targetsRules,
+actions, source {kind: human|inferred, ref}}]}`. A run that used one records `manifest.scenarioPack {path, id,
+hash (canonical), scenarios}`; the field is absent otherwise and in earlier manifests. Proposal records carry
+`kind: rules|scenarios` (absent = rules, records before ADR-0022).
+
 ## Verification memory (ADR-0021)
 `banrye history` writes nothing. It reads `<out>/runs/*/manifest.json` and `report.json`, runs the integrity
 audit, and compares each run's recorded identities with the current ones: engine code at the recorded code

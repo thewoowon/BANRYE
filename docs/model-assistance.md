@@ -96,6 +96,30 @@ provider needs:
 
 Until then, no real model is called, and nothing here measures how good a real model's proposals are.
 
+## Scenarios (ADR-0022)
+A model can also propose **scenarios**: explicit action sequences aimed at approved rules. A scenario is
+search input with no expected outcome. The oracles judge every step, so a wrong scenario wastes budget but
+cannot make a verdict wrong.
+
+```bash
+pnpm banrye propose --kind scenarios --spec fixtures/rewards/spec.json --provider mock:examples/assist/mock-scenarios.json
+pnpm banrye proposal adopt --proposal .banrye/proposals/<id> --spec fixtures/rewards/spec.json --out-scenarios /tmp/pack.json [--into <existing pack>] [--scenario-ids a,b]
+pnpm banrye verify --target fixture:rewards:heldout-p3-cancel-declined-retry --spec fixtures/rewards/spec.json --scenarios /tmp/pack.json
+```
+
+The request sends the domain's action schema, the synthetic initial state and the spec's rules (id, title,
+approval state, oracle description); documents are optional. A proposed scenario is rejected for any of:
+- an unknown field (for example an expected result);
+- an action that is not a valid contract action;
+- more than 50 actions;
+- a rule id that is not in the spec;
+- an id that a built-in or pack scenario already uses;
+- a citation that is not grounded.
+
+A scenario pack (`banrye.scenarios/v1`) is validated against the domain and spec before anything runs. Its
+scenarios run after the domain's own targeted scenarios, within the same budgets. The example answer was
+written by hand by someone who knew the held-out results; it shows the mechanism, not model skill.
+
 ## Artifacts
 `.banrye/proposals/<proposalId>/`:
 - `request.json` (`banrye.proposal-request/v1`): the system and user text and the output limit.

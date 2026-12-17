@@ -1,6 +1,6 @@
 import type { Action, Budget, TargetAdapter, TrialStatus } from '../core/types.js';
 import { InternalError } from '../core/errors.js';
-import type { AnyDomainPack } from '../domains/domain-pack.js';
+import type { AnyDomainPack, Scenario } from '../domains/domain-pack.js';
 import type { AuthoritativeRule } from '../oracle/registry.js';
 import { runTrial, type TrialRecord } from '../harness/trial-runner.js';
 import { seededSource, type GeneratorDescriptor, type SeededOptions } from '../strategies/seeded.js';
@@ -64,12 +64,14 @@ export function planTrials(args: {
   readonly strategies: { readonly targeted: boolean; readonly seeded: boolean };
   readonly explorerKind: ExplorerKind;
   readonly seededOptions?: SeededOptions;
+  /** Scenario-pack scenarios (ADR-0022), planned after the domain's own targeted scenarios. */
+  readonly extraScenarios?: readonly Scenario[];
 }): TrialPlan {
   const { domain, initial, budget } = args;
   const planned: PlannedTrial[] = [];
   const skipped: SkippedTrials[] = [];
   if (args.strategies.targeted) {
-    for (const scenario of domain.targetedScenarios(initial)) {
+    for (const scenario of [...domain.targetedScenarios(initial), ...(args.extraScenarios ?? [])]) {
       if (scenario.actions.length > budget.maxSteps) {
         skipped.push({ scenarioId: scenario.id, count: 1, reason: `scenario length ${scenario.actions.length} exceeds maxSteps ${budget.maxSteps}` });
       } else if (planned.length >= budget.maxTrials) {

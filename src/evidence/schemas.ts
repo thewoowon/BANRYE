@@ -105,6 +105,8 @@ export const manifestSchema = z.strictObject({
     shrinker: z.strictObject({ name: z.string(), version: z.string() }),
   }),
   budget: budgetSchema,
+  /** Scenario pack whose scenarios ran after the domain's targeted scenarios (ADR-0022). Absent otherwise. */
+  scenarioPack: z.strictObject({ path: z.string(), id: z.string(), hash, scenarios: z.number().int() }).optional(),
   initialState: z.unknown(),
   initialStateHash: hash,
   runtime: z.strictObject({ node: z.string(), platform: z.string(), arch: z.string() }),

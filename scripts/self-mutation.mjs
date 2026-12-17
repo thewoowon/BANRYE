@@ -148,6 +148,14 @@ const MUTANTS = [
   ["M135", "history: engine compared at the wrong code root", "src/application/history.ts", "p = hashCodeTree(join(this.root, codeRoot), ext)", "p = hashCodeTree(join(this.root, 'src'), '.ts')"],
   ["M136", "history: an older replay shown as the latest", "src/application/history.ts", "if (!prev || prev.createdAt < r.createdAt)", "if (!prev)"],
   ["M137", "report does not record rule content hashes (per-rule freshness lost)", "src/application/verify-report.ts", "      contentHash: ruleContentHash(rule),\n", "\n"],
+  ["M138", "scenario pack: invalid actions dropped silently instead of refused", "src/specification/scenario-pack.ts", "if (!action.success) for (const issue of formatZodIssues(action.error)) issues.push", "if (false) for (const issue of formatZodIssues(action.error)) issues.push"],
+  ["M139", "scenario proposal: non-contract actions accepted", "src/assist/scenarios.ts", "else for (const issue of formatZodIssues(action.error)) reasons.push(`actions.${i}: ${issue}`);", "else if (false) reasons.push('');"],
+  ["M140", "scenario proposal schema accepts unknown keys (expected outcomes)", "src/assist/scenarios.ts", "export const scenarioProposalSchema = z.strictObject({", "export const scenarioProposalSchema = z.looseObject({"],
+  ["M141", "scenario proposal may target rules not in the spec", "src/assist/scenarios.ts", "for (const r of p.targetsRules) if (!ruleIds.has(r)) reasons.push", "for (const r of p.targetsRules) if (false) reasons.push"],
+  ["M142", "scenario proposal may reuse a built-in or pack scenario id", "src/assist/scenarios.ts", "if (args.reservedIds.has(p.id)) reasons.push", "if (false) reasons.push"],
+  ["M143", "scenario pack not planned", "src/application/trial-plan.ts", "[...domain.targetedScenarios(initial), ...(args.extraScenarios ?? [])]", "[...domain.targetedScenarios(initial)]"],
+  ["M144", "proposal kind not checked on adoption", "src/application/spec-review.ts", "if (recordKind !== kind) throw", "if (false) throw"],
+  ["M145", "adoption into a pack drops the existing scenarios", "src/application/spec-review.ts", "scenarios: [...(base?.scenarios ?? []), ...chosen", "scenarios: [...chosen"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

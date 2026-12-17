@@ -87,6 +87,7 @@ export function buildReport(args: {
   readonly findings: readonly Finding[];
   readonly started: Date;
   readonly finished: Date;
+  readonly scenarioPack?: { readonly id: string; readonly hash: string; readonly scenarios: readonly unknown[] };
 }): Report {
   const { spec, target, budget, executed, findings, terminationReason } = args;
   const executionStatus = decideExecutionStatus({ executed, authoritativeRules: args.authority.authoritative.length, terminationReason });
@@ -158,6 +159,9 @@ export function buildReport(args: {
         `Bounded exploration of ${target.ref} against ${spec.pack.id}@${spec.pack.version}: ` +
         `${executed.length} trial(s) executed (${executedTargeted} targeted, ` +
         `${executedSeeded} seeded${args.explorerKind === 'model' ? ' via the model explorer' : args.explorerKind === 'guided' ? ' via the coverage-guided explorer' : ''}, seed ${budget.seed}), at most ${budget.maxSteps} steps each, sequential, single process. ` +
+        (args.scenarioPack
+          ? `Targeted trials include ${args.scenarioPack.scenarios.length} scenario(s) from scenario pack ${args.scenarioPack.id} (${args.scenarioPack.hash}); scenarios are search input and carry no expectation. `
+          : '') +
         'No observed violation means none was observed within these bounds; it is not evidence that the target is free of defects.',
       limitations: [
         target.execution === 'container-isolated'
