@@ -35,6 +35,9 @@ cli ──► application ──► core contracts
   reached only from `application/propose.ts`, `application/spec-review.ts` and the CLI. A model proposes
   draft rules that bind existing oracles; approval (`spec approve`, content-bound `ruleHash`) and verdicts
   stay outside it. `resolveRuleAuthority` refuses approved rules whose content changed after approval.
+- Rule-to-operation evidence (M4, ADR-0025): `verify-report.ts` counts each rule's checks by action kind and
+  records the targeted scenarios that exercised it; container targets declare `operations` (from the manifest), and
+  `history` joins the two.
 - Benchmark model cost (M4, ADR-0024): `benchmark/model-cost.ts` (pure) computes a comparator's model cost from
   the proposal records a scenario pack names; `application/benchmark.ts` reads them without importing the
   model-assistance code.

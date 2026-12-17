@@ -25,6 +25,8 @@ export interface TargetEntry {
   readonly execution?: 'in-process-trusted-fixture' | 'container-isolated';
   /** Domain contract version the target declares (container targets); checked against the domain pack. */
   readonly contractVersion?: string;
+  /** The target's own operation per action kind, e.g. `POST /cancel-earn` (container targets; ADR-0025). Absent = in-process adapter. */
+  readonly operations?: Readonly<Record<string, string>>;
   /** Checks execution prerequisites (e.g. isolation) before anything runs; throws ConfigError if unmet. */
   preflight?(): Promise<void>;
   createAdapter(): TargetAdapter;
@@ -158,6 +160,7 @@ function containerEntry(ref: string, manifestRel: string, options: ResolveOption
     description: target.manifest.description,
     execution: 'container-isolated',
     contractVersion: target.manifest.contractVersion,
+    operations: Object.fromEntries(Object.entries(target.manifest.adapter.actions).map(([kind, r]) => [kind, `${r.method} ${r.path}`])),
     sourceFiles: [
       rel(manifestPath),
       ...target.sourceFiles.map((f) => rel(join(target.sourceDir, f))),

@@ -1134,6 +1134,48 @@
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
       "detail": "1 tests failed"
+    },
+    {
+      "id": "M163",
+      "description": "report: per-rule checks by action kind not recorded",
+      "file": "src/application/verify-report.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
+    },
+    {
+      "id": "M164",
+      "description": "report: a targeted scenario listed for a rule its trial did not exercise",
+      "file": "src/application/verify-report.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
+    },
+    {
+      "id": "M165",
+      "description": "report: exercising scenarios dropped",
+      "file": "src/application/verify-report.ts",
+      "status": "killed",
+      "detail": "2 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
+    },
+    {
+      "id": "M166",
+      "description": "container target: operations per action kind not declared",
+      "file": "src/targets/registry.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
+    },
+    {
+      "id": "M167",
+      "description": "history: the target's operations not attached to the rule evidence",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
+    },
+    {
+      "id": "M168",
+      "description": "history: a report without action counts shown as exercised by nothing instead of unknown",
+      "file": "src/application/history.ts",
+      "status": "killed",
+      "detail": "1 tests failed (added 2026-12-17T10:23:51.033Z with ADR-0025; full campaign of 2026-12-17T10:17:40Z covered M01-M162)"
     }
   ]
 }

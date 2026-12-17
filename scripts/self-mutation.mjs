@@ -173,6 +173,12 @@ const MUTANTS = [
   ["M160", "model cost: an inferred scenario without a proposal reference is not refused", "src/benchmark/model-cost.ts", "if (!m) throw new ConfigError(", "if (!m) continue;\n    if (false) throw new ConfigError("],
   ["M161", "model cost: a rule proposal counted as the source of a pack", "src/benchmark/model-cost.ts", "if (record.kind !== 'scenarios') throw", "if (false) throw"],
   ["M162", "benchmark: a proposal record with another id accepted", "src/application/benchmark.ts", "if (!parsed.success || parsed.data.proposalId !== id) throw", "if (!parsed.success) throw"],
+  ["M163", "report: per-rule checks by action kind not recorded", "src/application/verify-report.ts", "s.byAction.set(step.action.kind, (s.byAction.get(step.action.kind) ?? 0) + 1);", ";"],
+  ["M164", "report: a targeted scenario listed for a rule its trial did not exercise", "src/application/verify-report.ts", "if (exercised && plan.scenarioId !== null) s.scenarios.add", "if (plan.scenarioId !== null) s.scenarios.add"],
+  ["M165", "report: exercising scenarios dropped", "src/application/verify-report.ts", "exercisingScenarios: stats ? [...stats.scenarios].sort() : [],", "exercisingScenarios: [],"],
+  ["M166", "container target: operations per action kind not declared", "src/targets/registry.ts", "    operations: Object.fromEntries(Object.entries(target.manifest.adapter.actions)", "    _operations: Object.fromEntries(Object.entries(target.manifest.adapter.actions)"],
+  ["M167", "history: the target's operations not attached to the rule evidence", "src/application/history.ts", "operation: operations?.[action] ?? null", "operation: null"],
+  ["M168", "history: a report without action counts shown as exercised by nothing instead of unknown", "src/application/history.ts", "exercisedBy: r.exercisedByAction === undefined ? null :", "exercisedBy: r.exercisedByAction === undefined ? [] :"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

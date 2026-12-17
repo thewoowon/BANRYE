@@ -95,6 +95,10 @@ Scenarios (M4, ADR-0022): `propose --kind scenarios` asks for action sequences i
 optionally appending to `--into <pack>`. `verify --scenarios <pack>` runs a pack's scenarios after the domain's
 targeted scenarios; the manifest records the pack. Scenarios carry no expectations; oracles judge every step.
 
+Rule-to-operation map (M4, ADR-0025): `history --spec --target` lists under each rule's current evidence the
+action kinds that exercised it (`via cancelEarn 14 (POST /cancel-earn)`; the route is shown for container targets)
+and the targeted scenarios whose trials exercised it.
+
 Explanations (M4, ADR-0023): `explain` asks a model to explain a stored finding and writes
 `<out>/explanations/<id>/{request.json,response.txt,explanation.json}`. Claims must cite recorded step values and
 are checked; hypotheses stay unverified; the oracle's verdict is printed as the authority. A finding that does not
