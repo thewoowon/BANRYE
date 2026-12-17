@@ -83,8 +83,15 @@ function errorKo(message) {
   const hit = ERRORS_KO.find(([re]) => re.test(message));
   return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: message };
 }
+// Key events for screen readers, through one polite live region; the progress log itself is not announced
+// (it is redrawn every poll and would be read out continuously).
+const announce = (text) => {
+  $('announce').textContent = '';
+  setTimeout(() => ($('announce').textContent = text), 50);
+};
 const showError = (node, e) => {
   const { ko, original } = errorKo(String(e.message));
+  announce(`오류: ${ko}`);
   clear(node, el('p', { class: 'error' }, `오류: ${ko}`), original ? el('p', { class: 'hint original' }, `원문: ${original}`) : null);
 };
 
@@ -105,7 +112,11 @@ const reasonsKo = (reasons) => reasons.map(reasonKo).join(', ');
 // ---- tabs ------------------------------------------------------------------------------------------------
 for (const b of document.querySelectorAll('nav button')) {
   b.addEventListener('click', () => {
-    for (const x of document.querySelectorAll('nav button')) x.classList.toggle('active', x === b);
+    for (const x of document.querySelectorAll('nav button')) {
+      x.classList.toggle('active', x === b);
+      if (x === b) x.setAttribute('aria-current', 'page');
+      else x.removeAttribute('aria-current');
+    }
     for (const s of document.querySelectorAll('main section')) s.hidden = s.id !== `tab-${b.dataset.tab}`;
     if (b.dataset.tab === 'runs' || b.dataset.tab === 'compare') loadRuns();
   });
@@ -171,6 +182,7 @@ $('planBtn').addEventListener('click', async () => {
       p.skipped.length > 0 ? el('ul', {}, p.skipped.map((s) => el('li', { class: 'warn' }, `건너뜀 ${s.count}: ${s.scenarioId ?? ''} — ${s.reason}`))) : null,
       el('ul', { class: 'hint' }, p.notes.map((n) => el('li', {}, n))),
     );
+    announce(`계획: 판정할 규칙 ${p.rules.filter((r) => r.judged).length}개, 표적 시나리오 ${p.targeted.length}개, 탐색 시행 ${p.seededTrials}개. 아직 실행하지 않았습니다.`);
   } catch (e) {
     showError($('plan'), e);
   }
@@ -210,8 +222,16 @@ async function pollJob() {
   }
 }
 
+let announcedJob = '';
 function renderJob(job) {
   if (!job) return clear($('job'));
+  const state = `${job.jobId}:${job.status}:${job.cancelRequested}`;
+  if (state !== announcedJob) {
+    announcedJob = state;
+    if (job.status === 'running') announce(job.cancelRequested ? '취소를 요청했습니다.' : '검증을 시작했습니다.');
+    else if (job.result) announce(`검증이 ${job.cancelRequested ? '취소되었습니다' : '끝났습니다'}. 결과: ${label(OUTCOME, job.result.outcome)}, 종료 코드 ${job.result.exitCode}.`);
+    else if (job.error) announce('검증이 실패했습니다.');
+  }
   const running = job.status === 'running';
   const elapsed = Math.max(0, Math.round((Date.now() - new Date(job.startedAt).getTime()) / 1000));
   const head = running
@@ -240,7 +260,7 @@ async function loadRuns() {
     clear(
       $('runs'),
       el('p', { class: 'hint' }, `실행 ${h.summary.runs}개 — 현재 유효 ${h.summary.current}, 낡음 ${h.summary.stale}, 확인 불가 ${h.summary.unverifiable}`),
-      table(['시작 (이 컴퓨터 시각)', '실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: () => showRun(r.runId) }, td(localTime(r.startedAt)), td(r.runId), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${reasonsKo(r.reasons)}` : ''}`, cls(r.freshness))))),
+      table(['시작 (이 컴퓨터 시각)', '실행', '대상', '명세', '종료 코드', '신선도'], h.runs.map((r) => el('tr', { class: 'clickable', onclick: (ev) => { if (!ev.target.closest('button')) showRun(r.runId); } }, td(localTime(r.startedAt)), td(el('button', { class: 'link', onclick: () => showRun(r.runId) }, r.runId)), td(r.target), td(`${r.spec.id}@${r.spec.version}`), td(r.exitCode), td(`${label(FRESH, r.freshness)}${r.reasons.length ? ` — ${reasonsKo(r.reasons)}` : ''}`, cls(r.freshness))))),
       h.unreadable.length ? el('p', { class: 'warn' }, `읽을 수 없는 실행 ${h.unreadable.length}개`) : null,
     );
     for (const id of ['cmpA', 'cmpB']) clear($(id), h.runs.map((r) => el('option', { value: r.runId }, `${localTime(r.startedAt)} · ${r.target} · ${r.runId}`)));

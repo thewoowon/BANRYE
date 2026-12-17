@@ -13,12 +13,13 @@
   <p class="tagline">반례를 찾는 독립 검증 엔진 · 신뢰는 가정하지 않고 증거로 얻습니다</p>
   <p class="banner" id="banner">위반이 관찰되지 않았다는 것은 결함이 없다는 증명이 아닙니다. 모든 결과는 기록된 대상·명세·예산 범위 안에서만 의미가 있습니다. 이 화면은 인증이나 점수를 제공하지 않습니다.</p>
   <nav>
-    <button data-tab="run" class="active">검증 실행</button>
+    <button data-tab="run" class="active" aria-current="page">검증 실행</button>
     <button data-tab="runs">실행 기록</button>
     <button data-tab="map">규칙-증거 지도</button>
     <button data-tab="compare">기록 비교</button>
   </nav>
   <p class="status" id="status"></p>
+  <p class="sr-only" id="announce" role="status" aria-live="polite"></p>
 </header>
 <main>
   <section id="tab-run">

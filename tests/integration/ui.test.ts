@@ -71,6 +71,18 @@ describe('local UI (ADR-0026)', () => {
     expect((await call('/app.js', { token: null })).text).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write|eval\(/);
   });
 
+  it('is usable without a mouse and announces key events to screen readers', async () => {
+    const page = (await call('/', { token: null })).text;
+    expect(page).toMatch(/<html lang="ko">/);
+    expect(page).toMatch(/id="announce" role="status" aria-live="polite"/);
+    expect(page).toMatch(/data-tab="run" class="active" aria-current="page"/);
+    const app = (await call('/app.js', { token: null })).text;
+    expect(app).toMatch(/x\.setAttribute\('aria-current', 'page'\)/); // the active tab moves with the selection
+    // runs open from a real button (Tab + Enter), not only from a mouse click on the row
+    expect(app).toMatch(/td\(el\('button', \{ class: 'link', onclick: \(\) => showRun\(r\.runId\) \}, r\.runId\)\)/);
+    expect(app).toMatch(/announce\(`검증이 /);
+  });
+
   it('refuses requests without the session token, with a foreign Host, cross-origin or without JSON', async () => {
     expect((await call('/api/status', { token: null })).status).toBe(401);
     expect((await call('/api/status', { token: 'x'.repeat(48) })).status).toBe(401);

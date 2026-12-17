@@ -205,6 +205,7 @@ const MUTANTS = [
   ["M192", "cleanup: listing ignores the BANRYE label (every container considered)", "src/runner/docker.ts", "'--filter', `label=${MANAGED_LABEL}`, '--format'", "'--format'"],
   ["M193", "ui page: an engine error shown without its original text", "ui/app.js", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: message };", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: null };"],
   ["M194", "ui page: staleness reason particle wrong (object form used as subject)", "ui/app.js", "return `${REASONS_KO[m[1]][0]} 실행 이후 바뀜`;", "return `${REASONS_KO[m[1]][1]} 실행 이후 바뀜`;"],
+  ["M195", "ui page: a run opens only by mouse click on its row (no button)", "ui/app.js", "td(el('button', { class: 'link', onclick: () => showRun(r.runId) }, r.runId)),", "td(r.runId),"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 
