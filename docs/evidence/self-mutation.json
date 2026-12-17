@@ -1,5 +1,5 @@
 {
-  "date": "2026-12-17T06:58:53.978Z",
+  "date": "2026-12-17T10:17:40.037Z",
   "results": [
     {
       "id": "M01",
@@ -34,7 +34,7 @@
       "description": "INV-001 compares against reported pre-state instead of engine-owned opening",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "4 tests failed"
+      "detail": "5 tests failed"
     },
     {
       "id": "M06",
@@ -55,7 +55,7 @@
       "description": "exit policy forgets incomplete coverage",
       "file": "src/application/outcome.ts",
       "status": "killed",
-      "detail": "5 tests failed (pattern retargeted after the ADR-0020 exit change; this mutant re-run alone on 2026-12-17T06:59:35.193Z)"
+      "detail": "5 tests failed (pattern retargeted after the ADR-0020 exit change)"
     },
     {
       "id": "M09",
@@ -69,7 +69,7 @@
       "description": "draft rules become authoritative (retargeted to approvalGap, ADR-0020)",
       "file": "src/oracle/registry.ts",
       "status": "killed",
-      "detail": "5 tests failed"
+      "detail": "6 tests failed"
     },
     {
       "id": "M11",
@@ -125,7 +125,7 @@
       "description": "INV-002 counts rejected earlier requests as committed",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "29 tests failed"
+      "detail": "33 tests failed"
     },
     {
       "id": "M19",
@@ -370,14 +370,14 @@
       "description": "report omits skips recorded during planning",
       "file": "src/application/verify.ts",
       "status": "killed",
-      "detail": "2 tests failed"
+      "detail": "3 tests failed"
     },
     {
       "id": "M55",
       "description": "evidence records absolute input paths",
       "file": "src/application/environment.ts",
       "status": "killed",
-      "detail": "11 tests failed"
+      "detail": "17 tests failed"
     },
     {
       "id": "M56",
@@ -545,7 +545,7 @@
       "description": "INV-007 overdraw: ok without effect accepted for any request",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "5 tests failed"
     },
     {
       "id": "M80",
@@ -559,7 +559,7 @@
       "description": "INV-007 accepts a first cancellation answered ok without effect",
       "file": "src/domains/rewards/oracles.ts",
       "status": "killed",
-      "detail": "2 tests failed"
+      "detail": "6 tests failed"
     },
     {
       "id": "M82",
@@ -804,7 +804,7 @@
       "description": "rule content hash omits params (parameter edits keep the approval)",
       "file": "src/core/rule-hash.ts",
       "status": "killed",
-      "detail": "4 tests failed"
+      "detail": "5 tests failed"
     },
     {
       "id": "M117",
@@ -846,7 +846,7 @@
       "description": "control characters accepted in model text",
       "file": "src/assist/proposals.ts",
       "status": "killed",
-      "detail": "4 tests failed"
+      "detail": "6 tests failed"
     },
     {
       "id": "M123",
@@ -881,21 +881,21 @@
       "description": "egress approval not required for a network provider",
       "file": "src/application/propose.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M128",
       "description": "worst-case cost not checked before the call",
       "file": "src/application/propose.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M129",
       "description": "request size not checked before the call",
       "file": "src/application/propose.ts",
       "status": "killed",
-      "detail": "1 tests failed"
+      "detail": "2 tests failed"
     },
     {
       "id": "M130",
@@ -905,235 +905,235 @@
       "detail": "1 tests failed"
     },
     {
-      "id": "M28",
-      "description": "INV-007 overdraw boundary off-by-one",
-      "file": "src/domains/rewards/oracles.ts",
-      "status": "killed",
-      "detail": "1 tests failed"
-    },
-    {
       "id": "M131",
       "description": "history: a changed dependency still counts as current",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M132",
       "description": "history: rule content change not checked for rule evidence",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M133",
       "description": "history: integrity audit ignored",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M134",
       "description": "history: target content not compared",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M135",
       "description": "history: engine compared at the wrong code root",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M136",
       "description": "history: an older replay shown as the latest",
       "file": "src/application/history.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M137",
       "description": "report does not record rule content hashes (per-rule freshness lost)",
       "file": "src/application/verify-report.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T08:15:31.664Z with ADR-0021; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M138",
       "description": "scenario pack: invalid actions dropped silently instead of refused",
       "file": "src/specification/scenario-pack.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M139",
       "description": "scenario proposal: non-contract actions accepted",
       "file": "src/assist/scenarios.ts",
       "status": "killed",
-      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "3 tests failed"
     },
     {
       "id": "M140",
       "description": "scenario proposal schema accepts unknown keys (expected outcomes)",
       "file": "src/assist/scenarios.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M141",
       "description": "scenario proposal may target rules not in the spec",
       "file": "src/assist/scenarios.ts",
       "status": "killed",
-      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "3 tests failed"
     },
     {
       "id": "M142",
       "description": "scenario proposal may reuse a built-in or pack scenario id",
       "file": "src/assist/scenarios.ts",
       "status": "killed",
-      "detail": "3 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "3 tests failed"
     },
     {
       "id": "M143",
       "description": "scenario pack not planned",
       "file": "src/application/trial-plan.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "4 tests failed"
     },
     {
       "id": "M144",
       "description": "proposal kind not checked on adoption",
       "file": "src/application/spec-review.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M145",
       "description": "adoption into a pack drops the existing scenarios",
       "file": "src/application/spec-review.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:05:12.864Z with ADR-0022; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M146",
       "description": "explanation: a cited value that differs from the evidence is accepted",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "3 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "3 tests failed"
     },
     {
       "id": "M147",
       "description": "explanation: a pointer to nothing is accepted",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M148",
       "description": "explanation: a hypothesis may rest on a rejected claim",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M149",
       "description": "explanation answer schema accepts unknown keys (a verdict or severity)",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M150",
       "description": "explanation: every rule's verdicts exposed and citable, not only the violated rule's",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "4 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "4 tests failed"
     },
     {
       "id": "M151",
       "description": "explanation: delimiter-like text in recorded evidence not neutralised",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M152",
       "description": "explain: a finding that no longer matches its manifest is explained",
       "file": "src/application/explain.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M153",
       "description": "finding integrity always reported as verified (replay and explain)",
       "file": "src/application/finding-file.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M154",
       "description": "JSON pointer: array index with leading zeros accepted",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M155",
       "description": "JSON pointer: inherited properties resolvable",
       "file": "src/assist/explanations.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:18:51.183Z with ADR-0023; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M156",
       "description": "benchmark: pack comparators reported without their model cost",
       "file": "src/application/benchmark.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M157",
       "description": "benchmark: scenario pack not passed to pack comparators' cells",
       "file": "src/application/benchmark.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M158",
       "description": "benchmark: scenario pack accepted in a held-out run",
       "file": "src/application/benchmark.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M159",
       "description": "benchmark: a missing proposal record is skipped (cost reported as lower)",
       "file": "src/application/benchmark.ts",
       "status": "killed",
-      "detail": "2 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "2 tests failed"
     },
     {
       "id": "M160",
       "description": "model cost: an inferred scenario without a proposal reference is not refused",
       "file": "src/benchmark/model-cost.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M161",
       "description": "model cost: a rule proposal counted as the source of a pack",
       "file": "src/benchmark/model-cost.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "1 tests failed"
     },
     {
       "id": "M162",
       "description": "benchmark: a proposal record with another id accepted",
       "file": "src/application/benchmark.ts",
       "status": "killed",
-      "detail": "1 tests failed (added 2026-12-17T09:25:46.322Z with ADR-0024; full campaign not re-run)"
+      "detail": "1 tests failed"
+    },
+    {
+      "id": "M28",
+      "description": "INV-007 overdraw boundary off-by-one",
+      "file": "src/domains/rewards/oracles.ts",
+      "status": "killed",
+      "detail": "1 tests failed"
     }
   ]
 }
