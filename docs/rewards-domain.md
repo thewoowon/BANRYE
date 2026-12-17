@@ -33,8 +33,12 @@ contract of the repository-owned fixture.
     answer without effect is accepted only as a replay of the same committed cancellation request; an `ok`
     cancellation of an earn that never committed is a violation.
     Ledger-level: every cancel entry exactly reverses an earn of the same account, at most once.
-- Targeted scenarios T01–T22. T12–T22 were written from the policy and committed (with hand-calculated
+- Targeted scenarios T01–T23. T12–T22 were written from the policy and committed (with hand-calculated
   expectations checked against the reference model) before any contract-v2 defect variant existed.
+  T23 (cancellation replayed after other operations) was added on 2026-12-17, after the public and pilot #3
+  results were known, because the rule map (ADR-0025) showed INV-002/INV-003 judged on one cancellation per
+  run. It contains no declined-then-retried cancellation (pilot #3's missed pattern) and changes no detection
+  on either suite (A-targeted: public 11/13, pilot #3 4/9, before and after).
 - Seeded defects: 13, declared in `benchmarks/suites/public.json` (defect class, primary rule, expected
   rules, hand-derived witness, provenance). M1: duplicate-credit (INV-002, and INV-003 under the v2 spec),
   repeat-consumption (INV-004), insufficient-debit off-by-one (INV-005), rejected-mutation missing rollback

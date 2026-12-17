@@ -212,5 +212,24 @@ export function rewardsScenarios(_initial: RewardsInitial): readonly Scenario[] 
         query('s1', 'a1'),
       ],
     },
+    {
+      // Added after ADR-0025's rule map showed INV-002/INV-003 judged on a single cancellation per run.
+      // Written after the pilot #3 results were known; it deliberately contains no declined-then-retried cancellation.
+      id: 'T23-cancel-replay-later',
+      intent:
+        'earn 100 (k1) and 50 (k2): a1=450. cancel k1 (c1): a1=350. redeem t1 (r1): a1=250. Replaying c1 after the redemption: ok (replayed), a1=250. c1 reused for k2: idempotency_conflict. cancel k2 (c2): a1=200; replayed: ok (replayed), a1=200.',
+      targetsRules: ['INV-002', 'INV-003', 'INV-007'],
+      actions: [
+        earn('s1', 'a1', 100, 'k1'),
+        earn('s1', 'a1', 50, 'k2'),
+        cancel('s1', 'a1', 'k1', 'c1'),
+        redeem('s1', 'a1', 't1', 'r1'),
+        cancel('s1', 'a1', 'k1', 'c1'),
+        cancel('s1', 'a1', 'k2', 'c1'),
+        cancel('s1', 'a1', 'k2', 'c2'),
+        cancel('s1', 'a1', 'k2', 'c2'),
+        query('s1', 'a1'),
+      ],
+    },
   ];
 }
