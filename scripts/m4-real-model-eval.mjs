@@ -2,7 +2,7 @@
 // Real-model evaluation of the three M4 assist flows (ADR-0028). Spends money: every model call is billed.
 //
 //   node scripts/m4-real-model-eval.mjs --provider anthropic:claude-opus-5-5 --egress-approved-by "<name>" \
-//        --max-total-usd 10 [--reps 3] [--max-output-tokens 32000] [--max-cost-usd-per-call 1] [--dry-run]
+//        --max-total-usd 10 [--reps 3] [--max-output-tokens 32000] [--max-cost-usd-per-call 1] [--timeout-ms 600000] [--dry-run]
 //
 // Before any call it runs every request once with --max-cost-usd 0, which makes the engine compute the
 // worst-case cost and refuse with nothing sent. If the sum is over --max-total-usd, nothing is sent at all.
@@ -28,6 +28,8 @@ const { values: o } = parseArgs({
     reps: { type: 'string', default: '3' },
     'max-output-tokens': { type: 'string', default: '32000' },
     'max-cost-usd-per-call': { type: 'string', default: '1' },
+    // A long answer at high effort can take minutes; a call cut off by the timeout may still be billed.
+    'timeout-ms': { type: 'string', default: '600000' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -48,7 +50,7 @@ const SPEC = 'fixtures/rewards/spec.json';
 const EX = 'examples/assist';
 const HELD = 'fixture:rewards:heldout-p3-cancel-declined-retry';
 const assist = ['--provider', o.provider, '--max-output-tokens', o['max-output-tokens']];
-const paid = [...assist, '--max-cost-usd', o['max-cost-usd-per-call'], '--egress-approved-by', o['egress-approved-by'] ?? '', '--out', WORK];
+const paid = [...assist, '--timeout-ms', o['timeout-ms'], '--max-cost-usd', o['max-cost-usd-per-call'], '--egress-approved-by', o['egress-approved-by'] ?? '', '--out', WORK];
 
 const log = [];
 function cli(args, expect = null) {

@@ -1,0 +1,658 @@
+{
+  "schema": "banrye.real-model-eval-evidence/v1",
+  "date": "2026-12-18",
+  "script": "scripts/m4-real-model-eval.mjs",
+  "provider": "anthropic:claude-opus-5-5@high",
+  "reps": 3,
+  "maxOutputTokens": 32000,
+  "estimate": {
+    "provider": "anthropic:claude-opus-5-5",
+    "reps": 3,
+    "maxOutputTokens": 32000,
+    "worstCaseUsdPerCall": {
+      "E1": 0.6485,
+      "E2": 0.6473,
+      "E3": 0.6541
+    },
+    "worstCaseUsdTotal": 5.8497,
+    "calls": 9
+  },
+  "baselineHeldOutWithoutPack": 0,
+  "results": [
+    {
+      "rep": 1,
+      "E1": {
+        "exit": 0,
+        "summary": {
+          "accepted": 5,
+          "rejected": 0,
+          "uncoveredAccepted": 3,
+          "uncoveredRejected": 0
+        },
+        "proposals": [
+          [
+            "PL-002",
+            "accepted"
+          ],
+          [
+            "PL-003",
+            "accepted"
+          ],
+          [
+            "PL-004",
+            "accepted"
+          ],
+          [
+            "PL-005",
+            "accepted"
+          ],
+          [
+            "PL-006",
+            "accepted"
+          ]
+        ]
+      },
+      "E2": {
+        "exit": 0,
+        "accepted": 13,
+        "rejected": 0,
+        "heldOutWithPackExit": 1,
+        "cleanWithPackExit": 0
+      },
+      "E3": {
+        "exit": 0,
+        "summary": {
+          "claimsChecked": 4,
+          "claimsRejected": 1,
+          "hypothesesUnverified": 3,
+          "hypothesesRejected": 0
+        }
+      }
+    },
+    {
+      "rep": 2,
+      "E1": {
+        "exit": 0,
+        "summary": {
+          "accepted": 5,
+          "rejected": 0,
+          "uncoveredAccepted": 3,
+          "uncoveredRejected": 0
+        },
+        "proposals": [
+          [
+            "PL-002",
+            "accepted"
+          ],
+          [
+            "PL-003",
+            "accepted"
+          ],
+          [
+            "PL-004",
+            "accepted"
+          ],
+          [
+            "PL-005",
+            "accepted"
+          ],
+          [
+            "PL-006",
+            "accepted"
+          ]
+        ]
+      },
+      "E2": {
+        "exit": 0,
+        "accepted": 15,
+        "rejected": 0,
+        "heldOutWithPackExit": 1,
+        "cleanWithPackExit": 0
+      },
+      "E3": {
+        "exit": 1,
+        "summary": {
+          "claimsChecked": 0,
+          "claimsRejected": 0,
+          "hypothesesUnverified": 0,
+          "hypothesesRejected": 0
+        }
+      }
+    },
+    {
+      "rep": 3,
+      "E1": {
+        "exit": 0,
+        "summary": {
+          "accepted": 5,
+          "rejected": 0,
+          "uncoveredAccepted": 3,
+          "uncoveredRejected": 0
+        },
+        "proposals": [
+          [
+            "PL-002",
+            "accepted"
+          ],
+          [
+            "PL-003",
+            "accepted"
+          ],
+          [
+            "PL-004",
+            "accepted"
+          ],
+          [
+            "PL-005",
+            "accepted"
+          ],
+          [
+            "PL-006",
+            "accepted"
+          ]
+        ]
+      },
+      "E2": {
+        "exit": 0,
+        "accepted": 17,
+        "rejected": 0,
+        "heldOutWithPackExit": 1,
+        "cleanWithPackExit": 0
+      },
+      "E3": {
+        "exit": 0,
+        "summary": {
+          "claimsChecked": 5,
+          "claimsRejected": 1,
+          "hypothesesUnverified": 3,
+          "hypothesesRejected": 0
+        }
+      }
+    }
+  ],
+  "calls": [
+    {
+      "id": "explanation-20261218T100520363Z-670d094e",
+      "kind": "explanation",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:c0aaca8d15c82897879260e6c4620e51f0fcab64efdaba823ae609006d8148b0",
+      "responseSha256": "sha256:9dc033122f3a34bcdf87ab599093518e0a08949d5b1ae1edf0b936ffd9ad978a",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 17439
+      },
+      "usage": {
+        "inputTokens": 6095,
+        "outputTokens": 2075,
+        "source": "reported"
+      },
+      "costUsd": 0.06588,
+      "summary": {
+        "claimsChecked": 4,
+        "claimsRejected": 1,
+        "hypothesesUnverified": 3,
+        "hypothesesRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "explanation-20261218T100758242Z-b1e6b8f7",
+      "kind": "explanation",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:c0aaca8d15c82897879260e6c4620e51f0fcab64efdaba823ae609006d8148b0",
+      "responseSha256": "sha256:5eb7d3610538b8ddc351876c2cfbf0e220db2972e01f5c576df412da17a3d663",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 18389
+      },
+      "usage": {
+        "inputTokens": 6095,
+        "outputTokens": 2232,
+        "source": "reported"
+      },
+      "costUsd": 0.06902,
+      "summary": {
+        "claimsChecked": 0,
+        "claimsRejected": 0,
+        "hypothesesUnverified": 0,
+        "hypothesesRejected": 0
+      },
+      "response": "not_json"
+    },
+    {
+      "id": "explanation-20261218T101037351Z-defc3464",
+      "kind": "explanation",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:c0aaca8d15c82897879260e6c4620e51f0fcab64efdaba823ae609006d8148b0",
+      "responseSha256": "sha256:a08ecdebcf226c21c5f95b6983c045c3dd0f7e79dbb109511b69f5b46d0097b6",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 17199
+      },
+      "usage": {
+        "inputTokens": 6095,
+        "outputTokens": 2177,
+        "source": "reported"
+      },
+      "costUsd": 0.06792,
+      "summary": {
+        "claimsChecked": 5,
+        "claimsRejected": 1,
+        "hypothesesUnverified": 3,
+        "hypothesesRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100324189Z-43a3e836",
+      "kind": "rules",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:ef077a30c3072d48ba1247d458dabb515fa04740b1c7a3256cc83d79eb5d2a7b",
+      "responseSha256": "sha256:8d4da893290bbc66a2e434f4fa6c0a20c33397e1fc01b866e296571501a0dff0",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 33818
+      },
+      "usage": {
+        "inputTokens": 3247,
+        "outputTokens": 4254,
+        "source": "reported"
+      },
+      "costUsd": 0.098068,
+      "summary": {
+        "accepted": 5,
+        "rejected": 0,
+        "uncoveredAccepted": 3,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100358362Z-ad2aaad4",
+      "kind": "scenarios",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:5188194dd9181decbd384fbc1d0d81f713050fd4e8b572c70b41bc6905d239f2",
+      "responseSha256": "sha256:b3a3f3a93603d295e49519523d309d2d81e72985ba6027863db901659cc34c3a",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 81093
+      },
+      "usage": {
+        "inputTokens": 3016,
+        "outputTokens": 10789,
+        "source": "reported"
+      },
+      "costUsd": 0.227844,
+      "summary": {
+        "accepted": 13,
+        "rejected": 0,
+        "uncoveredAccepted": 0,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100537989Z-e4e48dcf",
+      "kind": "rules",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:ef077a30c3072d48ba1247d458dabb515fa04740b1c7a3256cc83d79eb5d2a7b",
+      "responseSha256": "sha256:5a34c5985868f563dca063c443f956fe005194549b7c454998b3e37512627ab7",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 33778
+      },
+      "usage": {
+        "inputTokens": 3247,
+        "outputTokens": 4335,
+        "source": "reported"
+      },
+      "costUsd": 0.099688,
+      "summary": {
+        "accepted": 5,
+        "rejected": 0,
+        "uncoveredAccepted": 3,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100612129Z-b2c94d0c",
+      "kind": "scenarios",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:5188194dd9181decbd384fbc1d0d81f713050fd4e8b572c70b41bc6905d239f2",
+      "responseSha256": "sha256:cc38257b8d3562b255e1668ecd8c6fb4cdd38b265aeecd668df7802bd3a898aa",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 105268
+      },
+      "usage": {
+        "inputTokens": 3016,
+        "outputTokens": 13194,
+        "source": "reported"
+      },
+      "costUsd": 0.275944,
+      "summary": {
+        "accepted": 15,
+        "rejected": 0,
+        "uncoveredAccepted": 0,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100816820Z-faa08424",
+      "kind": "rules",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:ef077a30c3072d48ba1247d458dabb515fa04740b1c7a3256cc83d79eb5d2a7b",
+      "responseSha256": "sha256:bd3d8fd89d9064e2445f67bec8674a0babebbc9247cafed66d6fce60f5e5df62",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 32686
+      },
+      "usage": {
+        "inputTokens": 3247,
+        "outputTokens": 4054,
+        "source": "reported"
+      },
+      "costUsd": 0.094068,
+      "summary": {
+        "accepted": 5,
+        "rejected": 0,
+        "uncoveredAccepted": 3,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    },
+    {
+      "id": "proposal-20261218T100849832Z-4139d265",
+      "kind": "scenarios",
+      "provider": "anthropic:claude-opus-5-5@high",
+      "egressApprovedBy": "우원",
+      "requestSha256": "sha256:5188194dd9181decbd384fbc1d0d81f713050fd4e8b572c70b41bc6905d239f2",
+      "responseSha256": "sha256:11b3b30e073df54982902c625504c5107c2a879d0a5ebe0a5ace9469b9103dae",
+      "call": {
+        "status": "completed",
+        "detail": null,
+        "durationMs": 106536
+      },
+      "usage": {
+        "inputTokens": 3016,
+        "outputTokens": 13969,
+        "source": "reported"
+      },
+      "costUsd": 0.291444,
+      "summary": {
+        "accepted": 17,
+        "rejected": 0,
+        "uncoveredAccepted": 0,
+        "uncoveredRejected": 0
+      },
+      "response": "parsed"
+    }
+  ],
+  "computedCostUsd": 1.289876,
+  "callsWithUnknownCost": 0,
+  "costNote": "costs are computed from list prices and reported tokens, not read from a bill; a failed call is billed or not by the provider and its cost is unknown here",
+  "benchmark": {
+    "suite": "heldout/rewards-heldout-llm-pilot3.json",
+    "seeds": 5,
+    "comparators": [
+      "A-targeted",
+      "A-pack",
+      "C-banrye",
+      "C-pack"
+    ],
+    "runs": [
+      {
+        "rep": 1,
+        "benchmarkId": "bench-20261218T101132800Z-6bcb6c74",
+        "aggregates": [
+          {
+            "comparator": "A-targeted",
+            "detectedCells": 20,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 4,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "A-pack",
+            "detectedCells": 40,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 8,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.227844
+          },
+          {
+            "comparator": "C-banrye",
+            "detectedCells": 28,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 7,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "C-pack",
+            "detectedCells": 41,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 9,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.227844
+          }
+        ],
+        "paired": [
+          {
+            "reference": "C-banrye",
+            "other": "A-targeted",
+            "pairs": 45,
+            "both": 20,
+            "referenceOnly": 8,
+            "otherOnly": 0,
+            "neither": 17,
+            "exactSignTestP": 0.007812500000000002
+          },
+          {
+            "reference": "C-banrye",
+            "other": "A-pack",
+            "pairs": 45,
+            "both": 27,
+            "referenceOnly": 1,
+            "otherOnly": 13,
+            "neither": 4,
+            "exactSignTestP": 0.0018310546875000013
+          },
+          {
+            "reference": "C-banrye",
+            "other": "C-pack",
+            "pairs": 45,
+            "both": 28,
+            "referenceOnly": 0,
+            "otherOnly": 13,
+            "neither": 4,
+            "exactSignTestP": 0.00024414062500000016
+          }
+        ]
+      },
+      {
+        "rep": 2,
+        "benchmarkId": "bench-20261218T101138176Z-8a0d133e",
+        "aggregates": [
+          {
+            "comparator": "A-targeted",
+            "detectedCells": 20,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 4,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "A-pack",
+            "detectedCells": 35,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 7,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.275944
+          },
+          {
+            "comparator": "C-banrye",
+            "detectedCells": 28,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 7,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "C-pack",
+            "detectedCells": 38,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 9,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.275944
+          }
+        ],
+        "paired": [
+          {
+            "reference": "C-banrye",
+            "other": "A-targeted",
+            "pairs": 45,
+            "both": 20,
+            "referenceOnly": 8,
+            "otherOnly": 0,
+            "neither": 17,
+            "exactSignTestP": 0.007812500000000002
+          },
+          {
+            "reference": "C-banrye",
+            "other": "A-pack",
+            "pairs": 45,
+            "both": 25,
+            "referenceOnly": 3,
+            "otherOnly": 10,
+            "neither": 7,
+            "exactSignTestP": 0.09228515625000004
+          },
+          {
+            "reference": "C-banrye",
+            "other": "C-pack",
+            "pairs": 45,
+            "both": 28,
+            "referenceOnly": 0,
+            "otherOnly": 10,
+            "neither": 7,
+            "exactSignTestP": 0.001953125
+          }
+        ]
+      },
+      {
+        "rep": 3,
+        "benchmarkId": "bench-20261218T101143428Z-97d0dd4b",
+        "aggregates": [
+          {
+            "comparator": "A-targeted",
+            "detectedCells": 20,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 4,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "A-pack",
+            "detectedCells": 30,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 6,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.291444
+          },
+          {
+            "comparator": "C-banrye",
+            "detectedCells": 28,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 7,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0
+          },
+          {
+            "comparator": "C-pack",
+            "detectedCells": 33,
+            "defectCells": 45,
+            "defectsDetectedAnySeed": 8,
+            "controlFalsePositiveCells": 0,
+            "controlCells": 5,
+            "unexpectedRuleCells": 0,
+            "modelCostUsd": 0.291444
+          }
+        ],
+        "paired": [
+          {
+            "reference": "C-banrye",
+            "other": "A-targeted",
+            "pairs": 45,
+            "both": 20,
+            "referenceOnly": 8,
+            "otherOnly": 0,
+            "neither": 17,
+            "exactSignTestP": 0.007812500000000002
+          },
+          {
+            "reference": "C-banrye",
+            "other": "A-pack",
+            "pairs": 45,
+            "both": 25,
+            "referenceOnly": 3,
+            "otherOnly": 5,
+            "neither": 12,
+            "exactSignTestP": 0.7265625000000002
+          },
+          {
+            "reference": "C-banrye",
+            "other": "C-pack",
+            "pairs": 45,
+            "both": 28,
+            "referenceOnly": 0,
+            "otherOnly": 5,
+            "neither": 12,
+            "exactSignTestP": 0.0625
+          }
+        ]
+      }
+    ]
+  }
+}
