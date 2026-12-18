@@ -6,7 +6,8 @@ BANRYE takes its name from 반례 (counterexample). It does not claim software i
 for counterexamples to approved specifications, judges them with independent deterministic oracles, shrinks
 them, replays them in fresh sessions and keeps structured, hash-checked evidence.
 
-Current state: M0–M2 gates met; **M3 gate not met** (no real test environment yet); M4 gate items met with a
+Current state: M0–M3 gates met (M3: one real system's code, run against a local emulator with synthetic data;
+its details stay outside this public repository by owner decision); M4 gate items met with a
 mock model provider only (real-model validation awaits owner authorization); M5 slice 1 (local UI, Korean
 reports) done, business validation not started. The engine verifies a *synthetic* loyalty-rewards domain (not
 Pointo, not real business rules) and a generic points-ledger domain, and approved services over HTTP in any
