@@ -9,6 +9,7 @@ import { engineIdentitySchema } from '../evidence/schemas.js';
 import { loadSpecFile } from '../specification/load.js';
 import { buildRuleProposalPrompt, type SourceDocument } from '../assist/prompt.js';
 import { costUsd, createMockProvider, estimateTokens, type ModelProvider, type ModelResponse } from '../assist/provider.js';
+import { createAnthropicProvider } from '../providers/anthropic.js';
 import { validateResponse, type ResponseValidation } from '../assist/proposals.js';
 import { buildScenarioProposalPrompt, reservedScenarioIds, validateScenarioResponse, type ScenarioValidation } from '../assist/scenarios.js';
 import { engineCodeIdentity, engineVersion, recordedPath } from './environment.js';
@@ -84,12 +85,17 @@ export const proposalRecordSchema = z.strictObject({
 });
 export type ProposalRecord = z.infer<typeof proposalRecordSchema>;
 
-/** `mock:<file>` is the only provider in this build (ADR-0020). */
+/**
+ * `mock:<file>` (ADR-0020): a canned answer, no egress, no cost. `anthropic:<model>[@<effort>]` (ADR-0028): a
+ * network provider; the request gates (worst-case cost, named egress approval) still apply before anything is sent.
+ */
 export async function resolveProvider(ref: string, cwd: string, root: string): Promise<{ provider: ModelProvider; recordedRef: string }> {
+  if (ref.startsWith('anthropic:')) {
+    const provider = createAnthropicProvider(ref.slice('anthropic:'.length));
+    return { provider, recordedRef: `anthropic:${provider.descriptor.model}` };
+  }
   if (!ref.startsWith('mock:') || ref.length === 'mock:'.length) {
-    throw new ConfigError(
-      `unknown model provider ${JSON.stringify(ref)}: this build provides only mock:<file>. A network provider needs network access, a credential and the owner's authorization (ADR-0020).`,
-    );
+    throw new ConfigError(`unknown model provider ${JSON.stringify(ref)}: use mock:<file> or anthropic:<model>[@<effort>] (ADR-0020, ADR-0028)`);
   }
   const path = resolve(cwd, ref.slice('mock:'.length));
   let raw: unknown;
@@ -181,7 +187,7 @@ export async function invokeProvider(provider: ModelProvider, prompt: { system: 
       provider.complete({ system: prompt.system, user: prompt.user, maxOutputTokens: budget.maxOutputTokens }, controller.signal),
       new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error(`provider timed out after ${budget.timeoutMs} ms`)), { once: true })),
     ]);
-    return { call: { status: 'completed', detail: null, durationMs: Date.now() - started }, response };
+    return { call: { status: 'completed', detail: response.note ?? null, durationMs: Date.now() - started }, response };
   } catch (error) {
     return { call: { status: 'provider_error', detail: describeError(error), durationMs: Date.now() - started }, response: null };
   } finally {

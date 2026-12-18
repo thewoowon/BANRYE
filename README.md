@@ -8,7 +8,7 @@ them, replays them in fresh sessions and keeps structured, hash-checked evidence
 
 Current state: M0–M3 gates met (M3: one real system's code, run against a local emulator with synthetic data;
 its details stay outside this public repository by owner decision); M4 gate items met with a
-mock model provider only (real-model validation awaits owner authorization); M5 slice 1 (local UI, Korean
+mock model provider only; a real (Anthropic) provider is built and tested without a key, real-model runs await the owner's credential and cost cap (ADR-0028); M5 slice 1 (local UI, Korean
 reports) done, business validation not started. The engine verifies a *synthetic* loyalty-rewards domain (not
 Pointo, not real business rules) and a generic points-ledger domain, and approved services over HTTP in any
 language through an isolated container runner. See `STATUS.md` (Korean) for the gates, what can and cannot be
@@ -61,7 +61,9 @@ requires a new approval. If isolation cannot be established, the run is refused.
 A model can propose draft rules from policy documents. Proposals are validated (existing oracle, valid
 parameters, verbatim quotes from the documents), adopted only as drafts, and judged only after a named
 person approves them. Approvals are bound to the rule's content, so a later edit makes the rule unapproved.
-This build ships only a mock provider (canned answers), so no model is called and no data leaves the machine.
+With the mock provider (canned answers) no model is called and no data leaves the machine. The
+`anthropic:<model>` provider (ADR-0028) sends the prompt and is billed; it refuses to send without a cost cap
+above the worst case and a named egress approver.
 
 ```bash
 pnpm banrye propose --spec examples/assist/base.spec.json --doc examples/assist/points-policy.md \

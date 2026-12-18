@@ -206,6 +206,9 @@ const MUTANTS = [
   ["M193", "ui page: an engine error shown without its original text", "ui/app.js", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: message };", "return { ko: hit ? hit[1] : '요청을 처리하지 못했습니다.', original: null };"],
   ["M194", "ui page: staleness reason particle wrong (object form used as subject)", "ui/app.js", "return `${REASONS_KO[m[1]][0]} 실행 이후 바뀜`;", "return `${REASONS_KO[m[1]][1]} 실행 이후 바뀜`;"],
   ["M195", "ui page: a run opens only by mouse click on its row (no button)", "ui/app.js", "td(el('button', { class: 'link', onclick: () => showRun(r.runId) }, r.runId)),", "td(r.runId),"],
+  ["M196", "anthropic provider: SDK retries on (spend outside the cost gate)", "src/providers/anthropic.ts", "new Anthropic({ maxRetries: 0,", "new Anthropic({ maxRetries: 2,"],
+  ["M197", "anthropic provider: a refusal or truncated answer recorded as a normal end", "src/providers/anthropic.ts", "if (message.stop_reason !== 'end_turn') {", "if (message.stop_reason === 'stop_sequence') {"],
+  ["M198", "anthropic provider: cost gate skipped for network providers", "src/application/propose.ts", "if (worstCaseCostUsd > budget.maxCostUsd) {", "if (worstCaseCostUsd > budget.maxCostUsd && descriptor.egress === 'none') {"],
   ['M28', 'INV-007 overdraw boundary off-by-one', 'src/domains/rewards/oracles.ts', 'if (before < earnAmount) {', 'if (before < earnAmount - 1) {'],
 ];
 

@@ -128,9 +128,11 @@ describe('banrye propose (ADR-0020)', () => {
     await expect(adoptProposals({ root: ROOT, proposalDir: p.proposalDir, specPath: BASE, outPath: join(out, 'r.json'), domains: DOMAINS })).rejects.toThrow(/proposal record .* is not valid JSON/);
   });
 
-  it('only mock:<file> providers exist in this build', async () => {
-    await expect(resolveProvider('anthropic:claude', ROOT, ROOT)).rejects.toThrow(/provides only mock:<file>/);
-    await expect(resolveProvider('mock:', ROOT, ROOT)).rejects.toThrow(/provides only mock/);
+  it('providers are mock:<file> and anthropic:<model with a known price> only (ADR-0028)', async () => {
+    await expect(resolveProvider('anthropic:claude', ROOT, ROOT)).rejects.toThrow(/unknown Anthropic model/);
+    await expect(resolveProvider('mock:', ROOT, ROOT)).rejects.toThrow(/unknown model provider/);
+    await expect(resolveProvider('openai:gpt-5', ROOT, ROOT)).rejects.toThrow(/unknown model provider/);
+    expect((await resolveProvider('anthropic:claude-opus-5-5', ROOT, ROOT)).provider.descriptor.egress).toBe('network');
   });
 });
 

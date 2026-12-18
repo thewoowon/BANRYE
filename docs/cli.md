@@ -15,12 +15,12 @@ banrye heldout freeze --spec <path> --out <freeze.json> [--json]
 banrye heldout seal   --suite <path> --out <seal.json> [--allow-public | --allow-non-independent] [--json]
 banrye heldout verify --suite <path> --seal <seal.json> --freeze <freeze.json> [--allow-public | --allow-non-independent] [--json]
 banrye target approve --manifest <path> --by <name> [--statement <text>] [--supersede] [--json]
-banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider mock:<file>
+banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider <provider>
                 [--max-input-chars N] [--max-output-tokens N] [--max-cost-usd X] [--timeout-ms N]
                 [--egress-approved-by <name>] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
 banrye benchmark ... --scenarios <pack> [--proposals DIR]   (adds A-pack, C-pack with their model cost; ADR-0024)
-banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
+banrye explain  --finding <path> --provider <provider> [assist options] [--out DIR] [--json]
 banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
 banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
 banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
@@ -94,7 +94,8 @@ writes a spec. `proposal adopt` re-validates the answer and appends accepted pro
 new spec file; `spec approve` is the human step that approves rules with a content-bound record
 (`approvalRecord.ruleHash`). `verify` reports an approved rule whose content changed after approval as
 `unapproved` with `approvalNote`. Defaults: `--max-input-chars 400000`, `--max-output-tokens 8000`,
-`--max-cost-usd 0`, `--timeout-ms 120000`. The only provider in this build is `mock:<file>`.
+`--max-cost-usd 0`, `--timeout-ms 120000`. Providers: `mock:<file>` (no egress, no cost) and
+`anthropic:<model>[@<effort>]` (ADR-0028: network, billed, needs `--max-cost-usd` and `--egress-approved-by`).
 
 Scenarios (M4, ADR-0022): `propose --kind scenarios` asks for action sequences instead of draft rules
 (`--doc` optional). `proposal adopt --out-scenarios` writes accepted ones to a new `banrye.scenarios/v1` pack,
