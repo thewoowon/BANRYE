@@ -33,6 +33,8 @@ export interface ModelUsage {
 export interface ModelResponse {
   readonly text: string;
   readonly usage: ModelUsage;
+  /** Provider remark on a completed call, e.g. a stop reason other than a normal end (ADR-0028). Recorded as the call's detail. */
+  readonly note?: string;
 }
 
 export interface ModelProvider {

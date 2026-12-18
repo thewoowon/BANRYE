@@ -86,13 +86,21 @@ its one harmless, grounded proposal survives.
 - One call per `propose`, no retries. Usage (reported or estimated, labelled) and cost are recorded.
 
 ## Providers
-This build has only `mock:<file>` (`banrye.mock-provider/v1`): a canned answer from a file, no egress, no
-cost. The files in `examples/assist/` were written by hand. They are not output of a real model. A network
-provider needs:
-- network access;
-- a credential;
-- the owner's authorization;
-- its own ADR.
+- `mock:<file>` (`banrye.mock-provider/v1`): a canned answer from a file, no egress, no cost. The files in
+  `examples/assist/` were written by hand. They are not output of a real model.
+- `anthropic:<model>[@<effort>]` (ADR-0028): Anthropic's Messages API. It sends the prompt off this machine and
+  is billed.
+  - Models with a known list price only: `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-fable-5-2`. The
+    effort defaults to `high`.
+  - Credentials come from `ANTHROPIC_API_KEY` or an `ant auth login` profile, resolved by the SDK. The engine
+    never sees or records them.
+  - No retries and no model fallbacks.
+  - It needs `--max-cost-usd` above the worst case and `--egress-approved-by <name>`.
+  - Running once with the default `--max-cost-usd 0` prints the worst case and sends nothing.
+
+Real-model evaluation: `node scripts/m4-real-model-eval.mjs --provider anthropic:claude-opus-5-5 --dry-run`
+prints the worst-case cost of the whole run without sending anything. Add `--egress-approved-by <name>` and
+`--max-total-usd <cap>` to run it. Results go to `.banrye/model-eval-<time>/summary.json`.
 
 Until then, no real model is called, and nothing here measures how good a real model's proposals are.
 

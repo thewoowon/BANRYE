@@ -52,12 +52,12 @@ Usage:
   banrye heldout seal   --suite <path> --out <file> [--allow-public | --allow-non-independent]
   banrye heldout verify --suite <path> --seal <file> --freeze <file> [--allow-public | --allow-non-independent] [--json]
   banrye benchmark [--suite <path>] [--seeds N|a,b,c|a-b] [--comparators id,...] [--scenarios <pack> [--proposals DIR]] [budget options] [--out DIR] [--json]
-  banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider mock:<file> [assist options] [--out DIR] [--json]
+  banrye propose  --spec <path> [--kind rules|scenarios] --doc <path> [--doc <path> ...] --provider <provider> [assist options] [--out DIR] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-spec <new path> [--rules id,...] [--json]
   banrye proposal adopt --proposal <dir> --spec <path> --out-scenarios <new path> [--into <pack>] [--scenario-ids id,...] [--json]
   banrye spec approve   --spec <path> --rules id,... --by <name> --scope <text> --out-spec <new path> [--json]
   banrye history [--out DIR] [--spec <path> --target <ref>] [--limit N] [--json]
-  banrye explain  --finding <path> --provider mock:<file> [assist options] [--out DIR] [--json]
+  banrye explain  --finding <path> --provider <provider> [assist options] [--out DIR] [--json]
   banrye report  --run <run-dir> [--lang ko|en]      report for people (Korean by default); report.json stays authoritative
   banrye ui      [--port N] [--out DIR]               local UI on 127.0.0.1 (session token in the printed address)
   banrye cleanup [--dry-run] [--include-live] [--json] remove containers left by engine processes that no longer exist
@@ -115,7 +115,10 @@ model assistance (ADR-0020; a model proposes DRAFT rules only, never approvals o
   spec approve     the human step: approves rules with a content-bound record (ruleHash) into a NEW spec file
   explain          asks for an explanation of a stored finding (ADR-0023); claims must cite recorded step values
                    and are checked against the evidence; hypotheses stay unverified; the verdict is the oracle's
-  --provider mock:<file>     the only provider in this build (canned answer, no egress, no cost)
+  --provider mock:<file>     canned answer from a file (no egress, no cost)
+  --provider anthropic:<model>[@<effort>]
+                             Anthropic Messages API (ADR-0028): network egress, billed; models with known prices only;
+                             credentials from ANTHROPIC_API_KEY or an 'ant auth login' profile; effort default high
   --max-input-chars N        request size limit                    (default ${DEFAULT_ASSIST_BUDGET.maxInputChars})
   --max-output-tokens N      answer limit given to the provider    (default ${DEFAULT_ASSIST_BUDGET.maxOutputTokens})
   --max-cost-usd X           refuse if the worst-case cost exceeds (default ${DEFAULT_ASSIST_BUDGET.maxCostUsd})
